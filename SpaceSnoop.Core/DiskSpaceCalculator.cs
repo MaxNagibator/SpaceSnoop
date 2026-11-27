@@ -67,6 +67,7 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         store.Freeze();
         root.AggregateTotals();
         root.FixAbsolutePath(directory);
+        store.StampSnapshotSequence();
         return root;
     }
 
@@ -124,6 +125,7 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         store.Freeze();
         root.AggregateTotals();
         root.FixAbsolutePath(directory);
+        store.StampSnapshotSequence();
         return root;
     }
 

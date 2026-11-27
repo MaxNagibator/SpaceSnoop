@@ -24,11 +24,12 @@ internal sealed class MftUsnVolumeIndex
     private const int BatchFileIndexThreshold = 32;
 
     // TODO: файлы, открытые на запись до первого скана (до NextUsn), не попадают в _openDirtyFrns до CLOSE; при воспроизводимом расхождении – добавить проверку открытых дескрипторов.
-    private readonly MftUsnLostMarksLedger _lostMarks = new();
+    private readonly MftUsnLostMarksLedger _lostMarks;
     private readonly HashSet<ulong> _openDirtyFrns = [];
     private readonly Dictionary<int, HardlinkRecord> _hardlinks = [];
     private readonly List<MftUsnEvent> _eventsBuffer = [];
     private readonly int _maxDeltaRecords;
+    private Dictionary<int, ProvisionalDetachment>? _provisionalDetachments;
     private Dictionary<string, int>? _postFreezeNames;
     private int[] _frnLocation;
     private int[] _frnNameId;
@@ -58,6 +59,7 @@ internal sealed class MftUsnVolumeIndex
         int maxDeltaRecords = DefaultMaxDeltaRecords)
     {
         Store = store;
+        _lostMarks = store.UsnLostMarksLedger ??= new();
         JournalId = journal.JournalId;
         VolumeSerialNumber = journal.VolumeSerialNumber;
         CursorUsn = journal.NextUsn;
@@ -72,9 +74,16 @@ internal sealed class MftUsnVolumeIndex
 
         for (var rec = 0; rec < limit; rec++)
         {
-            if (_frnLocation[rec] == int.MinValue)
+            var loc = _frnLocation[rec];
+
+            if (loc == int.MinValue)
             {
                 continue;
+            }
+
+            if (loc >= 0 && store.GetDirectoryIdentity(loc) == 0)
+            {
+                store.SetDirectoryIdentity(loc, MftLayout.MakeFrn(rec, _frnSequence[rec]));
             }
 
             ref readonly var entry = ref entries[rec];
@@ -251,6 +260,7 @@ internal sealed class MftUsnVolumeIndex
         }
 
         CursorUsn = nextUsn;
+        Store.StampSnapshotSequence();
 
         summary = new(
             _eventsBuffer.Count,
@@ -479,6 +489,13 @@ internal sealed class MftUsnVolumeIndex
                 Flags = (byte)(srcDir.Flags & ~DirectoryEntry.DetachedFlag),
             };
 
+            var srcDirIdentity = Store.GetDirectoryIdentity(srcDirIdx);
+
+            if (srcDirIdentity != 0)
+            {
+                subStore.SetDirectoryIdentity(dstDirIdx, srcDirIdentity);
+            }
+
             if (dstParentIdx >= 0)
             {
                 subStore.LinkChildDirectory(dstParentIdx, dstDirIdx);
@@ -510,6 +527,17 @@ internal sealed class MftUsnVolumeIndex
                 }
 
                 var handle = subStore.WriteLarge(copied);
+
+                for (var i = 0; i < copied.Length; i++)
+                {
+                    var fileIdentity = Store.GetFileIdentity(srcDir.FileStart, i);
+
+                    if (fileIdentity != 0)
+                    {
+                        subStore.SetFileIdentity(handle, i, fileIdentity);
+                    }
+                }
+
                 ref var updatedDst = ref subStore.GetDirectoryRef(dstDirIdx);
                 updatedDst.FileStart = handle;
                 updatedDst.FileCount = copied.Length;
@@ -713,7 +741,8 @@ internal sealed class MftUsnVolumeIndex
                         continue;
                     }
 
-                    var parentIdx = Store.GetDirectoryRef(dirIndex).ParentIndex;
+                    ref readonly var detachedEntry = ref Store.GetDirectoryRef(dirIndex);
+                    var parentIdx = detachedEntry.ParentIndex;
 
                     if (parentIdx < 0 || !Store.GetDirectoryRef(parentIdx).IsDeleted)
                     {
@@ -723,6 +752,11 @@ internal sealed class MftUsnVolumeIndex
                         {
                             removedMarkedCount += count;
                             RecordLostMarksLocked(dirIndex, count);
+
+                            if (!detachedEntry.IsDeleted && _lostMarks.GetSlotGeneration(dirIndex) > 0)
+                            {
+                                RecordProvisionalDetachmentLocked(dirIndex, count);
+                            }
                         }
                     }
                 }
@@ -731,7 +765,9 @@ internal sealed class MftUsnVolumeIndex
 
                 for (var i = 0; i < detachedDirs.Count; i++)
                 {
-                    Store.TryRecycleDirectorySlotLocked(detachedDirs[i].DirIndex);
+                    var detachedDirIndex = detachedDirs[i].DirIndex;
+                    _provisionalDetachments?.Remove(detachedDirIndex);
+                    Store.TryRecycleDirectorySlotLocked(detachedDirIndex);
                 }
             }
         }
@@ -782,6 +818,7 @@ internal sealed class MftUsnVolumeIndex
                 dirEntry.LastAccessRaw = TimestampEncoding.FromMftFileTime(fresh.LastAccessFileTime);
                 _frnNameId[rec] = newNameId;
                 _frnSequence[rec] = fresh.Sequence;
+                Store.SetDirectoryIdentity(dirIndex, MftLayout.MakeFrn(rec, fresh.Sequence));
                 UpdateHardlinkTracking(rec, in fresh);
                 return;
             }
@@ -918,6 +955,7 @@ internal sealed class MftUsnVolumeIndex
             existingEntry.LastAccessRaw = TimestampEncoding.FromMftFileTime(fresh.LastAccessFileTime);
             _frnNameId[rec] = updatedNameId;
             _frnSequence[rec] = fresh.Sequence;
+            Store.SetDirectoryIdentity(existingLoc, MftLayout.MakeFrn(rec, fresh.Sequence));
             UpdateHardlinkTracking(rec, in fresh);
 
             if (existingEntry.IsDetached)
@@ -926,6 +964,7 @@ internal sealed class MftUsnVolumeIndex
 
                 if (IsDirInSubtreeLocked(parentDirIndex, 0))
                 {
+                    ReconcileProvisionalReattachLocked(existingLoc, parentDirIndex);
                     RestoreDetachedSubtreeGenerationsLocked(existingLoc);
                 }
                 else
@@ -938,6 +977,8 @@ internal sealed class MftUsnVolumeIndex
         }
 
         var dirIndex = Store.AllocateDirectorySlot();
+        _provisionalDetachments?.Remove(dirIndex);
+        Store.SetDirectoryIdentity(dirIndex, MftLayout.MakeFrn(rec, fresh.Sequence));
         var parentReachable = IsDirInSubtreeLocked(parentDirIndex, 0);
 
         if (parentReachable)
@@ -1033,6 +1074,7 @@ internal sealed class MftUsnVolumeIndex
                 fileEntry.LastAccessRaw = TimestampEncoding.FromMftFileTime(fresh.LastAccessFileTime);
                 fileEntry.Flags = FileEntry.UtcFileTimeFlag;
                 _frnSequence[rec] = fresh.Sequence;
+                Store.SetFileIdentity(parentEntry.FileStart, fileIdx, MftLayout.MakeFrn(rec, fresh.Sequence));
                 UpdateHardlinkTracking(rec, in fresh);
 
                 var delta = fresh.Size - oldSize;
@@ -1071,6 +1113,7 @@ internal sealed class MftUsnVolumeIndex
             _frnLocation[rec] = ~newParentDirIndex;
             _frnNameId[rec] = existing.NameId;
             _frnSequence[rec] = fresh.Sequence;
+            Store.SetFileIdentity(targetParent.FileStart, existingIdx, MftLayout.MakeFrn(rec, fresh.Sequence));
             UpdateHardlinkTracking(rec, in fresh);
 
             var delta = fresh.Size - oldSize;
@@ -1096,6 +1139,8 @@ internal sealed class MftUsnVolumeIndex
         };
 
         var newSlot = Store.AppendFileAtDirectory(newParentDirIndex, in entry);
+        ref readonly var updatedParent = ref Store.GetDirectoryRef(newParentDirIndex);
+        Store.SetFileIdentity(updatedParent.FileStart, newSlot, MftLayout.MakeFrn(rec, fresh.Sequence));
 
         if (targetIndexMap is not null)
         {
@@ -1524,8 +1569,10 @@ internal sealed class MftUsnVolumeIndex
 
             rehomedFile.NameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(item.NameId));
             ref var dstParent = ref subStore.GetDirectoryRef(dstParentIdx);
+            var rehomedSlot = dstParent.FileCount;
             subStore.AppendFile(ref dstParent.FileStart, ref dstParent.FileCount, in rehomedFile);
             dstParent.Size += rehomedFile.Size;
+            subStore.SetFileIdentity(dstParent.FileStart, rehomedSlot, MftLayout.MakeFrn(item.Record, _frnSequence[item.Record]));
         }
 
         for (var idx = subStore.DirectoryCount - 1; idx >= 0; idx--)
@@ -1555,7 +1602,156 @@ internal sealed class MftUsnVolumeIndex
         }
 
         subStore.Names.Freeze();
+        subStore.StampSnapshotSequence();
         return subStore.GetOrCreateDirectoryFacade(0);
+    }
+
+    private void RecordProvisionalDetachmentLocked(int dirIndex, int count)
+    {
+        var maxSteps = Store.DirectoryCount;
+        var cur = Store.GetDirectoryRef(dirIndex).ParentIndex;
+        List<(int DirIndex, long SlotGeneration)>? ancestors = null;
+
+        for (var steps = 0; steps < maxSteps && cur >= 0; steps++)
+        {
+            var gen = _lostMarks.GetSlotGeneration(cur);
+
+            if (gen <= 0 || Store.GetDirectoryRef(cur).IsDeleted)
+            {
+                break;
+            }
+
+            ancestors ??= [];
+            ancestors.Add((cur, gen));
+
+            if (cur == 0)
+            {
+                break;
+            }
+
+            cur = Store.GetDirectoryRef(cur).ParentIndex;
+        }
+
+        if (ancestors is null || ancestors.Count == 0)
+        {
+            return;
+        }
+
+        var provisional = new ProvisionalDetachment(count, ancestors);
+        _provisionalDetachments ??= [];
+
+        var stack = new Stack<int>();
+        stack.Push(dirIndex);
+
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            _provisionalDetachments[node] = provisional;
+            ref readonly var entry = ref Store.GetDirectoryRef(node);
+
+            for (var child = entry.FirstChildDir; child >= 0;)
+            {
+                ref readonly var childEntry = ref Store.GetDirectoryRef(child);
+
+                if (!childEntry.IsDetached)
+                {
+                    stack.Push(child);
+                }
+
+                child = childEntry.NextSiblingDir;
+            }
+        }
+    }
+
+    private void ReconcileProvisionalReattachLocked(int rootDirIndex, int newParentDirIndex)
+    {
+        if (_provisionalDetachments is null || _provisionalDetachments.Count == 0)
+        {
+            return;
+        }
+
+        var stack = new Stack<int>();
+        stack.Push(rootDirIndex);
+
+        while (stack.Count > 0)
+        {
+            var cur = stack.Pop();
+
+            if (_provisionalDetachments.TryGetValue(cur, out var provisional))
+            {
+                if (provisional.RemainingMarks > 0)
+                {
+                    var returnedMarks = Math.Min(provisional.RemainingMarks, Store.CountTopLevelMarkedInSubtreeLocked(cur));
+
+                    if (returnedMarks > 0)
+                    {
+                        provisional.RemainingMarks -= returnedMarks;
+
+                        for (var i = 0; i < provisional.OldAncestors.Count; i++)
+                        {
+                            var (ancDirIdx, ancGen) = provisional.OldAncestors[i];
+
+                            if (IsDirInSubtreeLocked(newParentDirIndex, ancDirIdx))
+                            {
+                                _lostMarks.ReconcileProvisionalLoss(ancDirIdx, ancGen, returnedMarks);
+                            }
+                        }
+                    }
+                }
+
+                ClearProvisionalSubtreeLocked(cur, provisional);
+                continue;
+            }
+
+            ref readonly var entry = ref Store.GetDirectoryRef(cur);
+
+            for (var child = entry.FirstChildDir; child >= 0;)
+            {
+                ref readonly var childEntry = ref Store.GetDirectoryRef(child);
+
+                if (!childEntry.IsDetached)
+                {
+                    stack.Push(child);
+                }
+
+                child = childEntry.NextSiblingDir;
+            }
+        }
+    }
+
+    private void ClearProvisionalSubtreeLocked(int rootDirIndex, ProvisionalDetachment provisional)
+    {
+        if (_provisionalDetachments is null)
+        {
+            return;
+        }
+
+        var stack = new Stack<int>();
+        stack.Push(rootDirIndex);
+
+        while (stack.Count > 0)
+        {
+            var cur = stack.Pop();
+
+            if (_provisionalDetachments.TryGetValue(cur, out var existing) && ReferenceEquals(existing, provisional))
+            {
+                _provisionalDetachments.Remove(cur);
+            }
+
+            ref readonly var entry = ref Store.GetDirectoryRef(cur);
+
+            for (var child = entry.FirstChildDir; child >= 0;)
+            {
+                ref readonly var childEntry = ref Store.GetDirectoryRef(child);
+
+                if (!childEntry.IsDetached)
+                {
+                    stack.Push(child);
+                }
+
+                child = childEntry.NextSiblingDir;
+            }
+        }
     }
 
     private bool TryFindFileEntryByNameIdLocked(int dirIndex, int nameId, out FileEntry entry, CancellationToken cancel)
@@ -1623,5 +1819,12 @@ internal sealed class MftUsnVolumeIndex
         public Dictionary<int, int> ByNameId { get; } = byNameId;
 
         public Dictionary<string, int> ByName { get; } = byName;
+    }
+
+    private sealed class ProvisionalDetachment(int remainingMarks, List<(int DirIndex, long SlotGeneration)> oldAncestors)
+    {
+        public int RemainingMarks { get; set; } = remainingMarks;
+
+        public List<(int DirIndex, long SlotGeneration)> OldAncestors { get; } = oldAncestors;
     }
 }

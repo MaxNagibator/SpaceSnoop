@@ -523,6 +523,40 @@ public class DirectorySpace : SpaceBase
         Parent = new DirectorySpace(parent.FullName, null, parent.CreationTime, parent.LastAccessTime);
     }
 
+    public void RestoreRecursiveExcluding(IReadOnlySet<int> excludedDirIndices)
+    {
+        ArgumentNullException.ThrowIfNull(excludedDirIndices);
+
+        if (excludedDirIndices.Count == 0)
+        {
+            RestoreRecursive();
+            return;
+        }
+
+        if (_dirIndex >= 0)
+        {
+            ((ScanTreeStore)_nameOrStore).RestoreDirectoryRecursiveExcluding(_dirIndex, excludedDirIndices);
+            return;
+        }
+
+        RestoreRecursive();
+    }
+
+    public bool TryGetIdentity(out ulong identity)
+    {
+        if (_dirIndex >= 0 && _nameOrStore is ScanTreeStore store)
+        {
+            lock (store.FacadeLock)
+            {
+                identity = store.GetDirectoryIdentity(_dirIndex);
+                return identity != 0;
+            }
+        }
+
+        identity = 0;
+        return false;
+    }
+
     internal string CombineChildPath(string childName)
     {
         return BuildArenaPath(childName);
@@ -837,6 +871,31 @@ public class DirectorySpace : SpaceBase
                 GetFile(i).Restore();
             }
         }
+    }
+
+    internal bool TryGetFileIdentity(int index, out ulong identity)
+    {
+        if (Volatile.Read(ref _nameOrStore) is ScanTreeStore store)
+        {
+            if (_dirIndex >= 0)
+            {
+                ref readonly var entry = ref store.GetDirectoryRef(_dirIndex);
+
+                if ((uint)index < (uint)entry.FileCount)
+                {
+                    identity = store.GetFileIdentity(entry.FileStart, index);
+                    return identity != 0;
+                }
+            }
+            else if ((uint)index < (uint)_fileCount)
+            {
+                identity = store.GetFileIdentity(_fileStart, index);
+                return identity != 0;
+            }
+        }
+
+        identity = 0;
+        return false;
     }
 
     internal bool HasAddedChild()

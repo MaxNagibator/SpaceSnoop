@@ -1,6 +1,7 @@
 ﻿using SpaceSnoop.Core;
 using SpaceSnoop.Core.Domain;
 using SpaceSnoop.Core.Mft;
+using System.Runtime.CompilerServices;
 
 namespace SpaceSnoop.Tests;
 
@@ -2446,6 +2447,325 @@ public class MftUsnIndexTests
             Assert.That(cloned.Root.Files.Single(static x => x.Name == "kept.bin").IsDeleted, Is.False);
             Assert.That(cloned.Root.Files.Single(static x => x.Name == "alias.bin").IsDeleted, Is.False);
         }
+    }
+
+    [Test]
+    public void RestoreRecursiveExcluding_RestoresOutsideExcludedSubtrees_AndPreservesExcludedMarksAndTotals()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(20, 1, "Child"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(20, 1, "Sibling"))
+            .Record(23, new MftRecordBuilder().FileName(20, 1, "kept.bin").ResidentData(100))
+            .Record(24, new MftRecordBuilder().FileName(21, 1, "child.bin").ResidentData(200))
+            .Record(25, new MftRecordBuilder().FileName(22, 1, "sib.bin").ResidentData(300))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        var sub = cold.Root.SubDirectories.Single(static x => x.Name == "Sub");
+        var child = sub.SubDirectories.Single(static x => x.Name == "Child");
+        var sibling = sub.SubDirectories.Single(static x => x.Name == "Sibling");
+
+        sub.Delete();
+        sub.RestoreRecursiveExcluding(new HashSet<int> { child.DirIndex });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sub.IsDeleted, Is.False);
+            Assert.That(sub.Files.Single().IsDeleted, Is.False);
+            Assert.That(sibling.IsDeleted, Is.False);
+            Assert.That(sibling.Files.Single().IsDeleted, Is.False);
+            Assert.That(child.IsDeleted, Is.True);
+            Assert.That(child.Files.Single().IsDeleted, Is.True);
+            Assert.That(sub.TotalSize, Is.EqualTo(600));
+            Assert.That(sub.TotalFileCount, Is.EqualTo(3));
+            Assert.That(sub.TotalDirectoryCount, Is.EqualTo(2));
+        }
+
+        sub.RestoreRecursiveExcluding(new HashSet<int>());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(child.IsDeleted, Is.False);
+            Assert.That(child.Files.Single().IsDeleted, Is.False);
+        }
+    }
+
+    [Test]
+    public void FrnIdentitySideTables_KeepFileEntry32Bytes_PopulateColdUsnAndClones_AndTrackReplacements()
+    {
+        Assert.That(Unsafe.SizeOf<FileEntry>(), Is.EqualTo(32));
+
+        var manualStore = new ScanTreeStore();
+        var manualDir = new DirectorySpace("Manual", null, DateTime.UnixEpoch, DateTime.UnixEpoch);
+        var manualFile = manualDir.AddFile("plain.bin", 10, DateTime.UnixEpoch, DateTime.UnixEpoch);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manualStore.SnapshotSequence, Is.Zero);
+            Assert.That(manualDir.TryGetIdentity(out _), Is.False);
+            Assert.That(manualFile.TryGetIdentity(out _), Is.False);
+        }
+
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(22, new MftRecordBuilder().FileName(21, 1, "gone.bin").ResidentData(200))
+            .Record(
+                23,
+                new MftRecordBuilder()
+                    .FileName(20, 1, "primary.bin")
+                    .FileName(21, 1, "alias.bin")
+                    .ResidentData(64))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var subOnRoot = cold.Root.SubDirectories.Single(static x => x.Name == "Sub");
+        var goneCold = subOnRoot.Files.Single(static x => x.Name == "gone.bin");
+
+        var cloneBefore = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null);
+        var goneCloneBefore = cloneBefore.Root.Files.Single(static x => x.Name == "gone.bin");
+        var aliasCloneBefore = cloneBefore.Root.Files.Single(static x => x.Name == "alias.bin");
+
+        Assert.That(cold.Root.TryGetIdentity(out var rootId), Is.True);
+        Assert.That(rootId, Is.EqualTo(MakeFrn(MftLayout.RootRecord, 1)));
+        Assert.That(subOnRoot.TryGetIdentity(out var subId), Is.True);
+        Assert.That(subId, Is.EqualTo(MakeFrn(21, 1)));
+        Assert.That(goneCold.TryGetIdentity(out var goneColdId), Is.True);
+        Assert.That(goneColdId, Is.EqualTo(MakeFrn(22, 1)));
+        Assert.That(cloneBefore.Root.TryGetIdentity(out var subCloneId), Is.True);
+        Assert.That(subCloneId, Is.EqualTo(MakeFrn(21, 1)));
+        Assert.That(goneCloneBefore.TryGetIdentity(out var goneCloneId), Is.True);
+        Assert.That(goneCloneId, Is.EqualTo(MakeFrn(22, 1)));
+        Assert.That(aliasCloneBefore.TryGetIdentity(out var aliasCloneId), Is.True);
+        Assert.That(aliasCloneId, Is.EqualTo(MakeFrn(23, 1)));
+
+        source.RemoveRecord(22);
+        source.SetRecord(
+            30,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 2,
+                PrimaryParent = 21,
+                PrimaryParentSequence = 1,
+                PrimaryName = "gone.bin",
+                Size = 990,
+                SizeKnown = true,
+                TotalNameCount = 1,
+            });
+        source.SetRecord(
+            31,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 3,
+                PrimaryParent = 21,
+                PrimaryParentSequence = 1,
+                PrimaryName = "added.bin",
+                Size = 50,
+                SizeKnown = true,
+                TotalNameCount = 1,
+            });
+        source.QueueEvent(MakeFrn(22, 1), FileDeleteReason | CloseReason);
+        source.QueueEvent(MakeFrn(30, 2), FileCreateReason | CloseReason);
+        source.QueueEvent(MakeFrn(31, 3), FileCreateReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var cloneAfter = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null);
+        var goneCloneAfter = cloneAfter.Root.Files.Single(static x => x.Name == "gone.bin");
+        var addedCloneAfter = cloneAfter.Root.Files.Single(static x => x.Name == "added.bin");
+        var goneLiveAfter = subOnRoot.Files.Single(static x => x.Name == "gone.bin");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(goneCloneAfter.TryGetIdentity(out var goneAfterId), Is.True);
+            Assert.That(goneAfterId, Is.EqualTo(MakeFrn(30, 2)));
+            Assert.That(goneAfterId, Is.Not.EqualTo(goneCloneId));
+            Assert.That(addedCloneAfter.TryGetIdentity(out var addedId), Is.True);
+            Assert.That(addedId, Is.EqualTo(MakeFrn(31, 3)));
+            Assert.That(goneLiveAfter.TryGetIdentity(out var goneLiveId), Is.True);
+            Assert.That(goneLiveId, Is.EqualTo(MakeFrn(30, 2)));
+        }
+    }
+
+    [Test]
+    public void UsnLostMarksLedger_AnchoredOnStore_SurvivesEvictionAndSlotInvalidation_WhileIndexIsCollectible()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "gone.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().FileName(20, 1, "kept.bin").ResidentData(200))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var (store, subDirIndex, subGen, indexWeak) = CreateLiveStoreWithDetachedSubLostMark(image, source);
+
+        ForceFullGc();
+
+        var ledger = store.UsnLostMarksLedger;
+        Assert.That(ledger, Is.Not.Null);
+        Assert.That(indexWeak.TryGetTarget(out _), Is.False);
+        Assert.That(ledger!.GetSlotGeneration(subDirIndex), Is.Zero);
+        Assert.That(ledger.ConsumeUnacknowledged(subDirIndex, subGen), Is.EqualTo(1));
+        Assert.That(ledger.ConsumeUnacknowledged(subDirIndex, subGen), Is.Zero);
+
+        ledger.AssignFreshSlotGeneration(subDirIndex);
+        var reusedGen = ledger.GetSlotGeneration(subDirIndex);
+        Assert.That(reusedGen, Is.GreaterThan(0));
+        Assert.That(reusedGen, Is.Not.EqualTo(subGen));
+        Assert.That(ledger.ConsumeUnacknowledged(subDirIndex, subGen), Is.Zero);
+    }
+
+    [Test]
+    public void SnapshotSequence_StrictlyIncreasesAcrossColdMftUsnRefreshClonesAndFallbackDirectoryScan()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(22, new MftRecordBuilder().FileName(21, 1, "kept.bin").ResidentData(100))
+            .Record(
+                23,
+                new MftRecordBuilder()
+                    .FileName(20, 1, "primary.bin")
+                    .FileName(21, 1, "alias.bin")
+                    .ResidentData(64))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var seqCold = cold.Root.Store!.SnapshotSequence;
+
+        source.AdvanceUsn(200);
+        var warm = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var seqWarm = warm.Root.Store!.SnapshotSequence;
+
+        var clone1 = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null);
+        var clone2 = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null);
+        var seqClone1 = clone1.Root.Store!.SnapshotSequence;
+        var seqClone2 = clone2.Root.Store!.SnapshotSequence;
+
+        var tempDir = Directory.CreateTempSubdirectory("spacesnoop-seq-");
+        try
+        {
+            File.WriteAllBytes(Path.Combine(tempDir.FullName, "a.bin"), [1, 2, 3]);
+            var dirRoot = new DiskSpaceCalculator().Calculate(tempDir);
+            var seqFallback = dirRoot.Store!.SnapshotSequence;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(seqCold, Is.GreaterThan(0));
+                Assert.That(seqWarm, Is.GreaterThan(seqCold));
+                Assert.That(seqClone1, Is.GreaterThan(seqWarm));
+                Assert.That(seqClone2, Is.GreaterThan(seqClone1));
+                Assert.That(seqFallback, Is.GreaterThan(seqClone2));
+            }
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public void TryRefresh_TwoDeltaSubdirectoryMoveAcrossBranches_ReconcilesCommonAncestorAndKeepsOldParentLoss()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(20, 1, "OldParent"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(21, 1, "Child"))
+            .Record(23, new MftRecordBuilder().FileName(22, 1, "inner.bin").ResidentData(100))
+            .Record(24, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var rootScan = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        _ = MftScanner.AcknowledgeUsnResult(rootScan);
+        var subScan = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        _ = MftScanner.AcknowledgeUsnResult(subScan);
+
+        var subDir = rootScan.Root.SubDirectories.Single(static x => x.Name == "Sub");
+        var oldParentDir = subDir.SubDirectories.Single(static x => x.Name == "OldParent");
+        var childDir = oldParentDir.SubDirectories.Single(static x => x.Name == "Child");
+        childDir.Files.Single(static x => x.Name == "inner.bin").Delete();
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        source.SetRecord(
+            22,
+            new MftUsnRecord
+            {
+                Exists = true,
+                IsDirectory = true,
+                Sequence = 1,
+                PrimaryParent = 24,
+                PrimaryParentSequence = 1,
+                PrimaryName = "Child",
+            });
+        source.QueueEvent(MakeFrn(22, 1), RenameNewNameReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var rootAfterMove = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        var subAfterMove = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        var otherDir = rootAfterMove.Root.SubDirectories.Single(static x => x.Name == "Other");
+        var movedChild = otherDir.SubDirectories.Single(static x => x.Name == "Child");
+        var movedInner = movedChild.Files.Single(static x => x.Name == "inner.bin");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rootAfterMove.UsnLostMarks, Is.Zero);
+            Assert.That(subAfterMove.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(movedInner.IsDeleted, Is.True);
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (ScanTreeStore Store, int SubDirIndex, long SubGeneration, WeakReference<MftUsnVolumeIndex> IndexWeak)
+        CreateLiveStoreWithDetachedSubLostMark(byte[] image, FakeUsnSource source)
+    {
+        var table = MftReader.Read(new MftMemoryVolume(image), 'T', 1, 4096, null, CancellationToken.None);
+        var links = MftLinks.Build(table, CancellationToken.None);
+        var reachable = new ulong[(table.Entries.Length + 63) >> 6];
+        MftLinks.SetReachable(reachable, MftLayout.RootRecord);
+        var capture = new MftUsnMaterializeCapture(table.Entries.Length);
+        var root = MftScanner.Materialize(table, links, MftLayout.RootRecord, new DirectoryInfo(@"T:\"), new MftSubtreeTotals(), reachable, null, CancellationToken.None, capture);
+        var store = root.Store!;
+        var index = new MftUsnVolumeIndex(store, new MftUsnJournalInfo(100UL, 0, 100, 0, 1u), table, capture);
+        var indexWeak = new WeakReference<MftUsnVolumeIndex>(index);
+
+        var subDirIndex = FindChildDirIndex(store, 0, "Sub");
+        var subGen = store.UsnLostMarksLedger!.GetSlotGeneration(subDirIndex);
+        _ = index.ConsumeLostMarksForRoot(subDirIndex);
+        MarkFileDeletedInStore(store, subDirIndex, "gone.bin");
+
+        source.RemoveRecord(21);
+        source.RemoveRecord(22);
+        source.RemoveRecord(20);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.QueueEvent(MakeFrn(22, 1), FileDeleteReason | CloseReason);
+        source.QueueEvent(MakeFrn(20, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+        Assert.That(index.TryRefresh(source, out _, CancellationToken.None), Is.True);
+
+        return (store, subDirIndex, subGen, indexWeak);
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

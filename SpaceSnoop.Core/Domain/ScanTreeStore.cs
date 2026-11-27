@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using SpaceSnoop.Core.Mft;
+using System.Runtime.CompilerServices;
 
 namespace SpaceSnoop.Core.Domain;
 
@@ -9,10 +10,15 @@ internal sealed class ScanTreeStore
     internal const int ChunkShift = 14;
     internal const int DirChunkShift = 14;
     internal const int MaxRegularChunks = 1 << (31 - ChunkShift);
+    internal const int IdentityChunkSize = 8192;
+    internal const int IdentityChunkShift = 13;
+    private const int IdentityChunkMask = IdentityChunkSize - 1;
     private const int ChunkMask = ChunkSize - 1;
     private const int DirChunkMask = DirChunkSize - 1;
     private const int InitialDirFacadePruneThreshold = 4096;
     private const int MaxTreeDepth = 512;
+
+    private static long s_nextSnapshotSequence;
 
     private readonly Lock _slabLock = new();
     private readonly Lock _facadeLock = new();
@@ -24,6 +30,9 @@ internal sealed class ScanTreeStore
     private DirectoryEntry[][] _dirChunks = new DirectoryEntry[16][];
     private int _dirChunkCount;
     private int _dirCount;
+    private ulong[]?[]? _fileIdentities;
+    private ulong[]?[]?[]? _largeFileIdentities;
+    private ulong[]?[]? _dirIdentities;
     private Stack<int>? _freeDirSlots;
     private ConditionalWeakTable<DirectorySpace, Dictionary<int, FileSpace>>? _facades;
     private Dictionary<int, WeakReference<DirectorySpace>>? _dirFacades;
@@ -33,6 +42,10 @@ internal sealed class ScanTreeStore
     public NameTable Names { get; }
 
     public int DirectoryCount => Volatile.Read(ref _dirCount);
+
+    public MftUsnLostMarksLedger? UsnLostMarksLedger { get; internal set; }
+
+    public long SnapshotSequence { get; private set; }
 
     internal int MaterializedDirectoryFacadeCount
     {
@@ -197,6 +210,7 @@ internal sealed class ScanTreeStore
                 if (fileCount < existing.Length)
                 {
                     existing[fileCount] = entry;
+                    ClearLargeFileIdentitiesRangeLocked(largeIndex, fileCount, 1);
                     fileCount++;
                     return;
                 }
@@ -214,11 +228,15 @@ internal sealed class ScanTreeStore
 
             if (fileStart < 0)
             {
-                Volatile.Write(ref _largeTable[~fileStart], target);
+                var largeIndex = ~fileStart;
+                Volatile.Write(ref _largeTable[largeIndex], target);
+                ClearLargeFileIdentitiesRangeLocked(largeIndex, fileCount, 1);
             }
             else
             {
+                var oldStart = fileStart;
                 fileStart = RegisterLargeArrayLocked(target);
+                MigrateRegularFileIdentitiesToLargeLocked(oldStart, fileCount, ~fileStart);
             }
 
             fileCount++;
@@ -244,6 +262,7 @@ internal sealed class ScanTreeStore
                 if (required <= existing.Length)
                 {
                     entries.CopyTo(existing.AsSpan(fileCount));
+                    ClearLargeFileIdentitiesRangeLocked(largeIndex, fileCount, entries.Length);
                     fileCount = required;
                     return;
                 }
@@ -258,6 +277,7 @@ internal sealed class ScanTreeStore
 
                 entries.CopyTo(target.AsSpan(fileCount));
                 Volatile.Write(ref _largeTable[largeIndex], target);
+                ClearLargeFileIdentitiesRangeLocked(largeIndex, fileCount, entries.Length);
                 fileCount = required;
                 return;
             }
@@ -270,7 +290,9 @@ internal sealed class ScanTreeStore
             }
 
             entries.CopyTo(initialTarget.AsSpan(fileCount));
+            var oldStart = fileStart;
             fileStart = RegisterLargeArrayLocked(initialTarget);
+            MigrateRegularFileIdentitiesToLargeLocked(oldStart, fileCount, ~fileStart);
             fileCount = required;
         }
     }
@@ -365,6 +387,7 @@ internal sealed class ScanTreeStore
                 TotalDirCount = -1,
                 State = SpaceState.Added,
             };
+            SetDirectoryIdentity(dirIndex, 0);
             return dirIndex;
         }
     }
@@ -717,6 +740,84 @@ internal sealed class ScanTreeStore
         }
     }
 
+    public void RestoreDirectoryRecursiveExcluding(int dirIndex, IReadOnlySet<int> excludedDirIndices)
+    {
+        lock (_facadeLock)
+        {
+            if (dirIndex < 0 || dirIndex >= _dirCount || excludedDirIndices.Contains(dirIndex))
+            {
+                return;
+            }
+
+            ref var rootEntry = ref GetDirectoryRef(dirIndex);
+            var wasRootDeleted = rootEntry.State == SpaceState.Deleted;
+
+            if (wasRootDeleted)
+            {
+                var ancestor = rootEntry.ParentIndex;
+
+                for (var depth = 0; depth < MaxTreeDepth && ancestor >= 0; depth++)
+                {
+                    if (excludedDirIndices.Contains(ancestor))
+                    {
+                        break;
+                    }
+
+                    ref var ancestorEntry = ref GetDirectoryRef(ancestor);
+
+                    if (ancestorEntry.State == SpaceState.Deleted)
+                    {
+                        ancestorEntry.State = SpaceState.Added;
+                    }
+
+                    ancestor = ancestorEntry.ParentIndex;
+                }
+            }
+
+            var stack = new Stack<int>();
+            stack.Push(dirIndex);
+
+            while (stack.Count > 0)
+            {
+                var cur = stack.Pop();
+                ref var entry = ref GetDirectoryRef(cur);
+
+                if (entry.State == SpaceState.Deleted)
+                {
+                    entry.State = SpaceState.Added;
+                }
+
+                if (entry.FileCount > 0)
+                {
+                    var files = GetWritableSpan(entry.FileStart, entry.FileCount);
+
+                    for (var i = 0; i < files.Length; i++)
+                    {
+                        ref var file = ref files[i];
+
+                        if (file.State == SpaceState.Deleted)
+                        {
+                            file.State = SpaceState.Added;
+                        }
+                    }
+                }
+
+                for (var child = entry.FirstChildDir; child >= 0;)
+                {
+                    ref var childEntry = ref GetDirectoryRef(child);
+                    var next = childEntry.NextSiblingDir;
+
+                    if (!excludedDirIndices.Contains(child))
+                    {
+                        stack.Push(child);
+                    }
+
+                    child = next;
+                }
+            }
+        }
+    }
+
     public bool HasMarkedInSubtree(int dirIndex)
     {
         lock (_facadeLock)
@@ -858,6 +959,208 @@ internal sealed class ScanTreeStore
     public void Freeze()
     {
         Names.Freeze();
+    }
+
+    internal void StampSnapshotSequence()
+    {
+        SnapshotSequence = Interlocked.Increment(ref s_nextSnapshotSequence);
+    }
+
+    internal void EnsureDirectoryIdentityCapacity(int requiredCount)
+    {
+        if (requiredCount <= 0)
+        {
+            return;
+        }
+
+        var requiredChunks = (int)(((long)requiredCount + IdentityChunkMask) >> IdentityChunkShift);
+
+        lock (_slabLock)
+        {
+            EnsureDirectoryIdentityChunksLocked(requiredChunks);
+        }
+    }
+
+    internal void PreallocateFileIdentityChunks(int regularFileChunkCount)
+    {
+        if (regularFileChunkCount <= 0)
+        {
+            return;
+        }
+
+        var requiredChunks = regularFileChunkCount * (ChunkSize / IdentityChunkSize);
+
+        lock (_slabLock)
+        {
+            EnsureRegularFileIdentityChunksLocked(requiredChunks);
+        }
+    }
+
+    internal void SetDirectoryIdentity(int dirIndex, ulong identity)
+    {
+        if (dirIndex < 0)
+        {
+            return;
+        }
+
+        var chunkIndex = dirIndex >>> IdentityChunkShift;
+        var offset = dirIndex & IdentityChunkMask;
+        var table = Volatile.Read(ref _dirIdentities);
+
+        if (identity == 0)
+        {
+            if (table is not null && chunkIndex < table.Length && Volatile.Read(ref table[chunkIndex]) is { } zeroChunk)
+            {
+                zeroChunk[offset] = 0;
+            }
+
+            return;
+        }
+
+        if (table is not null && chunkIndex < table.Length && Volatile.Read(ref table[chunkIndex]) is { } existingChunk)
+        {
+            existingChunk[offset] = identity;
+            return;
+        }
+
+        lock (_slabLock)
+        {
+            EnsureDirectoryIdentityChunksLocked(chunkIndex + 1);
+            _dirIdentities![chunkIndex]![offset] = identity;
+        }
+    }
+
+    internal ulong GetDirectoryIdentity(int dirIndex)
+    {
+        if (dirIndex < 0)
+        {
+            return 0;
+        }
+
+        var table = Volatile.Read(ref _dirIdentities);
+
+        if (table is null)
+        {
+            return 0;
+        }
+
+        var chunkIndex = dirIndex >>> IdentityChunkShift;
+
+        if (chunkIndex >= table.Length)
+        {
+            return 0;
+        }
+
+        var chunk = Volatile.Read(ref table[chunkIndex]);
+        return chunk?[dirIndex & IdentityChunkMask] ?? 0;
+    }
+
+    internal void SetFileIdentity(int fileStart, int slotIndex, ulong identity)
+    {
+        if (slotIndex < 0)
+        {
+            return;
+        }
+
+        if (fileStart >= 0)
+        {
+            var linear = fileStart + slotIndex;
+            var chunkIndex = linear >>> IdentityChunkShift;
+            var offset = linear & IdentityChunkMask;
+            var table = Volatile.Read(ref _fileIdentities);
+
+            if (identity == 0)
+            {
+                if (table is not null && chunkIndex < table.Length && Volatile.Read(ref table[chunkIndex]) is { } zeroChunk)
+                {
+                    zeroChunk[offset] = 0;
+                }
+
+                return;
+            }
+
+            if (table is not null && chunkIndex < table.Length && Volatile.Read(ref table[chunkIndex]) is { } existingChunk)
+            {
+                existingChunk[offset] = identity;
+                return;
+            }
+
+            lock (_slabLock)
+            {
+                EnsureRegularFileIdentityChunksLocked(chunkIndex + 1);
+                _fileIdentities![chunkIndex]![offset] = identity;
+            }
+
+            return;
+        }
+
+        var largeIndex = ~fileStart;
+
+        if (identity == 0)
+        {
+            ClearLargeFileIdentityIfPresent(largeIndex, slotIndex);
+            return;
+        }
+
+        lock (_slabLock)
+        {
+            SetLargeFileIdentityLocked(largeIndex, slotIndex, identity);
+        }
+    }
+
+    internal ulong GetFileIdentity(int fileStart, int slotIndex)
+    {
+        if (slotIndex < 0)
+        {
+            return 0;
+        }
+
+        if (fileStart >= 0)
+        {
+            var table = Volatile.Read(ref _fileIdentities);
+
+            if (table is null)
+            {
+                return 0;
+            }
+
+            var linear = fileStart + slotIndex;
+            var chunkIndex = linear >>> IdentityChunkShift;
+
+            if (chunkIndex >= table.Length)
+            {
+                return 0;
+            }
+
+            var chunk = Volatile.Read(ref table[chunkIndex]);
+            return chunk?[linear & IdentityChunkMask] ?? 0;
+        }
+
+        var largeIndex = ~fileStart;
+        var largeTable = Volatile.Read(ref _largeFileIdentities);
+
+        if (largeTable is null || largeIndex >= largeTable.Length)
+        {
+            return 0;
+        }
+
+        var chunks = Volatile.Read(ref largeTable[largeIndex]);
+
+        if (chunks is null)
+        {
+            return 0;
+        }
+
+        var c = slotIndex >>> IdentityChunkShift;
+
+        if (c >= chunks.Length)
+        {
+            return 0;
+        }
+
+        var largeChunk = Volatile.Read(ref chunks[c]);
+        var off = slotIndex & IdentityChunkMask;
+        return largeChunk is not null && off < largeChunk.Length ? largeChunk[off] : 0;
     }
 
     internal static ScanTreeStore CreateWithNameSlots(int shardCount, bool singleWriter, int initialNameSlotsPerShard)
@@ -1093,6 +1396,7 @@ internal sealed class ScanTreeStore
         }
 
         _syntheticParents?.Remove(dirIndex);
+        SetDirectoryIdentity(dirIndex, 0);
         entry = new()
         {
             ParentIndex = -1,
@@ -1136,6 +1440,17 @@ internal sealed class ScanTreeStore
 
         span[lastIndex] = default;
         dirEntry.FileCount = lastIndex;
+
+        if (_fileIdentities is not null || _largeFileIdentities is not null)
+        {
+            if (slotIndex != lastIndex)
+            {
+                var swappedIdentity = GetFileIdentity(dirEntry.FileStart, lastIndex);
+                SetFileIdentity(dirEntry.FileStart, slotIndex, swappedIdentity);
+            }
+
+            SetFileIdentity(dirEntry.FileStart, lastIndex, 0);
+        }
 
         if (_dirFacades is not null
             && _dirFacades.TryGetValue(dirIndex, out var weakDir)
@@ -1185,6 +1500,17 @@ internal sealed class ScanTreeStore
         }
 
         span[fileCount - 1] = default;
+
+        if (_fileIdentities is not null || _largeFileIdentities is not null)
+        {
+            for (var i = removedIndex; i < fileCount - 1; i++)
+            {
+                SetFileIdentity(fileStart, i, GetFileIdentity(fileStart, i + 1));
+            }
+
+            SetFileIdentity(fileStart, fileCount - 1, 0);
+        }
+
         fileCount--;
         file.Detach(removedName, in removedEntry);
 
@@ -1430,6 +1756,189 @@ internal sealed class ScanTreeStore
             var newIndex = oldIndex - 1;
             map[newIndex] = facade;
             facade.UpdateSlabIndex(newIndex);
+        }
+    }
+
+    private void EnsureDirectoryIdentityChunksLocked(int requiredChunks)
+    {
+        if (_dirIdentities is null)
+        {
+            var initialCap = Math.Max(16, requiredChunks);
+            _dirIdentities = new ulong[initialCap][];
+        }
+        else if (requiredChunks > _dirIdentities.Length)
+        {
+            var nextCap = _dirIdentities.Length;
+
+            while (nextCap < requiredChunks)
+            {
+                nextCap *= 2;
+            }
+
+            var next = new ulong[nextCap][];
+            Array.Copy(_dirIdentities, next, _dirIdentities.Length);
+            Volatile.Write(ref _dirIdentities, next);
+        }
+
+        for (var i = 0; i < requiredChunks; i++)
+        {
+            if (_dirIdentities[i] is null)
+            {
+                Volatile.Write(ref _dirIdentities[i], new ulong[IdentityChunkSize]);
+            }
+        }
+    }
+
+    private void EnsureRegularFileIdentityChunksLocked(int requiredChunks)
+    {
+        if (_fileIdentities is null)
+        {
+            var initialCap = Math.Max(64, requiredChunks);
+            _fileIdentities = new ulong[initialCap][];
+        }
+        else if (requiredChunks > _fileIdentities.Length)
+        {
+            var nextCap = _fileIdentities.Length;
+
+            while (nextCap < requiredChunks)
+            {
+                nextCap *= 2;
+            }
+
+            var next = new ulong[nextCap][];
+            Array.Copy(_fileIdentities, next, _fileIdentities.Length);
+            Volatile.Write(ref _fileIdentities, next);
+        }
+
+        for (var i = 0; i < requiredChunks; i++)
+        {
+            if (_fileIdentities[i] is null)
+            {
+                Volatile.Write(ref _fileIdentities[i], new ulong[IdentityChunkSize]);
+            }
+        }
+    }
+
+    private void SetLargeFileIdentityLocked(int largeIndex, int slotIndex, ulong identity)
+    {
+        if (_largeFileIdentities is null)
+        {
+            var initialCap = Math.Max(16, largeIndex + 1);
+            _largeFileIdentities = new ulong[initialCap][][];
+        }
+        else if (largeIndex >= _largeFileIdentities.Length)
+        {
+            var nextCap = _largeFileIdentities.Length;
+
+            while (nextCap <= largeIndex)
+            {
+                nextCap *= 2;
+            }
+
+            var next = new ulong[nextCap][][];
+            Array.Copy(_largeFileIdentities, next, _largeFileIdentities.Length);
+            Volatile.Write(ref _largeFileIdentities, next);
+        }
+
+        var arrayLen = Volatile.Read(ref _largeTable)[largeIndex].Length;
+        var requiredChunks = Math.Max((slotIndex >>> IdentityChunkShift) + 1, (arrayLen + IdentityChunkMask) >>> IdentityChunkShift);
+        var chunks = _largeFileIdentities[largeIndex];
+
+        if (chunks is null)
+        {
+            chunks = new ulong[requiredChunks][];
+            Volatile.Write(ref _largeFileIdentities[largeIndex], chunks);
+        }
+        else if (requiredChunks > chunks.Length)
+        {
+            var nextChunks = new ulong[requiredChunks][];
+            Array.Copy(chunks, nextChunks, chunks.Length);
+            chunks = nextChunks;
+            Volatile.Write(ref _largeFileIdentities[largeIndex], chunks);
+        }
+
+        var c = slotIndex >>> IdentityChunkShift;
+        var off = slotIndex & IdentityChunkMask;
+        var chunk = chunks[c];
+        var maxForChunk = Math.Min(IdentityChunkSize, Math.Max(off + 1, arrayLen - (c << IdentityChunkShift)));
+
+        if (chunk is null)
+        {
+            chunk = new ulong[maxForChunk];
+            Volatile.Write(ref chunks[c], chunk);
+        }
+        else if (off >= chunk.Length)
+        {
+            var nextChunk = new ulong[maxForChunk];
+            Array.Copy(chunk, nextChunk, chunk.Length);
+            chunk = nextChunk;
+            Volatile.Write(ref chunks[c], chunk);
+        }
+
+        chunk[off] = identity;
+    }
+
+    private void ClearLargeFileIdentityIfPresent(int largeIndex, int slotIndex)
+    {
+        var largeTable = Volatile.Read(ref _largeFileIdentities);
+
+        if (largeTable is null || largeIndex >= largeTable.Length)
+        {
+            return;
+        }
+
+        var chunks = Volatile.Read(ref largeTable[largeIndex]);
+
+        if (chunks is null)
+        {
+            return;
+        }
+
+        var c = slotIndex >>> IdentityChunkShift;
+
+        if (c >= chunks.Length)
+        {
+            return;
+        }
+
+        var chunk = Volatile.Read(ref chunks[c]);
+        var off = slotIndex & IdentityChunkMask;
+
+        if (chunk is not null && off < chunk.Length)
+        {
+            chunk[off] = 0;
+        }
+    }
+
+    private void ClearLargeFileIdentitiesRangeLocked(int largeIndex, int startSlot, int count)
+    {
+        if (_largeFileIdentities is null || largeIndex >= _largeFileIdentities.Length || _largeFileIdentities[largeIndex] is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            ClearLargeFileIdentityIfPresent(largeIndex, startSlot + i);
+        }
+    }
+
+    private void MigrateRegularFileIdentitiesToLargeLocked(int oldFileStart, int count, int newLargeIndex)
+    {
+        if (_fileIdentities is null || count <= 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            var id = GetFileIdentity(oldFileStart, i);
+
+            if (id != 0)
+            {
+                SetLargeFileIdentityLocked(newLargeIndex, i, id);
+                SetFileIdentity(oldFileStart, i, 0);
+            }
         }
     }
 }

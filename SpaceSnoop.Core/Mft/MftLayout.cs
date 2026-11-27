@@ -37,6 +37,11 @@ internal static class MftLayout
         return sequence == 0 || reference == 0 || sequence == reference;
     }
 
+    public static ulong MakeFrn(int recordNumber, ushort sequence)
+    {
+        return ((ulong)sequence << ReferenceMaskBits) | (uint)recordNumber;
+    }
+
     public static bool ApplyFixup(Span<byte> record, int bytesPerSector)
     {
         var offset = BinaryPrimitives.ReadUInt16LittleEndian(record[4..]);

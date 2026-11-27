@@ -108,6 +108,25 @@ public class FileSpace : SpaceBase
             """;
     }
 
+    public bool TryGetIdentity(out ulong identity)
+    {
+        var owner = Volatile.Read(ref _owner);
+
+        if (owner?.Store is { } store)
+        {
+            lock (store.FacadeLock)
+            {
+                if (NodeTag >= 0 && ReferenceEquals(_owner, owner))
+                {
+                    return owner.TryGetFileIdentity(NodeTag, out identity);
+                }
+            }
+        }
+
+        identity = 0;
+        return false;
+    }
+
     internal static FileSpace Create(in ScanEntry entry, SpaceBase? parent)
     {
         return new(entry.Name, parent, entry.CreationTime, entry.LastAccessTime, entry.Length);

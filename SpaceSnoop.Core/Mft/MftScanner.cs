@@ -343,6 +343,7 @@ public sealed class MftScanner
             State = SpaceState.Added,
             Flags = FileEntry.UtcFileTimeFlag,
         };
+        store.SetDirectoryIdentity(rootIndex, MftLayout.MakeFrn(start, entries[start].Sequence));
 
         if (usnCapture is not null)
         {
@@ -422,6 +423,7 @@ public sealed class MftScanner
                             State = SpaceState.Added,
                             Flags = FileEntry.UtcFileTimeFlag,
                         };
+                        store.SetDirectoryIdentity(childIdx, MftLayout.MakeFrn(child, e.Sequence));
 
                         if (firstSub < 0)
                         {
@@ -548,6 +550,7 @@ public sealed class MftScanner
                 }
 
                 store.EnsureDirectoryCapacity(nextDirBase);
+                store.EnsureDirectoryIdentityCapacity(nextDirBase);
 
                 store.SetDirectoryCount(nextDirBase);
                 var workerTotals = new MftSubtreeTotals[workerCount];
@@ -621,6 +624,7 @@ public sealed class MftScanner
                                         State = SpaceState.Added,
                                         Flags = FileEntry.UtcFileTimeFlag,
                                     };
+                                    store.SetDirectoryIdentity(childIdx, MftLayout.MakeFrn(child, e.Sequence));
 
                                     if (firstSub < 0)
                                     {
@@ -988,6 +992,7 @@ public sealed class MftScanner
             }
 
             root.FixAbsolutePath(directory);
+            root.Store?.StampSnapshotSequence();
 
             var statistics = table.Statistics;
 
@@ -1262,6 +1267,7 @@ public sealed class MftScanner
 
         var regularChunks = curOffset > 0 ? curChunk + 1 : curChunk;
         store.PreallocateFileChunks(regularChunks);
+        store.PreallocateFileIdentityChunks(regularChunks);
     }
 
     private static long FillDirectoryFiles(
@@ -1322,7 +1328,8 @@ public sealed class MftScanner
             }
 
             var nameId = reuseStore ? entry.NameId : nameCache.Intern(store.Names, table.Names.GetUtf8(entry.NameId));
-            span[written++] = new()
+            var slotIndex = written++;
+            span[slotIndex] = new()
             {
                 Size = entry.Size,
                 CreationRaw = TimestampEncoding.FromMftFileTime(entry.CreationFileTime),
@@ -1331,6 +1338,7 @@ public sealed class MftScanner
                 State = SpaceState.Added,
                 Flags = FileEntry.UtcFileTimeFlag,
             };
+            store.SetFileIdentity(d.FileStart, slotIndex, MftLayout.MakeFrn(child, entry.Sequence));
             ownSize += entry.Size;
 
             if (usnCapture is not null)

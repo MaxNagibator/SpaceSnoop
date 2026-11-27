@@ -50,9 +50,80 @@ internal sealed class MftUsnLostMarksLedger
     private const long InitialSlotGeneration = 1;
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<int, RootLostMarks> _pendingByRoot = new() { [0] = default };
+    private readonly Dictionary<int, RootLostMarks> _pendingByRoot = new() { [0] = new() { SlotGeneration = InitialSlotGeneration } };
     private readonly Dictionary<int, long> _slotGenerations = [];
     private long _nextSlotGeneration = InitialSlotGeneration;
+
+    public long GetSlotGeneration(int dirIndex)
+    {
+        if (dirIndex < 0)
+        {
+            return DetachedSlotGeneration;
+        }
+
+        lock (_lock)
+        {
+            return GetSlotGenerationLocked(dirIndex);
+        }
+    }
+
+    public int ConsumeUnacknowledged(int dirIndex, long expectedSlotGeneration)
+    {
+        if (dirIndex < 0 || expectedSlotGeneration <= DetachedSlotGeneration)
+        {
+            return 0;
+        }
+
+        lock (_lock)
+        {
+            if (!_pendingByRoot.TryGetValue(dirIndex, out var entry)
+                || entry.SlotGeneration != expectedSlotGeneration)
+            {
+                return 0;
+            }
+
+            var lost = (int)Math.Max(0, entry.TotalLost - entry.Acknowledged);
+
+            if (lost > 0)
+            {
+                entry.Acknowledged = entry.TotalLost;
+                _pendingByRoot[dirIndex] = entry;
+            }
+
+            return lost;
+        }
+    }
+
+    internal void InvalidateSlotGeneration(int dirIndex)
+    {
+        if (dirIndex <= 0)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            InvalidateSlotGenerationLocked(dirIndex);
+        }
+    }
+
+    internal void ReconcileProvisionalLoss(int dirIndex, long expectedSlotGeneration, int returnedCount)
+    {
+        if (dirIndex < 0 || expectedSlotGeneration <= DetachedSlotGeneration || returnedCount <= 0)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            if (_pendingByRoot.TryGetValue(dirIndex, out var entry)
+                && entry.SlotGeneration == expectedSlotGeneration)
+            {
+                entry.TotalLost = Math.Max(entry.Acknowledged, entry.TotalLost - returnedCount);
+                _pendingByRoot[dirIndex] = entry;
+            }
+        }
+    }
 
     internal int PeekForRoot(int dirIndex, out long slotGeneration, out long watermark)
     {
@@ -73,10 +144,10 @@ internal sealed class MftUsnLostMarksLedger
                 return 0;
             }
 
-            if (_pendingByRoot.TryGetValue(dirIndex, out var entry))
+            if (_pendingByRoot.TryGetValue(dirIndex, out var entry) && entry.SlotGeneration == slotGeneration)
             {
                 watermark = entry.TotalLost;
-                return (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
+                return (int)Math.Max(0, entry.TotalLost - entry.Acknowledged);
             }
 
             watermark = 0;
@@ -98,14 +169,14 @@ internal sealed class MftUsnLostMarksLedger
                 return 0;
             }
 
-            if (_pendingByRoot.TryGetValue(dirIndex, out var entry))
+            if (_pendingByRoot.TryGetValue(dirIndex, out var entry) && entry.SlotGeneration == slotGeneration)
             {
                 var clamped = Math.Min(watermark, entry.TotalLost);
 
-                if (clamped > entry.AcknowledgedLost)
+                if (clamped > entry.Acknowledged)
                 {
-                    var acknowledgedDelta = (int)(clamped - entry.AcknowledgedLost);
-                    entry.AcknowledgedLost = clamped;
+                    var acknowledgedDelta = (int)(clamped - entry.Acknowledged);
+                    entry.Acknowledged = clamped;
                     _pendingByRoot[dirIndex] = entry;
                     return acknowledgedDelta;
                 }
@@ -113,7 +184,7 @@ internal sealed class MftUsnLostMarksLedger
                 return 0;
             }
 
-            _pendingByRoot[dirIndex] = default;
+            _pendingByRoot[dirIndex] = new() { SlotGeneration = slotGeneration };
             return 0;
         }
     }
@@ -127,20 +198,22 @@ internal sealed class MftUsnLostMarksLedger
 
         lock (_lock)
         {
-            if (GetSlotGenerationLocked(dirIndex) <= DetachedSlotGeneration)
+            var slotGeneration = GetSlotGenerationLocked(dirIndex);
+
+            if (slotGeneration <= DetachedSlotGeneration)
             {
                 return 0;
             }
 
-            if (_pendingByRoot.TryGetValue(dirIndex, out var entry))
+            if (_pendingByRoot.TryGetValue(dirIndex, out var entry) && entry.SlotGeneration == slotGeneration)
             {
-                var lost = (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
-                entry.AcknowledgedLost = entry.TotalLost;
+                var lost = (int)Math.Max(0, entry.TotalLost - entry.Acknowledged);
+                entry.Acknowledged = entry.TotalLost;
                 _pendingByRoot[dirIndex] = entry;
                 return lost;
             }
 
-            _pendingByRoot[dirIndex] = default;
+            _pendingByRoot[dirIndex] = new() { SlotGeneration = slotGeneration };
             return 0;
         }
     }
@@ -167,8 +240,13 @@ internal sealed class MftUsnLostMarksLedger
             {
                 if (_pendingByRoot.TryGetValue(cur, out var existing))
                 {
-                    existing.TotalLost += count;
-                    _pendingByRoot[cur] = existing;
+                    var currentGen = GetSlotGenerationLocked(cur);
+
+                    if (currentGen > DetachedSlotGeneration && existing.SlotGeneration == currentGen)
+                    {
+                        existing.TotalLost += count;
+                        _pendingByRoot[cur] = existing;
+                    }
                 }
 
                 if (cur == 0)
@@ -199,8 +277,7 @@ internal sealed class MftUsnLostMarksLedger
                     continue;
                 }
 
-                _pendingByRoot.Remove(rootDirIndex);
-                _slotGenerations[rootDirIndex] = DetachedSlotGeneration;
+                InvalidateSlotGenerationLocked(rootDirIndex);
 
                 var firstChild = store.GetDirectoryRef(rootDirIndex).FirstChildDir;
 
@@ -229,8 +306,7 @@ internal sealed class MftUsnLostMarksLedger
 
                     if (cur > 0)
                     {
-                        _pendingByRoot.Remove(cur);
-                        _slotGenerations[cur] = DetachedSlotGeneration;
+                        InvalidateSlotGenerationLocked(cur);
                     }
                 }
             }
@@ -257,9 +333,7 @@ internal sealed class MftUsnLostMarksLedger
             {
                 for (var i = 0; i < stale.Count; i++)
                 {
-                    var dirIndex = stale[i];
-                    _pendingByRoot.Remove(dirIndex);
-                    _slotGenerations[dirIndex] = DetachedSlotGeneration;
+                    InvalidateSlotGenerationLocked(stale[i]);
                 }
             }
         }
@@ -363,8 +437,7 @@ internal sealed class MftUsnLostMarksLedger
                 return;
             }
 
-            _pendingByRoot.Remove(rootDirIndex);
-            _slotGenerations[rootDirIndex] = DetachedSlotGeneration;
+            InvalidateSlotGenerationLocked(rootDirIndex);
 
             var firstChild = store.GetDirectoryRef(rootDirIndex).FirstChildDir;
 
@@ -388,8 +461,7 @@ internal sealed class MftUsnLostMarksLedger
 
                 if (cur > 0)
                 {
-                    _pendingByRoot.Remove(cur);
-                    _slotGenerations[cur] = DetachedSlotGeneration;
+                    InvalidateSlotGenerationLocked(cur);
                 }
 
                 if (entry.FirstChildDir >= 0)
@@ -397,6 +469,16 @@ internal sealed class MftUsnLostMarksLedger
                     pending.Push(entry.FirstChildDir);
                 }
             }
+        }
+    }
+
+    private void InvalidateSlotGenerationLocked(int dirIndex)
+    {
+        _slotGenerations[dirIndex] = DetachedSlotGeneration;
+
+        if (_pendingByRoot.TryGetValue(dirIndex, out var entry) && entry.TotalLost <= entry.Acknowledged)
+        {
+            _pendingByRoot.Remove(dirIndex);
         }
     }
 
@@ -414,7 +496,8 @@ internal sealed class MftUsnLostMarksLedger
 
     private struct RootLostMarks
     {
+        public long SlotGeneration;
         public long TotalLost;
-        public long AcknowledgedLost;
+        public long Acknowledged;
     }
 }
