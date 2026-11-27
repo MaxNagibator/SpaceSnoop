@@ -119,7 +119,14 @@ public sealed partial class SyncOperationsViewModel
 
         stopwatch.Stop();
 
-        var afterSync = _planState.AfterSync(report, _session.LastOperationCancelled || external.IsCancellationRequested || report?.Cancelled == true);
+        var cancelled = _session.LastOperationCancelled || external.IsCancellationRequested || report?.Cancelled == true;
+
+        if (cancelled)
+        {
+            report?.MarkCancelled();
+        }
+
+        var afterSync = _planState.AfterSync(report, cancelled);
         var same = ReferenceEquals(Result, result);
 
         if (same

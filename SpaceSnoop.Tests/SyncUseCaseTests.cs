@@ -217,6 +217,65 @@ public class SyncUseCaseTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Отмена_сразу_после_последнего_удаления_помечает_отчёт_отменённым(bool verifyAfterSync)
+    {
+        File.WriteAllText(Path.Combine(_rightDir, "last.txt"), "payload");
+
+        var comparison = Compare().Execute(new(_leftDir, _rightDir, string.Empty, SyncMode.LeftToRight, SyncWinner.Newest, Mirror: true), CancellationToken.None);
+        var sync = new ExecuteSyncUseCase(NullLogger<SyncEngine>.Instance, static _ => false);
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(_ => cts.Cancel());
+
+        var report = sync.Execute(
+            new(comparison, SyncConflictPolicy.None, SyncDeleteUi.Silent, VerifyAfterSync: verifyAfterSync, RecycleOverwritten: false, AllowPermanentNetworkDelete: true),
+            cts.Token,
+            progress);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.Verified, Is.False);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.DeletedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+            Assert.That(Directory.GetFiles(_rightDir), Is.Empty);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Отмена_сразу_после_последнего_копирования_помечает_отчёт_отменённым(bool verifyAfterSync)
+    {
+        File.WriteAllText(Path.Combine(_leftDir, "last.txt"), "payload");
+
+        var comparison = Compare().Execute(new(_leftDir, _rightDir, string.Empty, SyncMode.LeftToRight, SyncWinner.Newest, Mirror: false), CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(update =>
+        {
+            if (update.Completed >= 1)
+            {
+                cts.Cancel();
+            }
+        });
+
+        var report = Sync().Execute(
+            new(comparison, VerifyAfterSync: verifyAfterSync),
+            cts.Token,
+            progress);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.Verified, Is.False);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.CopiedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+            Assert.That(Directory.GetFiles(_rightDir), Has.Length.EqualTo(1));
+        }
+    }
+
     private static CompareDirectoriesUseCase Compare()
     {
         return new(NullLogger<DirectoryComparer>.Instance);

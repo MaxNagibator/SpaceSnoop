@@ -1,5 +1,6 @@
 ﻿using KeepShell.Testing;
 using MahApps.Metro.IconPacks;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Core;
 using SpaceSnoop.Core.Domain;
@@ -326,6 +327,93 @@ public class SyncPlanFreshnessTests
         finally
         {
             SyncPlanNarrative.SupportsRecycleBin = previousProbe;
+        }
+    }
+
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Отмена_сразу_после_последнего_действия_согласует_отчёт_план_и_статус_страницы(bool deleteInsteadOfCopy, bool verify)
+    {
+        var left = Path.Combine(_root, "left");
+        var right = Path.Combine(_root, "right");
+
+        if (deleteInsteadOfCopy)
+        {
+            File.Delete(Path.Combine(left, "a.txt"));
+            await File.WriteAllTextAsync(Path.Combine(right, "last.txt"), "payload");
+        }
+
+        SyncViewModel? page = null;
+        var previousProbe = SyncPlanNarrative.SupportsRecycleBin;
+        SyncPlanNarrative.SupportsRecycleBin = static _ => false;
+
+        try
+        {
+            var dialogs = new NoopDialogs(show: dialog =>
+            {
+                if (dialog is not ConfirmDialogViewModel confirm)
+                {
+                    return false;
+                }
+
+                confirm.ChooseCommand.Execute(confirm.Choices[^1]);
+                return true;
+            });
+
+            var logger = new SyncAppliedLogger(() => page?.Session.CancelCommand.Execute(null));
+            page = CreatePage(dialogs, new(logger, static _ => false));
+            var automation = (ISyncAutomation)page;
+            automation.LeftPath = left;
+            automation.RightPath = right;
+            automation.Mode = SyncMode.LeftToRight;
+            page.Setup.Mirror = deleteInsteadOfCopy;
+            page.Setup.Verify = verify;
+
+            await automation.CompareFromAutomationAsync(CancellationToken.None);
+            await page.Operations.SyncCommand.ExecuteAsync(null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(page.Session.LastOperationCancelled, Is.True);
+                Assert.That(page.Operations.LastReport, Is.Not.Null);
+                Assert.That(page.Operations.LastReport!.Cancelled, Is.True);
+                Assert.That(page.Operations.LastReport.Verified, Is.False);
+                Assert.That(page.Operations.LastReport.SuccessCount, Is.EqualTo(1));
+                Assert.That(page.Operations.PlanFreshness, Is.EqualTo(SyncPlanFreshness.PartiallyApplied));
+                Assert.That(page.Operations.LastVerifyState, Is.EqualTo(verify ? SyncVerifyState.Interrupted : SyncVerifyState.None));
+                Assert.That(page.SummaryText, Does.StartWith("Отменено"));
+                Assert.That(page.SummaryText, Does.Not.Contain("Готово"));
+                Assert.That(page.StatusCaption, Does.StartWith("Отменено"));
+                Assert.That(page.StatusCaption, Does.Contain("План исполнен частично (отменён"));
+            }
+        }
+        finally
+        {
+            SyncPlanNarrative.SupportsRecycleBin = previousProbe;
+        }
+    }
+
+    private sealed class SyncAppliedLogger(Action onApplied) : ILogger<SyncEngine>
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (eventId.Id == 1510)
+            {
+                onApplied();
+            }
         }
     }
 

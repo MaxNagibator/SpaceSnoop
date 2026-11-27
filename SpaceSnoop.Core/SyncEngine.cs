@@ -87,6 +87,11 @@ public sealed class SyncEngine
             throw;
         }
 
+        if (cancel.IsCancellationRequested)
+        {
+            report.MarkCancelled();
+        }
+
         return report;
     }
 
@@ -188,6 +193,11 @@ public sealed class SyncEngine
             {
                 report.Mismatches.Add(new(item.RelativePath, item.Action, reason));
             }
+        }
+
+        if (cancel.IsCancellationRequested)
+        {
+            return;
         }
 
         report.MarkVerified();

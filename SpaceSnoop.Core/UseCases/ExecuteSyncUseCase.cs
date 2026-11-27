@@ -46,6 +46,11 @@ public sealed class ExecuteSyncUseCase(ILogger<SyncEngine> logger)
             report.MarkCancelled();
         }
 
+        if (cancel.IsCancellationRequested)
+        {
+            report.MarkCancelled();
+        }
+
         if (!report.Cancelled && request.VerifyAfterSync)
         {
             engine.Verify(report, comparison.LeftPath, comparison.RightPath, cancel);
