@@ -225,6 +225,7 @@ public class ScanMarksNetworkDeleteTests
         {
             Assert.That(recycleDialog.ForcedByNetwork, Is.True);
             Assert.That(recycleDialog.IsMixed, Is.True);
+            Assert.That(recycleDialog.FreedCaption, Is.EqualTo("Освобождено"));
             Assert.That(recycleDialog.StartButtonText, Is.EqualTo("Удалить (часть безвозвратно)"));
             Assert.That(recycleDialog.IntroText, Does.Contain("В корзину: 1 объект").And.Contain("безвозвратно: 1 объект"));
             Assert.That(recycleDialog.NetworkWarningText, Does.Contain("сетевые объекты будут удалены безвозвратно").And.Contain("локальные – в корзину"));
@@ -240,6 +241,7 @@ public class ScanMarksNetworkDeleteTests
         {
             Assert.That(recycleDialog.ForcedByNetwork, Is.False);
             Assert.That(recycleDialog.IsMixed, Is.False);
+            Assert.That(recycleDialog.FreedCaption, Is.EqualTo("В корзину"));
             Assert.That(recycleDialog.StartButtonText, Is.EqualTo("Удалить"));
             Assert.That(recycleDialog.ActionVerb, Is.EqualTo("перемещены в корзину"));
             Assert.That(recycleDialog.IntroText, Does.Contain("перемещены в корзину"));
@@ -262,6 +264,7 @@ public class ScanMarksNetworkDeleteTests
         {
             Assert.That(mixedExcludeLocalDialog.ForcedByNetwork, Is.True);
             Assert.That(mixedExcludeLocalDialog.IsMixed, Is.False);
+            Assert.That(mixedExcludeLocalDialog.FreedCaption, Is.EqualTo("Освобождено"));
             Assert.That(mixedExcludeLocalDialog.StartButtonText, Is.EqualTo("Удалить безвозвратно"));
             Assert.That(mixedExcludeLocalDialog.ActionVerb, Is.EqualTo("удалены безвозвратно"));
             Assert.That(mixedExcludeLocalDialog.NetworkWarningText, Is.EqualTo("На сетевом хранилище нет корзины Windows – удаление необратимо"));
@@ -308,10 +311,10 @@ public class ScanMarksNetworkDeleteTests
         var local2 = Path.Combine(localDir, "b.txt");
         var net1 = Path.Combine(netDir, "n1.txt");
         var net2 = Path.Combine(netDir, "n2.txt");
-        await File.WriteAllTextAsync(local1, "local1");
-        await File.WriteAllTextAsync(local2, "local2");
-        await File.WriteAllTextAsync(net1, "net1");
-        await File.WriteAllTextAsync(net2, "net2");
+        await File.WriteAllTextAsync(local1, new string('l', 120));
+        await File.WriteAllTextAsync(local2, new string('l', 130));
+        await File.WriteAllTextAsync(net1, new string('n', 17));
+        await File.WriteAllTextAsync(net2, new string('n', 23));
 
         var recycledChunks = new List<IReadOnlyList<string>>();
         var recycledSingles = new List<string>();
@@ -440,7 +443,9 @@ public class ScanMarksNetworkDeleteTests
                 Assert.That(File.Exists(net2), Is.False);
                 Assert.That(captured.DeletedItems, Has.Count.EqualTo(4));
                 Assert.That(captured.HasErrors, Is.False);
-                Assert.That(captured.StatusText, Does.StartWith("Готово. В корзину: 2 из 2, безвозвратно: 2 из 2."));
+                Assert.That(captured.FreedCaption, Is.EqualTo("Освобождено"));
+                Assert.That(captured.FreedText, Is.EqualTo(SizeFormatter.Format(40)));
+                Assert.That(captured.StatusText, Is.EqualTo($"Готово. В корзину: 2 из 2, безвозвратно: 2 из 2. Освобождено: {SizeFormatter.Format(40)}."));
                 Assert.That(journalTail, Does.Contain("(в корзину: 2, безвозвратно: 2)"));
                 Assert.That(journalTail, Does.Contain($"В КОРЗИНУ {local1}"));
                 Assert.That(journalTail, Does.Contain($"БЕЗВОЗВРАТНО {net1}"));
@@ -509,7 +514,9 @@ public class ScanMarksNetworkDeleteTests
             {
                 Assert.That(recycled, Is.EqualTo(new[] { recycleFile }));
                 Assert.That(File.Exists(recycleFile), Is.False);
-                Assert.That(recycleDialog.StatusText, Does.StartWith("Готово. Перемещено в корзину: 1 из 1."));
+                Assert.That(recycleDialog.FreedCaption, Is.EqualTo("В корзину"));
+                Assert.That(recycleDialog.FreedText, Is.EqualTo(SizeFormatter.Format(recycleSpace.TotalSize)));
+                Assert.That(recycleDialog.StatusText, Is.EqualTo($"Готово. Перемещено в корзину: 1 из 1. Размер: {SizeFormatter.Format(recycleSpace.TotalSize)}."));
             }
 
             recycled.Clear();
@@ -533,7 +540,10 @@ public class ScanMarksNetworkDeleteTests
                 Assert.That(recycled, Is.Empty, "При явном режиме «Безвозвратно» корзина вызываться не должна.");
                 Assert.That(File.Exists(permLocalFile), Is.False);
                 Assert.That(File.Exists(permNetFile), Is.False);
-                Assert.That(permanentDialog.StatusText, Does.StartWith("Готово. Удалено безвозвратно: 2 из 2."));
+                Assert.That(permanentDialog.FreedCaption, Is.EqualTo("Освобождено"));
+                var totalPermanent = permLocalSpace.TotalSize + permNetSpace.TotalSize;
+                Assert.That(permanentDialog.FreedText, Is.EqualTo(SizeFormatter.Format(totalPermanent)));
+                Assert.That(permanentDialog.StatusText, Is.EqualTo($"Готово. Удалено безвозвратно: 2 из 2. Освобождено: {SizeFormatter.Format(totalPermanent)}."));
             }
         }
         finally

@@ -38,7 +38,7 @@ public sealed partial class DeleteProgressDialogViewModel
     {
         _progressPoller.Stop();
 
-        _diagnostics.Finish(_processed, _freedBytes, !Cancelled && Failure is null);
+        _diagnostics.Finish(_processed, _freedBytes + _recycledBytes, !Cancelled && Failure is null);
         DiagnosticsText = null;
 
         if (Failure is { } failure)
@@ -74,8 +74,12 @@ public sealed partial class DeleteProgressDialogViewModel
             return $"{head} В корзину: {recycledDone} из {_recycleCount}, безвозвратно: {permanentDone} из {_permanentCount}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
         }
 
-        var verb = _allPermanent ? "Удалено безвозвратно" : "Перемещено в корзину";
-        return $"{head} {verb}: {_deleted} из {Items.Count}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+        if (_allPermanent)
+        {
+            return $"{head} Удалено безвозвратно: {_deleted} из {Items.Count}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+        }
+
+        return $"{head} Перемещено в корзину: {_deleted} из {Items.Count}. Размер: {SizeFormatter.Format(_recycledBytes)}.{errors}{partial}";
     }
 
     private static string DescribeRange(in DeleteChunkInfo chunk)
@@ -117,6 +121,7 @@ public sealed partial class DeleteProgressDialogViewModel
     {
         var logPath = Path.Combine(AppStorage.DataDirectory, AppInfo.DeletionLogFileName);
         long freed = 0;
+        long recycled = 0;
         var completed = 0;
         var failed = 0;
         var journalBroken = false;
@@ -197,7 +202,7 @@ public sealed partial class DeleteProgressDialogViewModel
 
         void OnStarting(int index)
         {
-            progress.Report(new(index, DeleteRowState.Deleting, null, freed, completed, failed));
+            progress.Report(new(index, DeleteRowState.Deleting, null, freed, recycled, completed, failed));
         }
 
         void OnChunkStarting(DeleteChunkInfo chunk)
@@ -228,29 +233,40 @@ public sealed partial class DeleteProgressDialogViewModel
             switch (result.Status)
             {
                 case DeleteItemStatus.Removed:
-                    Journal(isMixed ? $"{(Items[result.Index].IsPermanent ? "БЕЗВОЗВРАТНО" : "В КОРЗИНУ")} {path}" : path);
+                    var row = Items[result.Index];
+                    Journal(isMixed ? $"{(row.IsPermanent ? "БЕЗВОЗВРАТНО" : "В КОРЗИНУ")} {path}" : path);
                     completed++;
-                    freed += Items[result.Index].Space.TotalSize;
-                    deletedItems.Add(Items[result.Index].Space);
-                    progress.Report(new(result.Index, DeleteRowState.Done, null, freed, completed, failed));
+                    var size = row.Space.TotalSize;
+
+                    if (row.IsPermanent)
+                    {
+                        freed += size;
+                    }
+                    else
+                    {
+                        recycled += size;
+                    }
+
+                    deletedItems.Add(row.Space);
+                    progress.Report(new(result.Index, DeleteRowState.Done, null, freed, recycled, completed, failed));
                     break;
 
                 case DeleteItemStatus.Missing:
                     Journal($"ПРОПУЩЕНО (не найден) {path}");
                     _logger.DeleteItemMissing(path);
                     failed++;
-                    progress.Report(new(result.Index, DeleteRowState.Failed, "Путь не найден", freed, completed, failed));
+                    progress.Report(new(result.Index, DeleteRowState.Failed, "Путь не найден", freed, recycled, completed, failed));
                     break;
 
                 case DeleteItemStatus.Failed when result.Failure is { } failure:
                     Journal($"ОШИБКА {path}: {failure.Message}");
                     _logger.DeleteItemFailed(failure, path);
                     failed++;
-                    progress.Report(new(result.Index, DeleteRowState.Failed, failure.Message, freed, completed, failed));
+                    progress.Report(new(result.Index, DeleteRowState.Failed, failure.Message, freed, recycled, completed, failed));
                     break;
 
                 default:
-                    progress.Report(new(result.Index, DeleteRowState.Pending, null, freed, completed, failed));
+                    progress.Report(new(result.Index, DeleteRowState.Pending, null, freed, recycled, completed, failed));
                     break;
             }
         }

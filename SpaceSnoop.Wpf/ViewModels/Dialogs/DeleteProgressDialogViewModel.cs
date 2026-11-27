@@ -29,6 +29,7 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
     private DeleteOperationDiagnostics _diagnostics;
     private DeleteProgressState? _progress;
     private long _freedBytes;
+    private long _recycledBytes;
     private int _deleted;
     private int _failed;
     private int _processed;
@@ -104,6 +105,8 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
             : $"Остановка сработает в конце текущей пачки – это {Plural.Format(RecycleChunkSize, "объект", "объекта", "объектов")}, обычно доли секунды.";
 
     public string CancelCaption => CancelRequested ? "Остановка запрошена…" : "Остановить удаление";
+
+    public string FreedCaption => !_allPermanent && !IsMixed ? "В корзину" : "Освобождено";
 
     public bool IsChunkStalled => IsChunkRunning && ChunkElapsedText is not null;
 
@@ -251,10 +254,10 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
             CurrentPath = Items[snapshot.CurrentIndex].Path;
         }
 
-        ApplyAggregate(snapshot.Freed, snapshot.Completed, snapshot.Failed);
+        ApplyAggregate(snapshot.Freed, snapshot.Recycled, snapshot.Completed, snapshot.Failed);
         ApplyChunk(snapshot.Chunk);
 
-        DiagnosticsText = _diagnostics.Report(_processed, _freedBytes);
+        DiagnosticsText = _diagnostics.Report(_processed, _freedBytes + _recycledBytes);
     }
 
     private void ApplyChunk(in DeleteChunkProgress chunk)
@@ -290,14 +293,15 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
         }
     }
 
-    private void ApplyAggregate(long freed, int completed, int failed)
+    private void ApplyAggregate(long freed, long recycled, int completed, int failed)
     {
         _freedBytes = freed;
+        _recycledBytes = recycled;
         _deleted = completed;
         _failed = failed;
         _processed = completed + failed;
         CountText = $"{completed} / {Items.Count}";
-        FreedText = SizeFormatter.Format(freed);
+        FreedText = SizeFormatter.Format(!_allPermanent && !IsMixed ? recycled : freed);
         ProgressValue = Items.Count > 0 ? Math.Clamp((double)_processed / Items.Count, 0d, 1d) : 0d;
     }
 }

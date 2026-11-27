@@ -7,6 +7,7 @@ internal readonly record struct DeleteTick(
     DeleteRowState State,
     string? Error,
     long Freed,
+    long Recycled,
     int Completed,
     int Failed);
 
@@ -22,6 +23,7 @@ internal readonly record struct DeleteProgressSnapshot(
     IReadOnlyList<DeleteTick> Updates,
     int CurrentIndex,
     long Freed,
+    long Recycled,
     int Completed,
     int Failed,
     DeleteChunkProgress Chunk);
@@ -35,6 +37,7 @@ internal sealed class DeleteProgressState
 
     private int _currentIndex = -1;
     private long _freed;
+    private long _recycled;
     private int _completed;
     private int _failed;
     private DeleteChunkProgress _chunk;
@@ -67,6 +70,7 @@ internal sealed class DeleteProgressState
 
             _currentIndex = update.Index;
             _freed = update.Freed;
+            _recycled = update.Recycled;
             _completed = update.Completed;
             _failed = update.Failed;
         }
@@ -102,7 +106,7 @@ internal sealed class DeleteProgressState
         {
             if (_queue.Count == 0)
             {
-                return new([], _currentIndex, _freed, _completed, _failed, _chunk);
+                return new([], _currentIndex, _freed, _recycled, _completed, _failed, _chunk);
             }
 
             var updates = new DeleteTick[_queue.Count];
@@ -114,7 +118,7 @@ internal sealed class DeleteProgressState
                 updates[position++] = _pending[index];
             }
 
-            return new(updates, _currentIndex, _freed, _completed, _failed, _chunk);
+            return new(updates, _currentIndex, _freed, _recycled, _completed, _failed, _chunk);
         }
     }
 }

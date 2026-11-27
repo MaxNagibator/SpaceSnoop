@@ -109,6 +109,7 @@ public sealed partial class DeleteProgressDialogViewModel
             OnPropertyChanged(nameof(ActionVerb));
             OnPropertyChanged(nameof(StartButtonText));
             OnPropertyChanged(nameof(NetworkWarningText));
+            OnPropertyChanged(nameof(FreedCaption));
         }
 
         OnPropertyChanged(nameof(IntroText));

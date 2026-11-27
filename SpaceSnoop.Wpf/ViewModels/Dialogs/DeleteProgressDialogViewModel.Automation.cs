@@ -12,17 +12,31 @@ public sealed partial class DeleteProgressDialogViewModel
         StatusText = RunningStatus;
         DiagnosticsText = "отклик 6 мс · пик 18 мс · 118 файлов/с · осталось 31 с";
 
+        long freed = 0;
+        long recycled = 0;
+
         for (var index = 0; index < Items.Count && index < done; index++)
         {
-            _freedBytes += Items[index].Space.TotalSize;
-            ApplyTick(new(index, DeleteRowState.Done, null, 0, 0, 0));
+            var row = Items[index];
+            var size = row.Space.TotalSize;
+
+            if (row.IsPermanent)
+            {
+                freed += size;
+            }
+            else
+            {
+                recycled += size;
+            }
+
+            ApplyTick(new(index, DeleteRowState.Done, null, 0, 0, 0, 0));
         }
 
-        ApplyAggregate(_freedBytes, done, 0);
+        ApplyAggregate(freed, recycled, done, 0);
 
         if (done < Items.Count)
         {
-            ApplyTick(new(done, DeleteRowState.Deleting, null, 0, 0, 0));
+            ApplyTick(new(done, DeleteRowState.Deleting, null, 0, 0, 0, 0));
             CurrentPath = Items[done].Path;
         }
 
@@ -51,6 +65,7 @@ public sealed partial class DeleteProgressDialogViewModel
         IsFinished = false;
         DiagnosticsText = null;
         CancelRequested = false;
+        ApplyAggregate(0, 0, 0, 0);
         ClearPulse();
     }
 }
