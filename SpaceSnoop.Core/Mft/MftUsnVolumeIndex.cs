@@ -422,6 +422,28 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
+    internal int PeekLostMarksForRoot(int dirIndex)
+    {
+        lock (Store.FacadeLock)
+        {
+            return _pendingLostMarksByRoot.TryGetValue(dirIndex, out var lost) ? lost : 0;
+        }
+    }
+
+    internal void AcknowledgeLostMarksForRoot(int dirIndex, int acknowledgedCount)
+    {
+        lock (Store.FacadeLock)
+        {
+            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var pending))
+            {
+                _pendingLostMarksByRoot[dirIndex] = acknowledgedCount > 0 ? Math.Max(0, pending - acknowledgedCount) : pending;
+                return;
+            }
+
+            _pendingLostMarksByRoot[dirIndex] = 0;
+        }
+    }
+
     internal int ConsumeLostMarksForRoot(int dirIndex)
     {
         lock (Store.FacadeLock)

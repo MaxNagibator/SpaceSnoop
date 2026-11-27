@@ -147,6 +147,11 @@ public sealed partial class ScanViewModel : IScanAutomation
         {
             _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
         }
+
+        if (notes.UsedUsn)
+        {
+            _runner.AcknowledgeUsnResult(result, notes.UsnLostMarks);
+        }
     }
 
     internal SpaceBase? FindForAutomation(string path)

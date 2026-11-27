@@ -67,7 +67,12 @@ internal sealed partial class McpScanTools(
                     () =>
                     {
                         probe.ReportPhase(BackgroundScanProbe.OperationName);
-                        var outcome = runner.Run(directory, parallelism, probe.Progress, cancellationToken);
+                        var outcome = runner.Run(
+                            directory,
+                            parallelism,
+                            probe.Progress,
+                            cancellationToken,
+                            show ? MftUsnLostMarksMode.Peek : MftUsnLostMarksMode.None);
 
                         var walked = probe.Finish(false, outcome.Notes);
                         phases.WalkMs = (long)walked.Elapsed.TotalMilliseconds;

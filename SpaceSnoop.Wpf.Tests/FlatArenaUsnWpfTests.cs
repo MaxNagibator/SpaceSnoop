@@ -3,11 +3,14 @@ using KeepShell.Testing;
 using KeepShell.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using ModelContextProtocol;
 using SpaceSnoop.Core;
 using SpaceSnoop.Core.Domain;
 using SpaceSnoop.Core.Mft;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Diagnostics;
+using SpaceSnoop.Wpf.Mcp;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 using SpaceSnoop.Wpf.Views;
@@ -341,6 +344,122 @@ public class FlatArenaUsnWpfTests
                 Is.True);
             Assert.That(usnIndex.ConsumeLostMarksForRoot(0), Is.Zero);
             Assert.That(ScanTreeEditor.TransferMarks([], root, marksPresent: false, usnLostMarks: 1).Lost, Is.EqualTo(1));
+        }
+
+        GC.KeepAlive(store);
+    }
+
+    [Test]
+    public void Mcp_scan_directory_без_показа_не_поглощает_потерянную_пометку_USN_того_же_корня()
+    {
+        var volumeRoot = Path.GetPathRoot(_directory)!;
+        var letter = char.ToUpperInvariant(volumeRoot[0]);
+        var (store, root, branchIdx, nestedIdx) = BuildFlatArenaWithIndices(volumeRoot);
+        var otherIdx = root.SubDirectories.Single(static x => x.Name == "other").DirIndex;
+
+        MarkNestedFileInHelper(store, nestedIdx);
+
+        var entries = new MftEntry[32];
+        entries[5] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1 };
+        entries[20] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+        entries[21] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 20, ParentSequence = 1 };
+        entries[22] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 21, ParentSequence = 1, Size = 64, SizeKnown = true };
+        entries[23] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+
+        var table = new MftTable(entries, new MftStatistics(), [], store);
+        var capture = new MftUsnMaterializeCapture(entries.Length);
+        capture.FrnLocation[5] = 0;
+        capture.FrnSequence[5] = 1;
+        capture.FrnLocation[20] = branchIdx;
+        capture.FrnSequence[20] = 1;
+        capture.FrnLocation[21] = nestedIdx;
+        capture.FrnSequence[21] = 1;
+        capture.FrnLocation[22] = ~nestedIdx;
+        capture.FrnNameId[22] = root.SubDirectories.Single(static x => x.Name == "branch").SubDirectories.Single().FileEntries[0].NameId;
+        capture.FrnSequence[22] = 1;
+        capture.FrnLocation[23] = otherIdx;
+        capture.FrnSequence[23] = 1;
+
+        var usnIndex = new MftUsnVolumeIndex(store, new MftUsnJournalInfo(1UL, 0, 100, 0, 1u), table, capture);
+        var source = new SingleDeleteUsnSource(deleteFrn: (1UL << MftLayout.ReferenceMaskBits) | 22u, journalNextUsn: 200);
+        var mftScanner = new MftScanner(
+            null,
+            (char _, out IMftUsnSource? opened, out MftUsnErrorKind error, out int win32) =>
+            {
+                opened = source;
+                error = MftUsnErrorKind.None;
+                win32 = 0;
+                return true;
+            });
+        var baseResult = new MftScanResult(root, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, string.Empty);
+        mftScanner.CacheUsnSession(letter, usnIndex, baseResult);
+
+        var settings = new MemorySettings();
+        settings.SetValue(SettingsKeys.ScanMftEnabled, "true");
+        settings.SetValue(SettingsKeys.ScanMftRootOnly, "false");
+        var scanPreferences = new ScanPreferences(settings);
+        var runner = new ScanRunner(new(), mftScanner, scanPreferences, NullLogger<ScanRunner>.Instance);
+
+        var applied = new List<(DirectorySpace Root, ScanNotes Notes)>();
+        var scanDouble = new ScanAutomationDouble
+        {
+            OnApply = (appliedRoot, appliedNotes) =>
+            {
+                applied.Add((appliedRoot, appliedNotes));
+
+                if (appliedNotes.UsedUsn)
+                {
+                    runner.AcknowledgeUsnResult(appliedRoot, appliedNotes.UsnLostMarks);
+                }
+            },
+        };
+        using var monitor = TestDiagnostics.Monitor();
+        var operations = new PerformanceOperations(monitor);
+        using var networkDrives = new NetworkDriveRestore();
+        var bridge = new McpBridge(
+            settings,
+            new SyncAutomationDouble(),
+            scanDouble,
+            new(settings),
+            scanPreferences,
+            runner,
+            new(),
+            new(),
+            new(),
+            new CleanupAutomationDouble(),
+            new(new(), new(settings)),
+            monitor,
+            operations,
+            new(NullLogger<DirectoryComparer>.Instance),
+            new FakeAppNavigator(),
+            networkDrives,
+            NullLogger<McpBridge>.Instance);
+
+        VisualTestHost.Run(async () =>
+        {
+            // Background scan_directory(show=false) on the same root must not consume the pending lost mark.
+            _ = await bridge.Scan.ScanAsync(volumeRoot, 2, 20, show: false, CancellationToken.None);
+            Assert.That(applied, Is.Empty);
+
+            // A show=true scan rejected as busy after traversal must not consume the pending lost mark either.
+            var scanChecks = 0;
+            scanDouble.ScanningProbe = () => ++scanChecks == 2;
+            _ = await Assert.ThrowsAsync<McpException>(() => bridge.Scan.ScanAsync(volumeRoot, 2, 20, show: true, CancellationToken.None));
+            Assert.That(applied, Is.Empty);
+            scanDouble.ScanningProbe = static () => false;
+
+            // Next window scan_directory(show=true) receives UsnLostMarks=1 and acknowledges it on ApplyScanResult.
+            _ = await bridge.Scan.ScanAsync(volumeRoot, 2, 20, show: true, CancellationToken.None);
+            _ = await bridge.Scan.ScanAsync(volumeRoot, 2, 20, show: true, CancellationToken.None);
+        });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(applied, Has.Count.EqualTo(2));
+            Assert.That(applied[0].Notes.UsedUsn, Is.True);
+            Assert.That(applied[0].Notes.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(applied[1].Notes.UsedUsn, Is.True);
+            Assert.That(applied[1].Notes.UsnLostMarks, Is.Zero);
         }
 
         GC.KeepAlive(store);

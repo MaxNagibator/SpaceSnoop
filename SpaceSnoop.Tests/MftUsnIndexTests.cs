@@ -1631,6 +1631,97 @@ public class MftUsnIndexTests
         }
     }
 
+    [Test]
+    public void TryRefresh_UnpublishedSameRootScan_DoesNotConsumeUsnLostMarksUntilAcknowledged()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "marked.bin").ResidentData(100))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        cold.Root.SubDirectories.Single(static x => x.Name == "Work").Files.Single().Delete();
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        using var cts = new CancellationTokenSource();
+        source.OnDispose = () =>
+        {
+            source.OnDispose = null;
+            cts.Cancel();
+        };
+
+        Assert.Throws<OperationCanceledException>(
+            () => scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, cts.Token, MftUsnLostMarksMode.Peek));
+
+        // Background scan without UI publication (e.g. scan_directory show=false) must neither report nor consume.
+        var background = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        // Peek without acknowledgment (e.g. cancelled or rejected before ApplyScanResult) preserves pending count.
+        var unpublished = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        var published = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(background.UsedUsn, Is.True);
+            Assert.That(background.UsnLostMarks, Is.Zero);
+            Assert.That(unpublished.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(published.UsnLostMarks, Is.EqualTo(1));
+        }
+
+        scanner.AcknowledgeUsnResult(published.Root, published.UsnLostMarks);
+
+        var afterAck = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        Assert.That(afterAck.UsnLostMarks, Is.Zero);
+    }
+
+    [Test]
+    public void TryRefresh_ConcurrentLostMarkBetweenPeekAndAcknowledge_PreservesRemainingCount()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "first.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().FileName(20, 1, "second.bin").ResidentData(200))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        foreach (var file in cold.Root.SubDirectories.Single(static x => x.Name == "Work").Files)
+        {
+            file.Delete();
+        }
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var peeked = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        Assert.That(peeked.UsnLostMarks, Is.EqualTo(1));
+
+        // Before peeked is acknowledged, a background scan refreshes another deleted marked file.
+        source.RemoveRecord(22);
+        source.QueueEvent(MakeFrn(22, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var background = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+        Assert.That(background.UsnLostMarks, Is.Zero);
+
+        scanner.AcknowledgeUsnResult(peeked.Root, peeked.UsnLostMarks);
+
+        var next = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        Assert.That(next.UsnLostMarks, Is.EqualTo(1));
+    }
+
     private static MftScanner CreateScanner(FakeUsnSource source, int maxDeltaRecords = MftUsnVolumeIndex.DefaultMaxDeltaRecords)
     {
         return new(

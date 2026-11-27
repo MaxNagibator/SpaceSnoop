@@ -14,6 +14,8 @@ internal sealed class ScanAutomationDouble : IScanAutomation
 {
     public Func<bool> ScanningProbe { get; set; } = static () => false;
 
+    public Action<DirectorySpace, ScanNotes>? OnApply { get; set; }
+
     public string SelectedDrive { get; set; } = string.Empty;
 
     public string ResultPath { get; set; } = string.Empty;
@@ -115,6 +117,7 @@ internal sealed class ScanAutomationDouble : IScanAutomation
         AppliedTraversal = traversal;
         AppliedNotes = notes;
         AppliedExtraNameBytes = notes.ExtraNameBytes;
+        OnApply?.Invoke(result, notes);
     }
 
     public Task ScanFromAutomationAsync(string path, CancellationToken cancellationToken)

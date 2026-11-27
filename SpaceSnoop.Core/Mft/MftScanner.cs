@@ -99,7 +99,7 @@ public sealed class MftScanner
         var letter = MftReader.VolumeLetter(directory.FullName)
             ?? throw new InvalidOperationException($"Путь {directory.FullName} не лежит на локальном томе с буквой");
 
-        if (TryRefreshFromUsnCache(directory, letter, progress, cancel, out var cachedResult))
+        if (TryRefreshFromUsnCache(directory, letter, progress, cancel, MftUsnLostMarksMode.Consume, out var cachedResult))
         {
             return cachedResult!;
         }
@@ -115,6 +115,7 @@ public sealed class MftScanner
             progress,
             mode,
             rawDiskOpener: null,
+            MftUsnLostMarksMode.Consume,
             cancel);
     }
 
@@ -123,12 +124,13 @@ public sealed class MftScanner
         ScanProgress? progress,
         out MftAvailability availability,
         MftReadMode mode = MftReadMode.Volume,
-        CancellationToken cancel = default)
+        CancellationToken cancel = default,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
         var letterOnly = MftReader.VolumeLetter(directory.FullName);
 
         if (letterOnly is not null
-            && TryRefreshFromUsnCache(directory, letterOnly.Value, progress, cancel, out var cachedResult))
+            && TryRefreshFromUsnCache(directory, letterOnly.Value, progress, cancel, lostMarksMode, out var cachedResult))
         {
             availability = MftAvailability.Available;
             return cachedResult;
@@ -154,6 +156,7 @@ public sealed class MftScanner
                 progress,
                 mode,
                 rawDiskOpener: null,
+                lostMarksMode,
                 cancel);
         }
     }
@@ -165,9 +168,10 @@ public sealed class MftScanner
         int threads,
         int blockBytes,
         ScanProgress? progress,
-        CancellationToken cancel = default)
+        CancellationToken cancel = default,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
-        return Calculate(volume, directory, letter, threads, blockBytes, progress, MftReadMode.Volume, rawDiskOpener: null, cancel);
+        return Calculate(volume, directory, letter, threads, blockBytes, progress, MftReadMode.Volume, rawDiskOpener: null, cancel, lostMarksMode);
     }
 
     internal MftScanResult Calculate(
@@ -179,9 +183,66 @@ public sealed class MftScanner
         ScanProgress? progress,
         MftReadMode mode,
         Func<byte[], MftRawDiskAttempt>? rawDiskOpener,
-        CancellationToken cancel = default)
+        CancellationToken cancel = default,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
-        return CalculateWithFallback(volume, prefetchedBoot: null, directory, letter, threads, blockBytes, progress, mode, rawDiskOpener, cancel);
+        return CalculateWithFallback(volume, prefetchedBoot: null, directory, letter, threads, blockBytes, progress, mode, rawDiskOpener, lostMarksMode, cancel);
+    }
+
+    internal void AcknowledgeUsnResult(DirectorySpace root, int acknowledgedLostMarks)
+    {
+        var letter = MftReader.VolumeLetter(root.AbsolutePath);
+
+        if (letter is null)
+        {
+            return;
+        }
+
+        var upper = char.ToUpperInvariant(letter.Value);
+        CachedUsnSession? session;
+
+        lock (_usnCacheLock)
+        {
+            var idx = FindCachedSessionIndexLocked(upper);
+
+            if (idx < 0)
+            {
+                return;
+            }
+
+            session = _usnCache[idx];
+        }
+
+        lock (session.SyncLock)
+        {
+            int dirIndex;
+
+            if (ReferenceEquals(root.Store, session.Index.Store) && root.DirIndex >= 0)
+            {
+                dirIndex = root.DirIndex;
+            }
+            else if (!session.Index.TryResolveDirectory(new DirectoryInfo(root.AbsolutePath), out dirIndex))
+            {
+                return;
+            }
+
+            session.Index.AcknowledgeLostMarksForRoot(dirIndex, acknowledgedLostMarks);
+        }
+    }
+
+    internal void CacheUsnSession(char upperLetter, MftUsnVolumeIndex index, MftScanResult baseResult)
+    {
+        lock (_usnCacheLock)
+        {
+            RemoveCachedSessionLocked(upperLetter);
+
+            if (_usnCache.Count >= MaxCachedUsnVolumes)
+            {
+                _usnCache.RemoveAt(_usnCache.Count - 1);
+            }
+
+            _usnCache.Insert(0, new CachedUsnSession(upperLetter, index, baseResult));
+        }
     }
 
     internal static string FormatReport(MftStatistics statistics, long unknownSizeFiles)
@@ -832,9 +893,10 @@ public sealed class MftScanner
         ScanProgress? progress,
         MftReadMode mode,
         Func<byte[], MftRawDiskAttempt>? rawDiskOpener,
+        MftUsnLostMarksMode lostMarksMode,
         CancellationToken cancel)
     {
-        if (TryRefreshFromUsnCache(directory, letter, progress, cancel, out var cachedResult))
+        if (TryRefreshFromUsnCache(directory, letter, progress, cancel, lostMarksMode, out var cachedResult))
         {
             return cachedResult!;
         }
@@ -1035,6 +1097,7 @@ public sealed class MftScanner
         char letter,
         ScanProgress? progress,
         CancellationToken cancel,
+        MftUsnLostMarksMode lostMarksMode,
         out MftScanResult? result)
     {
         var upper = char.ToUpperInvariant(letter);
@@ -1111,7 +1174,12 @@ public sealed class MftScanner
 
             _log.MftUsnRefreshed(upper, summary.UniqueRecords, summary.EventsRead, summary.OpenDirtyCount, summary.ElapsedMs);
 
-            var lostMarks = session.Index.ConsumeLostMarksForRoot(dirIndex);
+            var lostMarks = lostMarksMode switch
+            {
+                MftUsnLostMarksMode.None => 0,
+                MftUsnLostMarksMode.Peek => session.Index.PeekLostMarksForRoot(dirIndex),
+                _ => session.Index.ConsumeLostMarksForRoot(dirIndex),
+            };
 
             result = session.BaseResult with
             {
@@ -1124,21 +1192,6 @@ public sealed class MftScanner
                 UsnLostMarks = lostMarks,
             };
             return true;
-        }
-    }
-
-    private void CacheUsnSession(char upperLetter, MftUsnVolumeIndex index, MftScanResult baseResult)
-    {
-        lock (_usnCacheLock)
-        {
-            RemoveCachedSessionLocked(upperLetter);
-
-            if (_usnCache.Count >= MaxCachedUsnVolumes)
-            {
-                _usnCache.RemoveAt(_usnCache.Count - 1);
-            }
-
-            _usnCache.Insert(0, new CachedUsnSession(upperLetter, index, baseResult));
         }
     }
 

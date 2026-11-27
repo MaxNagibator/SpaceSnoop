@@ -8,9 +8,14 @@ public sealed class ScanRunner(
     ScanPreferences preferences,
     ILogger<ScanRunner> logger)
 {
-    public ScanOutcome Run(DirectoryInfo directory, int parallelism, ScanProgress progress, CancellationToken cancel)
+    public ScanOutcome Run(
+        DirectoryInfo directory,
+        int parallelism,
+        ScanProgress progress,
+        CancellationToken cancel,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
-        if (preferences.MftEnabled && !DiskSpaceCalculator.IsReparsePoint(directory) && TryReadMft(directory, progress, cancel) is { } outcome)
+        if (preferences.MftEnabled && !DiskSpaceCalculator.IsReparsePoint(directory) && TryReadMft(directory, progress, cancel, lostMarksMode) is { } outcome)
         {
             return outcome;
         }
@@ -39,7 +44,16 @@ public sealed class ScanRunner(
         mftScanner.InvalidateUsnCache(path);
     }
 
-    internal ScanOutcome? TryReadMft(DirectoryInfo directory, ScanProgress progress, CancellationToken cancel)
+    internal void AcknowledgeUsnResult(DirectorySpace root, int acknowledgedLostMarks)
+    {
+        mftScanner.AcknowledgeUsnResult(root, acknowledgedLostMarks);
+    }
+
+    internal ScanOutcome? TryReadMft(
+        DirectoryInfo directory,
+        ScanProgress progress,
+        CancellationToken cancel,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
         if (preferences.MftRootOnly && !IsVolumeRoot(directory))
         {
@@ -51,7 +65,7 @@ public sealed class ScanRunner(
 
         try
         {
-            var scan = mftScanner.TryCalculate(directory, progress, out var availability, mode, cancel);
+            var scan = mftScanner.TryCalculate(directory, progress, out var availability, mode, cancel, lostMarksMode);
 
             if (scan is null)
             {
