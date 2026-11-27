@@ -265,6 +265,70 @@ public class SyncPlanFreshnessTests
         }
     }
 
+    [Test]
+    public async Task Отмена_сетевого_зеркалирования_сохраняет_частичный_отчёт_и_помечает_план_частичным()
+    {
+        var left = Path.Combine(_root, "left");
+        var right = Path.Combine(_root, "right");
+        File.Delete(Path.Combine(left, "a.txt"));
+        await File.WriteAllTextAsync(Path.Combine(right, "01.txt"), "payload");
+        await File.WriteAllTextAsync(Path.Combine(right, "02.txt"), "payload");
+        await File.WriteAllTextAsync(Path.Combine(right, "03.txt"), "payload");
+
+        SyncViewModel? page = null;
+
+        bool SupportsBin(string path)
+        {
+            if (Path.GetFileName(path) == "02.txt" && !File.Exists(Path.Combine(right, "01.txt")))
+            {
+                page?.Session.CancelCommand.Execute(null);
+            }
+
+            return false;
+        }
+
+        var previousProbe = SyncPlanNarrative.SupportsRecycleBin;
+        SyncPlanNarrative.SupportsRecycleBin = SupportsBin;
+
+        try
+        {
+            var dialogs = new NoopDialogs(show: dialog =>
+            {
+                if (dialog is not ConfirmDialogViewModel confirm)
+                {
+                    return false;
+                }
+
+                confirm.ChooseCommand.Execute(confirm.Choices[^1]);
+                return true;
+            });
+
+            page = CreatePage(dialogs, new(NullLogger<SyncEngine>.Instance, SupportsBin));
+            var automation = (ISyncAutomation)page;
+            automation.LeftPath = left;
+            automation.RightPath = right;
+            automation.Mode = SyncMode.LeftToRight;
+            page.Setup.Mirror = true;
+
+            await automation.CompareFromAutomationAsync(CancellationToken.None);
+            await page.Operations.SyncCommand.ExecuteAsync(null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(page.Session.LastOperationCancelled, Is.True);
+                Assert.That(page.Operations.LastReport, Is.Not.Null);
+                Assert.That(page.Operations.LastReport!.Cancelled, Is.True);
+                Assert.That(page.Operations.LastReport.DeletedCount, Is.EqualTo(1));
+                Assert.That(page.Operations.PlanFreshness, Is.EqualTo(SyncPlanFreshness.PartiallyApplied));
+                Assert.That(Directory.GetFiles(right), Has.Length.EqualTo(2));
+            }
+        }
+        finally
+        {
+            SyncPlanNarrative.SupportsRecycleBin = previousProbe;
+        }
+    }
+
     private async Task<SyncViewModel> RunSyncAsync()
     {
         var page = CreatePage();

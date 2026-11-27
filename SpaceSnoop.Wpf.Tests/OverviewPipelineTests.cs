@@ -4,6 +4,7 @@ using SpaceSnoop.Core;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Schedule;
 using SpaceSnoop.Wpf.ViewModels.Overview;
+using SpaceSnoop.Wpf.ViewModels.Sync;
 
 namespace SpaceSnoop.Wpf.Tests;
 
@@ -366,6 +367,79 @@ public class OverviewPipelineTests
         finally
         {
             release.Set();
+            OverviewBatchViewModel.AppendLog = previousLog;
+        }
+    }
+
+    [Test]
+    public async Task Пропуск_строки_обзора_во_время_синхронизации_пишет_частичный_отчёт_в_журнал_и_помечает_строку_пропущенной()
+    {
+        var left = Make("left");
+        var right = Make("right");
+        await File.WriteAllTextAsync(Path.Combine(left, "keep.txt"), "keep");
+        await File.WriteAllTextAsync(Path.Combine(right, "01.txt"), "first");
+        await File.WriteAllTextAsync(Path.Combine(right, "02.txt"), "second");
+
+        var settings = new MemorySettings();
+        SyncProfileStore.Save(
+            settings,
+            [
+                new()
+                {
+                    Id = "one",
+                    Name = "Один",
+                    Left = left,
+                    Right = right,
+                    Mode = 0,
+                    Mirror = true,
+                },
+            ]);
+
+        var previousProbe = SyncPlanNarrative.SupportsRecycleBin;
+        var previousLog = OverviewBatchViewModel.AppendLog;
+        OverviewViewModel? overview = null;
+        SyncReport? loggedReport = null;
+
+        bool SupportsBin(string path)
+        {
+            if (Path.GetFileName(path) == "02.txt" && !File.Exists(Path.Combine(right, "01.txt")))
+            {
+                overview?.Batch.SkipCurrentCommand.Execute(null);
+            }
+
+            return false;
+        }
+
+        SyncPlanNarrative.SupportsRecycleBin = SupportsBin;
+        OverviewBatchViewModel.AppendLog = (_, _, report, _, _) => loggedReport = report;
+
+        try
+        {
+            overview = new(
+                settings,
+                new NoopDialogs(showResult: true),
+                new(new(), new(settings)),
+                NullLogger<OverviewViewModel>.Instance,
+                new(NullLogger<DirectoryComparer>.Instance),
+                new(NullLogger<SyncEngine>.Instance, SupportsBin),
+                new FakeAppNavigator());
+
+            var row = overview.Rows.Rows.Single();
+            await overview.Batch.SyncRowCommand.ExecuteAsync(row);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(row.Status, Is.EqualTo(OverviewRunStatus.Skipped));
+                Assert.That(loggedReport, Is.Not.Null);
+                Assert.That(loggedReport!.Cancelled, Is.True);
+                Assert.That(loggedReport.DeletedCount, Is.EqualTo(1));
+                Assert.That(File.Exists(Path.Combine(right, "01.txt")), Is.False);
+                Assert.That(File.Exists(Path.Combine(right, "02.txt")), Is.True);
+            }
+        }
+        finally
+        {
+            SyncPlanNarrative.SupportsRecycleBin = previousProbe;
             OverviewBatchViewModel.AppendLog = previousLog;
         }
     }

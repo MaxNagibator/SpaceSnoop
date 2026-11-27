@@ -45,7 +45,8 @@ public static class SyncLog
     {
         var scope = string.IsNullOrEmpty(name) ? string.Empty : $" [{name}]";
         var outcome = SyncPlanNarrative.DescribeVerify(verify, report.Mismatches.Count);
-        return $"[{timestamp:yyyy-MM-dd HH:mm:ss}] {Marker(origin)}{scope}: {report.SuccessCount} успешно, {report.Errors.Count} ошибок{outcome}";
+        var cancelled = report.Cancelled ? ", отменено" : string.Empty;
+        return $"[{timestamp:yyyy-MM-dd HH:mm:ss}] {Marker(origin)}{scope}: {report.SuccessCount} успешно, {report.Errors.Count} ошибок{outcome}{cancelled}";
     }
 
     internal static bool MatchesOrigin(string line, SyncLogOrigin origin)

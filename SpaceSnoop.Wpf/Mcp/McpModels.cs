@@ -268,4 +268,5 @@ internal sealed record McpSyncResult(
     IReadOnlyList<SyncError> Errors,
     IReadOnlyList<SyncMismatch> Mismatches,
     string Summary,
-    McpSyncState Sync);
+    McpSyncState Sync,
+    bool Cancelled = false);

@@ -358,6 +358,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
                             rowToken);
                         var verifyState = SyncPlanNarrative.ResolveVerify(verify, applied);
                         AppendLog(SyncLogOrigin.Overview, profile.Name, applied, verifyState, _logger);
+                        rowToken.ThrowIfCancellationRequested();
                         return (Report: applied, VerifyState: verifyState, Unreadable: result.IncompleteDirectories(), Links: result.SkippedLinks());
                     },
                     rowToken);

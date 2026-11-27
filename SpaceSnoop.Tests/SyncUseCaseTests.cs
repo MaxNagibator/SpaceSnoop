@@ -121,6 +121,102 @@ public class SyncUseCaseTests
                 }));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Отмена_при_удалении_возвращает_частичный_отчёт_и_сохраняет_остальные_файлы(bool supportsRecycleBin)
+    {
+        File.WriteAllText(Path.Combine(_rightDir, "01.txt"), "payload");
+        File.WriteAllText(Path.Combine(_rightDir, "02.txt"), "payload");
+        File.WriteAllText(Path.Combine(_rightDir, "03.txt"), "payload");
+
+        var comparison = Compare().Execute(new(_leftDir, _rightDir, string.Empty, SyncMode.LeftToRight, SyncWinner.Newest, Mirror: true), CancellationToken.None);
+        var sync = new ExecuteSyncUseCase(NullLogger<SyncEngine>.Instance, _ => supportsRecycleBin);
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(_ => cts.Cancel());
+
+        var report = sync.Execute(
+            new(comparison, SyncConflictPolicy.None, SyncDeleteUi.Silent, VerifyAfterSync: true, RecycleOverwritten: false, AllowPermanentNetworkDelete: !supportsRecycleBin),
+            cts.Token,
+            progress);
+
+        var remaining = Directory.GetFiles(_rightDir);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.Verified, Is.False);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.DeletedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+            Assert.That(report.DeletedBytes, Is.EqualTo(7));
+            Assert.That(remaining, Has.Length.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void Отмена_при_безвозвратном_удалении_подкаталога_возвращает_частичный_отчёт()
+    {
+        var doomedDir = Directory.CreateDirectory(Path.Combine(_rightDir, "extra")).FullName;
+        File.WriteAllText(Path.Combine(doomedDir, "01.txt"), "payload");
+        File.WriteAllText(Path.Combine(doomedDir, "02.txt"), "payload");
+        File.WriteAllText(Path.Combine(doomedDir, "03.txt"), "payload");
+
+        var comparison = Compare().Execute(new(_leftDir, _rightDir, string.Empty, SyncMode.LeftToRight, SyncWinner.Newest, Mirror: true), CancellationToken.None);
+        var sync = new ExecuteSyncUseCase(NullLogger<SyncEngine>.Instance, static _ => false);
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(_ => cts.Cancel());
+
+        var report = sync.Execute(
+            new(comparison, SyncConflictPolicy.None, SyncDeleteUi.Silent, VerifyAfterSync: true, RecycleOverwritten: false, AllowPermanentNetworkDelete: true),
+            cts.Token,
+            progress);
+
+        var remaining = Directory.GetFiles(doomedDir);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.Verified, Is.False);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.DeletedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+            Assert.That(report.DeletedBytes, Is.EqualTo(7));
+            Assert.That(remaining, Has.Length.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void Отмена_после_копирования_первого_файла_возвращает_частичный_отчёт()
+    {
+        File.WriteAllText(Path.Combine(_leftDir, "01.txt"), "payload");
+        File.WriteAllText(Path.Combine(_leftDir, "02.txt"), "payload");
+
+        var comparison = Compare().Execute(new(_leftDir, _rightDir, string.Empty, SyncMode.LeftToRight, SyncWinner.Newest, Mirror: false), CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(update =>
+        {
+            if (update.Completed >= 1)
+            {
+                cts.Cancel();
+            }
+        });
+
+        var report = Sync().Execute(
+            new(comparison, VerifyAfterSync: true),
+            cts.Token,
+            progress);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.Verified, Is.False);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.CopiedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+            Assert.That(Directory.GetFiles(_rightDir), Has.Length.EqualTo(1));
+        }
+    }
+
     private static CompareDirectoriesUseCase Compare()
     {
         return new(NullLogger<DirectoryComparer>.Instance);

@@ -21,8 +21,9 @@ public readonly record struct SyncPlanFreshnessState(
     {
         SyncPlanFreshness.Fresh => null,
         SyncPlanFreshness.Applied => "План уже исполнен – выполните сравнение заново.",
-        SyncPlanFreshness.PartiallyApplied =>
-            $"План исполнен частично (ошибок: {ErrorCount:N0}, расхождений проверки: {MismatchCount:N0}) – выполните сравнение заново.",
+        SyncPlanFreshness.PartiallyApplied => Cancelled
+            ? $"План исполнен частично (отменён, ошибок: {ErrorCount:N0}, расхождений проверки: {MismatchCount:N0}) – выполните сравнение заново."
+            : $"План исполнен частично (ошибок: {ErrorCount:N0}, расхождений проверки: {MismatchCount:N0}) – выполните сравнение заново.",
         SyncPlanFreshness.Interrupted => Cancelled
             ? "Прогон отменён, часть файлов могла быть перенесена – выполните сравнение заново."
             : "Прогон прерван ошибкой, часть файлов могла быть перенесена – выполните сравнение заново.",
@@ -41,6 +42,7 @@ public readonly record struct SyncPlanFreshnessState(
             return new(SyncPlanFreshness.Interrupted, Cancelled: cancelled);
         }
 
+        cancelled |= report.Cancelled;
         var errors = report.Errors.Count;
         var mismatches = report.Mismatches.Count;
 

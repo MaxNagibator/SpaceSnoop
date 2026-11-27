@@ -180,7 +180,8 @@ internal sealed class McpSyncTools(
                 [.. report.Errors.Take(entryLimit)],
                 [.. report.Mismatches.Take(entryLimit)],
                 sync.SummaryText,
-                state.ReadSyncState())));
+                state.ReadSyncState(),
+                report.Cancelled)));
     }
 
     private void EnsureSyncReady()

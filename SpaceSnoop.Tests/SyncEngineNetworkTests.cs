@@ -489,6 +489,7 @@ public class SyncEngineNetworkTests
 
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(report.Cancelled, Is.True);
             Assert.That(report.Errors, Is.Empty);
             Assert.That(report.DeletedCount, Is.EqualTo(1));
             Assert.That(report.Applied, Has.Count.EqualTo(1));
@@ -524,6 +525,7 @@ public class SyncEngineNetworkTests
 
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(report.Cancelled, Is.True);
             Assert.That(report.Errors, Is.Empty);
             Assert.That(report.DeletedCount, Is.EqualTo(1));
             Assert.That(report.Applied, Has.Count.EqualTo(1));

@@ -41,13 +41,14 @@ internal static class SyncOutcomeNarrative
         {
             { Errors.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}",
             { Mismatches.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0} · расхождений: {report.Mismatches.Count:N0}",
+            { Cancelled: true } => $"Синхронизация отменена: применено {report.SuccessCount:N0}{toastVolume}",
             _ => $"Синхронизация завершена: применено {report.SuccessCount:N0}{toastVolume}",
         };
 
         var severity = report switch
         {
             { Errors.Count: > 0 } => StatusSeverity.Error,
-            { Mismatches.Count: > 0 } => StatusSeverity.Warning,
+            { Mismatches.Count: > 0 } or { Cancelled: true } => StatusSeverity.Warning,
             _ => StatusSeverity.Success,
         };
 

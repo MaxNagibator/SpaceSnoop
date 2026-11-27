@@ -76,7 +76,17 @@ public sealed class SyncEngine
         }
 
         var tracker = new TransferTracker(progress, report);
-        ExecuteRecursive(comparisonResult.Root, comparisonResult.LeftPath, comparisonResult.RightPath, report, tracker, cancel, DeleteGate.Open, blocked);
+
+        try
+        {
+            ExecuteRecursive(comparisonResult.Root, comparisonResult.LeftPath, comparisonResult.RightPath, report, tracker, cancel, DeleteGate.Open, blocked);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            report.MarkCancelled();
+            throw;
+        }
+
         return report;
     }
 
@@ -1108,10 +1118,16 @@ public sealed class SyncReport
     public int SuccessCount => CopiedCount + DeletedCount;
     public long CopiedBytes { get; private set; }
     public long DeletedBytes { get; private set; }
+    public bool Cancelled { get; private set; }
     public bool Verified { get; private set; }
     public List<SyncApplied> Applied { get; } = [];
     public List<SyncError> Errors { get; } = [];
     public List<SyncMismatch> Mismatches { get; } = [];
+
+    public void MarkCancelled()
+    {
+        Cancelled = true;
+    }
 
     public void MarkVerified()
     {

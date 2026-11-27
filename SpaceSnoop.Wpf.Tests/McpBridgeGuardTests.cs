@@ -10,6 +10,7 @@ using SpaceSnoop.Wpf.Diagnostics;
 using SpaceSnoop.Wpf.Mcp;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 using SpaceSnoop.Wpf.ViewModels.Settings;
+using SpaceSnoop.Wpf.ViewModels.Sync;
 using System.Text.Json;
 
 namespace SpaceSnoop.Wpf.Tests;
@@ -541,6 +542,54 @@ public class McpBridgeGuardTests
 
             Assert.That(_scan.ArchiveCalls, Is.Zero);
         }
+    }
+
+    [Test]
+    public async Task Отменённая_синхронизация_в_окне_возвращает_частичный_отчёт_в_MCP()
+    {
+        AllowMutations(true);
+        var report = new SyncReport
+        {
+            DeletedCount = 1,
+        };
+        report.MarkCancelled();
+
+        _sync.HasComparison = true;
+        _sync.PlanFreshness = SyncPlanFreshness.Fresh;
+        _sync.SummaryText = "Отменено за 0.10 с. Успешно: 1, ошибок: 0";
+        _sync.RunResult = new(report, TimeSpan.FromMilliseconds(100), SyncVerifyState.None);
+
+        var json = await _bridge.Sync.SyncCurrentAsync(false, 20, CancellationToken.None);
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(root.GetProperty("deleted").GetInt32(), Is.EqualTo(1));
+            Assert.That(root.GetProperty("succeeded").GetInt32(), Is.EqualTo(1));
+            Assert.That(root.GetProperty("cancelled").GetBoolean(), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task Отмена_токена_MCP_во_время_синхронизации_пробрасывает_отмену()
+    {
+        AllowMutations(true);
+        var report = new SyncReport
+        {
+            DeletedCount = 1,
+        };
+        report.MarkCancelled();
+
+        _sync.HasComparison = true;
+        _sync.PlanFreshness = SyncPlanFreshness.Fresh;
+        _sync.RunResult = new(report, TimeSpan.FromMilliseconds(100), SyncVerifyState.None);
+
+        using var cts = new CancellationTokenSource();
+        _sync.OnSync = cts.Cancel;
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _bridge.Sync.SyncCurrentAsync(false, 20, cts.Token));
+        Assert.That(_sync.SyncCalls, Is.EqualTo(1));
     }
 
     private McpCleanupTools ToolsOverRunnableTarget()

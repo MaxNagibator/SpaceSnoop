@@ -35,11 +35,25 @@ public sealed class ExecuteSyncUseCase(ILogger<SyncEngine> logger)
             request.RecycleOverwritten,
             request.AllowPermanentNetworkDelete,
             _supportsRecycleBin);
-        var report = engine.Execute(comparison, cancel, progress);
+        var report = new SyncReport();
 
-        if (request.VerifyAfterSync)
+        try
+        {
+            engine.Execute(comparison, report, cancel, progress);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            report.MarkCancelled();
+        }
+
+        if (!report.Cancelled && request.VerifyAfterSync)
         {
             engine.Verify(report, comparison.LeftPath, comparison.RightPath, cancel);
+
+            if (cancel.IsCancellationRequested)
+            {
+                report.MarkCancelled();
+            }
         }
 
         return report;

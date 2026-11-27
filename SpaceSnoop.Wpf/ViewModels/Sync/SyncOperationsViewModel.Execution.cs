@@ -119,7 +119,7 @@ public sealed partial class SyncOperationsViewModel
 
         stopwatch.Stop();
 
-        var afterSync = _planState.AfterSync(report, _session.LastOperationCancelled || external.IsCancellationRequested);
+        var afterSync = _planState.AfterSync(report, _session.LastOperationCancelled || external.IsCancellationRequested || report?.Cancelled == true);
         var same = ReferenceEquals(Result, result);
 
         if (same
@@ -178,7 +178,8 @@ public sealed partial class SyncOperationsViewModel
         var volumeText = report.CopiedBytes > 0 ? $" Перенесено: {SizeFormatter.Format(report.CopiedBytes)}." : string.Empty;
         var rateText = SyncSessionViewModel.DescribeRate("Синхронизация", report, stopwatch.Elapsed);
         var staleText = _planState.RefusalMessage is { } refused ? $" {refused}" : string.Empty;
-        Report($"Готово за {stopwatch.Elapsed.TotalSeconds:F2} с.{volumeText}{rateText} Успешно: {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}{verifyText}{staleText}");
+        var head = report.Cancelled ? "Отменено" : "Готово";
+        Report($"{head} за {stopwatch.Elapsed.TotalSeconds:F2} с.{volumeText}{rateText} Успешно: {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}{verifyText}{staleText}");
 
         var (toastMessage, toastSeverity) = SyncOutcomeNarrative.DescribeToast(report);
         _notifier.Notify(toastMessage, toastSeverity);

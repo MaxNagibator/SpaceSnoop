@@ -88,6 +88,21 @@ public class SyncLogHeaderTests
     }
 
     [Test]
+    public void Отменённый_запуск_без_ошибок_отмечается_в_заголовке_и_подсвечивается()
+    {
+        var report = Report(3, 0);
+        report.MarkCancelled();
+
+        var header = SyncLog.FormatHeader(SyncLogOrigin.Manual, "резерв, отменено", report, SyncVerifyState.None, Stamp);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(header, Is.EqualTo("[2026-08-04 19:32:05] Синхронизация [резерв, отменено]: 3 успешно, 0 ошибок, отменено"));
+            Assert.That(SyncLog.LineHasErrors(header), Is.True);
+        });
+    }
+
+    [Test]
     public void Ручной_запуск_и_запуск_агентом_не_путаются_между_собой()
     {
         var manual = SyncLog.FormatHeader(SyncLogOrigin.Manual, null, Report(1, 0), SyncVerifyState.None, Stamp);

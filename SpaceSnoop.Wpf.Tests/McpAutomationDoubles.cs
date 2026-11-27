@@ -202,6 +202,8 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
 
     public SyncRunResult? RunResult { get; set; }
 
+    public Action? OnSync { get; set; }
+
     public Exception? SyncException { get; set; }
 
     public int CompareCalls { get; private set; }
@@ -233,6 +235,7 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
     public Task<SyncRunResult?> SyncFromAutomationAsync(CancellationToken cancellationToken)
     {
         SyncCalls++;
+        OnSync?.Invoke();
 
         if (SyncException is { } exception)
         {
