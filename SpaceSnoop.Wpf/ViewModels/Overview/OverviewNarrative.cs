@@ -50,6 +50,7 @@ internal static class OverviewNarrative
         {
             OverviewRunStatus.Synced when !row.SyncHadErrors => (1, 0, 0),
             OverviewRunStatus.Synced or OverviewRunStatus.Error => (0, 1, 0),
+            OverviewRunStatus.Cancelled when row.SyncHadErrors => (0, 1, 0),
             _ => (0, 0, 1)
         };
     }

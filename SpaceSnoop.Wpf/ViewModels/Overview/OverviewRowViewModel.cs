@@ -205,9 +205,11 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public bool HasCounts => Status == OverviewRunStatus.Compared;
 
-    public bool SyncNotConverged => SyncMismatches > 0 || SyncVerify == SyncVerifyState.Interrupted;
+    public bool SyncNotConverged => SyncMismatches > 0 || (Status != OverviewRunStatus.Cancelled && SyncVerify == SyncVerifyState.Interrupted);
 
-    public bool SyncHadErrors => Status == OverviewRunStatus.Synced && (SyncErrors > 0 || SyncNotConverged);
+    public bool SyncHadErrors =>
+        Status is OverviewRunStatus.Synced or OverviewRunStatus.Cancelled
+        && (SyncErrors > 0 || SyncNotConverged);
 
     public bool ShowNewerBadge => Status == OverviewRunStatus.Compared && _freshness.Verdict != NewerSide.None;
 
@@ -245,7 +247,8 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         OverviewRunStatus.Comparing => "Сравнение…",
         OverviewRunStatus.Compared => DiffCount == 0 ? "Идентичны" : $"Различий: {DiffCount}",
         OverviewRunStatus.Syncing => "Синхронизация…",
-        OverviewRunStatus.Synced => SyncSummary(),
+        OverviewRunStatus.Synced => SyncSummary(cancelled: false),
+        OverviewRunStatus.Cancelled => SyncSummary(cancelled: true),
         OverviewRunStatus.Unavailable => "Каталог недоступен",
         OverviewRunStatus.Overlap => Error ?? "Пути пересекаются или вложены",
         OverviewRunStatus.Skipped => Error ?? "Пропущено",
@@ -259,6 +262,7 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         OverviewRunStatus.Compared => DiffCount == 0 ? PackIconLucideKind.Check : PackIconLucideKind.GitCompareArrows,
         OverviewRunStatus.Syncing => PackIconLucideKind.RefreshCw,
         OverviewRunStatus.Synced => SyncHadErrors ? PackIconLucideKind.TriangleAlert : PackIconLucideKind.FolderCheck,
+        OverviewRunStatus.Cancelled => PackIconLucideKind.OctagonAlert,
         OverviewRunStatus.Unavailable => PackIconLucideKind.FolderX,
         OverviewRunStatus.Overlap => PackIconLucideKind.TriangleAlert,
         OverviewRunStatus.Skipped => PackIconLucideKind.SkipForward,
@@ -300,7 +304,7 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         SyncErrors = report.Errors.Count;
         SyncMismatches = report.Mismatches.Count;
         SyncVerify = verify;
-        Status = OverviewRunStatus.Synced;
+        Status = report.Cancelled ? OverviewRunStatus.Cancelled : OverviewRunStatus.Synced;
     }
 
     internal void ApplyFreshness(FreshnessSummary freshness)
@@ -346,7 +350,7 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         return value is { } stamp ? stamp.ToString("yyyy-MM-dd HH:mm") : "–";
     }
 
-    private string SyncSummary()
+    private string SyncSummary(bool cancelled)
     {
         var parts = new List<string>();
 
@@ -370,9 +374,14 @@ public sealed partial class OverviewRowViewModel : ObservableObject
             parts.Add($"расхождений {SyncMismatches}");
         }
 
-        if (SyncVerify == SyncVerifyState.Interrupted)
+        if (!cancelled && SyncVerify == SyncVerifyState.Interrupted)
         {
             parts.Add("проверка прервана");
+        }
+
+        if (cancelled)
+        {
+            return parts.Count > 0 ? $"Синхронизация отменена: {string.Join(" · ", parts)}" : "Синхронизация отменена";
         }
 
         return parts.Count > 0 ? $"Синхронизировано: {string.Join(" · ", parts)}" : "Синхронизировано: изменений не потребовалось";

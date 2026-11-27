@@ -11,4 +11,5 @@ public enum OverviewRunStatus
     Syncing = 6,
     Synced = 7,
     Skipped = 8,
+    Cancelled = 9,
 }

@@ -1,4 +1,6 @@
 ﻿using MahApps.Metro.IconPacks;
+using SpaceSnoop.Core;
+using SpaceSnoop.Core.Domain;
 using SpaceSnoop.Wpf.ViewModels.Overview;
 using SpaceSnoop.Wpf.ViewModels.Sync;
 
@@ -32,6 +34,7 @@ public class OverviewRowGroupingTests
     [TestCase(OverviewRunStatus.Synced, 0, 0, 0, 1, ExpectedResult = false)]
     [TestCase(OverviewRunStatus.None, 0, 0, 0, 0, ExpectedResult = false)]
     [TestCase(OverviewRunStatus.Error, 0, 0, 0, 0, ExpectedResult = false)]
+    [TestCase(OverviewRunStatus.Cancelled, 0, 0, 0, 0, ExpectedResult = false)]
     public bool IsUnchanged_отражает_статус_и_счётчики(OverviewRunStatus status, int diff, int copied, int deleted, int errors)
     {
         var row = Row();
@@ -79,6 +82,45 @@ public class OverviewRowGroupingTests
             Assert.That(row.IsUnchanged, Is.EqualTo(unchanged));
             Assert.That(row.SyncHadErrors, Is.EqualTo(!unchanged));
             Assert.That(row.StatusIconKind, Is.EqualTo(unchanged ? PackIconLucideKind.FolderCheck : PackIconLucideKind.TriangleAlert));
+        }
+    }
+
+    [Test]
+    public void Отменённый_отчёт_переводит_строку_в_Cancelled_и_не_считает_её_без_изменений()
+    {
+        var partial = Row();
+        var partialReport = new SyncReport { CopiedCount = 2, DeletedCount = 1 };
+        partialReport.MarkCancelled();
+        partial.ApplySyncReport(partialReport, SyncVerifyState.Interrupted);
+
+        var empty = Row();
+        var emptyReport = new SyncReport();
+        emptyReport.MarkCancelled();
+        empty.ApplySyncReport(emptyReport, SyncVerifyState.None);
+
+        var errored = Row();
+        var erroredReport = new SyncReport { DeletedCount = 1 };
+        erroredReport.Errors.Add(new("a.txt", SyncAction.DeleteRight, "отказано"));
+        erroredReport.MarkCancelled();
+        errored.ApplySyncReport(erroredReport, SyncVerifyState.Interrupted);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(partial.Status, Is.EqualTo(OverviewRunStatus.Cancelled));
+            Assert.That(partial.StatusText, Is.EqualTo("Синхронизация отменена: скопировано 2 · удалено 1"));
+            Assert.That(partial.StatusIconKind, Is.EqualTo(PackIconLucideKind.OctagonAlert));
+            Assert.That(partial.SyncHadErrors, Is.False);
+            Assert.That(partial.IsUnchanged, Is.False);
+            Assert.That(partial.GroupOrder, Is.EqualTo(0));
+            Assert.That(partial.GroupKey, Is.EqualTo("Профили"));
+
+            Assert.That(empty.Status, Is.EqualTo(OverviewRunStatus.Cancelled));
+            Assert.That(empty.StatusText, Is.EqualTo("Синхронизация отменена"));
+            Assert.That(empty.IsUnchanged, Is.False);
+
+            Assert.That(errored.Status, Is.EqualTo(OverviewRunStatus.Cancelled));
+            Assert.That(errored.SyncHadErrors, Is.True);
+            Assert.That(errored.StatusText, Is.EqualTo("Синхронизация отменена: удалено 1 · ошибок 1"));
         }
     }
 

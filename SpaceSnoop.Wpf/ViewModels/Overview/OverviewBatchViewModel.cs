@@ -237,7 +237,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         ProgressValue = targets.Count;
     }
 
-    private async Task RunRowAsync(OverviewRowViewModel row, CancellationToken token, string? skipNote, Func<CancellationToken, Task> step)
+    private async Task RunRowAsync(OverviewRowViewModel row, CancellationToken token, Func<CancellationToken, Task> step)
     {
         var rowCts = CancellationTokenSource.CreateLinkedTokenSource(token);
         _rowCts = rowCts;
@@ -248,7 +248,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            MarkSkipped(row, skipNote);
+            MarkSkipped(row);
         }
         catch (OperationCanceledException)
         {
@@ -283,7 +283,6 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         await RunRowAsync(
             row,
             token,
-            null,
             async rowToken =>
             {
                 var request = BuildCompareRequest(row.Profile);
@@ -338,13 +337,13 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         }
 
         row.Comparison = null;
+        row.Error = null;
         row.Status = OverviewRunStatus.Syncing;
         var stopwatch = Stopwatch.StartNew();
 
         await RunRowAsync(
             row,
             token,
-            "Пропущено: часть файлов могла быть перенесена",
             async rowToken =>
             {
                 var verify = _settings.GetBool(SettingsKeys.SyncVerify, AppDefaults.SyncVerifyDefault);
@@ -358,8 +357,12 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
                             rowToken);
                         var verifyState = SyncPlanNarrative.ResolveVerify(verify, applied);
                         AppendLog(SyncLogOrigin.Overview, profile.Name, applied, verifyState, _logger);
-                        rowToken.ThrowIfCancellationRequested();
-                        return (Report: applied, VerifyState: verifyState, Unreadable: result.IncompleteDirectories(), Links: result.SkippedLinks());
+                        return (
+                            Report: applied,
+                            VerifyState: verifyState,
+                            Unreadable: result.IncompleteDirectories(),
+                            Links: result.SkippedLinks(),
+                            SkippedByUser: rowToken.IsCancellationRequested && !token.IsCancellationRequested);
                     },
                     rowToken);
 
@@ -376,11 +379,18 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
                     _logger.CompareLinksSkipped(run.Links.Count, run.Links[0]);
                 }
 
+                if (run.SkippedByUser)
+                {
+                    _logger.OverviewRowSkipped(row.Name);
+                }
+
                 stopwatch.Stop();
                 row.ApplySyncReport(report, verifyState);
                 row.ElapsedMs = (long)stopwatch.Elapsed.TotalMilliseconds;
                 row.Error = null;
             });
+
+        token.ThrowIfCancellationRequested();
     }
 
     private async Task<bool> TryPreflightAsync(
