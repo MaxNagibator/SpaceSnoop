@@ -11,14 +11,16 @@ public readonly struct MftUsnLostMarksReceipt
 {
     private readonly WeakReference<MftUsnVolumeIndex>? _index;
     private readonly int _dirIndex;
+    private readonly long _slotGeneration;
     private readonly long _watermark;
 
     public bool HasTarget => _index is not null;
 
-    internal MftUsnLostMarksReceipt(MftUsnVolumeIndex index, int dirIndex, long watermark)
+    internal MftUsnLostMarksReceipt(MftUsnVolumeIndex index, int dirIndex, long slotGeneration, long watermark)
     {
         _index = new(index);
         _dirIndex = dirIndex;
+        _slotGeneration = slotGeneration;
         _watermark = watermark;
     }
 
@@ -26,7 +28,7 @@ public readonly struct MftUsnLostMarksReceipt
     {
         if (_index is not null && _index.TryGetTarget(out var index))
         {
-            index.AcknowledgeLostMarksForRoot(_dirIndex, _watermark);
+            index.AcknowledgeLostMarksForRoot(_dirIndex, _slotGeneration, _watermark);
         }
     }
 }

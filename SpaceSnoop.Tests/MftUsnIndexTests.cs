@@ -1797,6 +1797,357 @@ public class MftUsnIndexTests
         }
     }
 
+    [Test]
+    public void TryRefresh_StaleReceiptFromDeletedDirectory_DoesNotAcknowledgeNewDirectoryReusingSlot()
+    {
+        // Hardlink record 25 lives in Other (22) and also links into OldDir (20), so scanning OldDir
+        // clones the subtree instead of keeping a live facade on Store's slot for OldDir.
+        // That lets TryRecycleDirectorySlotLocked reuse OldDir's exact slot immediately for NewDir.
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "OldDir"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "old-marked.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(
+                25,
+                new MftRecordBuilder()
+                    .FileName(22, 1, "shared-primary.bin")
+                    .FileName(20, 1, "shared-link.bin")
+                    .ResidentData(64))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var store = cold.Root.Store!;
+        var oldSlot = FindChildDirIndex(store, 0, "OldDir");
+        Assert.That(oldSlot, Is.GreaterThan(0));
+
+        // First scan registers OldDir as a tracked root (clone keeps Store's OldDir slot without a facade).
+        var oldInitial = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\OldDir"), 'T', 2, 4096, null);
+        Assert.That(oldInitial.Root.Store, Is.Not.SameAs(store));
+        MarkFileDeletedInStore(store, oldSlot, "old-marked.bin");
+
+        // Delete old-marked.bin and take a Peek result for OldDir without acknowledging it.
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var staleOldResult = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\OldDir"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        Assert.That(staleOldResult.UsnLostMarks, Is.EqualTo(1));
+
+        // Remove the hardlink in OldDir and delete OldDir so its slot is recycled.
+        source.SetRecord(
+            25,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 1,
+                PrimaryParent = 22,
+                PrimaryParentSequence = 1,
+                PrimaryName = "shared-primary.bin",
+                Size = 64,
+                SizeKnown = true,
+                TotalNameCount = 1,
+            });
+        source.RemoveRecord(20);
+        source.QueueEvent(MakeFrn(25, 1), CloseReason);
+        source.QueueEvent(MakeFrn(20, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        // Create NewDir (reuses OldDir's slot) with a file, scan NewDir to register it, mark and delete the file.
+        source.SetRecord(
+            30,
+            new MftUsnRecord
+            {
+                Exists = true,
+                IsDirectory = true,
+                Sequence = 1,
+                PrimaryParent = MftLayout.RootRecord,
+                PrimaryParentSequence = 1,
+                PrimaryName = "NewDir",
+            });
+        source.SetRecord(
+            31,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 1,
+                PrimaryParent = 30,
+                PrimaryParentSequence = 1,
+                PrimaryName = "new-marked.bin",
+                Size = 120,
+                SizeKnown = true,
+            });
+        source.QueueEvent(MakeFrn(30, 1), FileCreateReason | CloseReason);
+        source.QueueEvent(MakeFrn(31, 1), FileCreateReason | CloseReason);
+        source.AdvanceUsn(400);
+
+        var newDirInitial = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\NewDir"), 'T', 2, 4096, null);
+        Assert.That(newDirInitial.Root.DirIndex, Is.EqualTo(oldSlot));
+        newDirInitial.Root.Files.Single(static x => x.Name == "new-marked.bin").Delete();
+
+        source.RemoveRecord(31);
+        source.QueueEvent(MakeFrn(31, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(500);
+
+        var newBeforeStaleAck = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\NewDir"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        // Late acknowledgment of the stale OldDir receipt must not wipe NewDir's pending loss.
+        MftScanner.AcknowledgeUsnResult(staleOldResult);
+
+        var newAfterStaleAck = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\NewDir"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        MftScanner.AcknowledgeUsnResult(newAfterStaleAck);
+
+        var newAfterOwnAck = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\NewDir"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(newBeforeStaleAck.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(newAfterStaleAck.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(newAfterOwnAck.UsnLostMarks, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void TryRefresh_StaleFirstPeekReceiptFromDeletedDirectory_DoesNotRegisterReusedSlotForTracking()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "OldDir"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(
+                25,
+                new MftRecordBuilder()
+                    .FileName(22, 1, "shared-primary.bin")
+                    .FileName(20, 1, "shared-link.bin")
+                    .ResidentData(64))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var store = cold.Root.Store!;
+        var oldSlot = FindChildDirIndex(store, 0, "OldDir");
+        Assert.That(oldSlot, Is.GreaterThan(0));
+
+        // First-time Peek on OldDir (watermark = 0, not acknowledged yet; clone avoids creating a facade on Store).
+        var staleFirstPeek = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\OldDir"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        Assert.That(staleFirstPeek.Root.Store, Is.Not.SameAs(store));
+
+        // Delete OldDir so its slot is recycled.
+        source.SetRecord(
+            25,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 1,
+                PrimaryParent = 22,
+                PrimaryParentSequence = 1,
+                PrimaryName = "shared-primary.bin",
+                Size = 64,
+                SizeKnown = true,
+                TotalNameCount = 1,
+            });
+        source.RemoveRecord(20);
+        source.QueueEvent(MakeFrn(25, 1), CloseReason);
+        source.QueueEvent(MakeFrn(20, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        // Allocate NewDir on the recycled slot, but do not scan NewDir yet.
+        source.SetRecord(
+            30,
+            new MftUsnRecord
+            {
+                Exists = true,
+                IsDirectory = true,
+                Sequence = 1,
+                PrimaryParent = MftLayout.RootRecord,
+                PrimaryParentSequence = 1,
+                PrimaryName = "NewDir",
+            });
+        source.SetRecord(
+            31,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 1,
+                PrimaryParent = 30,
+                PrimaryParentSequence = 1,
+                PrimaryName = "root-marked.bin",
+                Size = 80,
+                SizeKnown = true,
+            });
+        source.QueueEvent(MakeFrn(30, 1), FileCreateReason | CloseReason);
+        source.QueueEvent(MakeFrn(31, 1), FileCreateReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var rootView = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var newDirInRoot = rootView.Root.SubDirectories.Single(static x => x.Name == "NewDir");
+        Assert.That(newDirInRoot.DirIndex, Is.EqualTo(oldSlot));
+        newDirInRoot.Files.Single(static x => x.Name == "root-marked.bin").Delete();
+
+        // Acknowledging OldDir's stale first-time Peek must NOT start tracking NewDir.
+        MftScanner.AcknowledgeUsnResult(staleFirstPeek);
+
+        source.RemoveRecord(31);
+        source.QueueEvent(MakeFrn(31, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(400);
+
+        var newDirFirstScan = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\NewDir"), 'T', 2, 4096, null);
+        var rootAfterDelete = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(newDirFirstScan.UsnLostMarks, Is.Zero);
+            Assert.That(rootAfterDelete.UsnLostMarks, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void TryRefresh_RenamedDirectoryKeepsSlotGeneration_ReceiptStillAcknowledges()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "marked.bin").ResidentData(100))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Work"), 'T', 2, 4096, null);
+        cold.Root.SubDirectories.Single(static x => x.Name == "Work").Files.Single().Delete();
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var peekBeforeRename = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Work"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        Assert.That(peekBeforeRename.UsnLostMarks, Is.EqualTo(1));
+
+        // Rename Work -> RenamedWork (same FRN and sequence, same slot generation).
+        source.SetRecord(
+            20,
+            new MftUsnRecord
+            {
+                Exists = true,
+                IsDirectory = true,
+                Sequence = 1,
+                PrimaryParent = MftLayout.RootRecord,
+                PrimaryParentSequence = 1,
+                PrimaryName = "RenamedWork",
+            });
+        source.QueueEvent(MakeFrn(20, 1), CloseReason);
+        source.AdvanceUsn(300);
+
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        MftScanner.AcknowledgeUsnResult(peekBeforeRename);
+
+        var afterAck = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\RenamedWork"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        Assert.That(afterAck.UsnLostMarks, Is.Zero);
+    }
+
+    private static int FindChildDirIndex(ScanTreeStore store, int parentDirIndex, string name)
+    {
+        for (var child = store.GetDirectoryRef(parentDirIndex).FirstChildDir; child >= 0;)
+        {
+            ref readonly var entry = ref store.GetDirectoryRef(child);
+
+            if (store.Names.Equals(entry.NameId, name, StringComparison.Ordinal))
+            {
+                return child;
+            }
+
+            child = entry.NextSiblingDir;
+        }
+
+        return -1;
+    }
+
+    private static void MarkFileDeletedInStore(ScanTreeStore store, int dirIndex, string fileName)
+    {
+        ref readonly var dir = ref store.GetDirectoryRef(dirIndex);
+        var files = store.GetWritableSpan(dir.FileStart, dir.FileCount);
+
+        for (var i = 0; i < files.Length; i++)
+        {
+            if (store.Names.Equals(files[i].NameId, fileName, StringComparison.Ordinal))
+            {
+                files[i].State = SpaceState.Deleted;
+                return;
+            }
+        }
+
+        Assert.Fail($"Файл «{fileName}» не найден в слоте каталога {dirIndex}.");
+    }
+
     private static MftScanner CreateScanner(FakeUsnSource source, int maxDeltaRecords = MftUsnVolumeIndex.DefaultMaxDeltaRecords)
     {
         return new(

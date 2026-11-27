@@ -23,14 +23,18 @@ internal sealed class MftUsnVolumeIndex
     private const int MaxPostFreezeNameCache = 65_536;
     private const int MaxDepth = 512;
     private const int BatchFileIndexThreshold = 32;
+    private const long DetachedSlotGeneration = 0;
+    private const long InitialSlotGeneration = 1;
 
     // TODO: файлы, открытые на запись до первого скана (до NextUsn), не попадают в _openDirtyFrns до CLOSE; при воспроизводимом расхождении – добавить проверку открытых дескрипторов.
     private readonly Lock _lostMarksLock = new();
     private readonly HashSet<ulong> _openDirtyFrns = [];
     private readonly Dictionary<int, HardlinkRecord> _hardlinks = [];
     private readonly Dictionary<int, RootLostMarks> _pendingLostMarksByRoot = new() { [0] = default };
+    private readonly Dictionary<int, long> _slotGenerations = [];
     private readonly List<MftUsnEvent> _eventsBuffer = [];
     private readonly int _maxDeltaRecords;
+    private long _nextSlotGeneration = InitialSlotGeneration;
     private Dictionary<string, int>? _postFreezeNames;
     private int[] _frnLocation;
     private int[] _frnNameId;
@@ -423,10 +427,25 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
-    internal int PeekLostMarksForRoot(int dirIndex, out long watermark)
+    internal int PeekLostMarksForRoot(int dirIndex, out long slotGeneration, out long watermark)
     {
+        if (dirIndex < 0)
+        {
+            slotGeneration = DetachedSlotGeneration;
+            watermark = 0;
+            return 0;
+        }
+
         lock (_lostMarksLock)
         {
+            slotGeneration = GetSlotGenerationLocked(dirIndex);
+
+            if (slotGeneration <= DetachedSlotGeneration)
+            {
+                watermark = 0;
+                return 0;
+            }
+
             if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
             {
                 watermark = entry.TotalLost;
@@ -438,10 +457,20 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
-    internal void AcknowledgeLostMarksForRoot(int dirIndex, long watermark)
+    internal void AcknowledgeLostMarksForRoot(int dirIndex, long slotGeneration, long watermark)
     {
+        if (dirIndex < 0 || slotGeneration <= DetachedSlotGeneration)
+        {
+            return;
+        }
+
         lock (_lostMarksLock)
         {
+            if (GetSlotGenerationLocked(dirIndex) != slotGeneration)
+            {
+                return;
+            }
+
             if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
             {
                 var clamped = Math.Min(watermark, entry.TotalLost);
@@ -461,8 +490,18 @@ internal sealed class MftUsnVolumeIndex
 
     internal int ConsumeLostMarksForRoot(int dirIndex)
     {
+        if (dirIndex < 0)
+        {
+            return 0;
+        }
+
         lock (_lostMarksLock)
         {
+            if (GetSlotGenerationLocked(dirIndex) <= DetachedSlotGeneration)
+            {
+                return 0;
+            }
+
             if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
             {
                 var lost = (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
@@ -759,7 +798,7 @@ internal sealed class MftUsnVolumeIndex
                     }
                 }
 
-                PruneDetachedTrackedRootsLocked();
+                InvalidateDetachedSubtreesLocked(detachedDirs);
 
                 for (var i = 0; i < detachedDirs.Count; i++)
                 {
@@ -961,7 +1000,7 @@ internal sealed class MftUsnVolumeIndex
         }
 
         var dirIndex = Store.AllocateDirectorySlot();
-        ClearTrackedRootSlot(dirIndex);
+        AssignFreshSlotGeneration(dirIndex);
         var nameId = InternName(chosenName);
         ref var dirEntry = ref Store.GetDirectoryRef(dirIndex);
         dirEntry = new()
@@ -1482,10 +1521,69 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
-    private void PruneDetachedTrackedRootsLocked()
+    private long GetSlotGenerationLocked(int dirIndex)
     {
+        if (dirIndex == 0)
+        {
+            return InitialSlotGeneration;
+        }
+
+        return _slotGenerations.TryGetValue(dirIndex, out var generation)
+            ? generation
+            : InitialSlotGeneration;
+    }
+
+    private void InvalidateDetachedSubtreesLocked(List<(int DirIndex, bool WasAttached)> detachedDirs)
+    {
+        Stack<int>? pending = null;
+
         lock (_lostMarksLock)
         {
+            for (var i = 0; i < detachedDirs.Count; i++)
+            {
+                var rootDirIndex = detachedDirs[i].DirIndex;
+
+                if (rootDirIndex <= 0)
+                {
+                    continue;
+                }
+
+                _pendingLostMarksByRoot.Remove(rootDirIndex);
+                _slotGenerations[rootDirIndex] = DetachedSlotGeneration;
+
+                var firstChild = Store.GetDirectoryRef(rootDirIndex).FirstChildDir;
+
+                if (firstChild < 0)
+                {
+                    continue;
+                }
+
+                pending ??= new();
+                pending.Push(firstChild);
+
+                while (pending.Count > 0)
+                {
+                    var cur = pending.Pop();
+                    ref readonly var entry = ref Store.GetDirectoryRef(cur);
+
+                    if (entry.NextSiblingDir >= 0)
+                    {
+                        pending.Push(entry.NextSiblingDir);
+                    }
+
+                    if (entry.FirstChildDir >= 0)
+                    {
+                        pending.Push(entry.FirstChildDir);
+                    }
+
+                    if (cur > 0)
+                    {
+                        _pendingLostMarksByRoot.Remove(cur);
+                        _slotGenerations[cur] = DetachedSlotGeneration;
+                    }
+                }
+            }
+
             if (_pendingLostMarksByRoot.Count <= 1)
             {
                 return;
@@ -1508,13 +1606,15 @@ internal sealed class MftUsnVolumeIndex
             {
                 for (var i = 0; i < stale.Count; i++)
                 {
-                    _pendingLostMarksByRoot.Remove(stale[i]);
+                    var dirIndex = stale[i];
+                    _pendingLostMarksByRoot.Remove(dirIndex);
+                    _slotGenerations[dirIndex] = DetachedSlotGeneration;
                 }
             }
         }
     }
 
-    private void ClearTrackedRootSlot(int dirIndex)
+    private void AssignFreshSlotGeneration(int dirIndex)
     {
         if (dirIndex == 0)
         {
@@ -1524,6 +1624,7 @@ internal sealed class MftUsnVolumeIndex
         lock (_lostMarksLock)
         {
             _pendingLostMarksByRoot.Remove(dirIndex);
+            _slotGenerations[dirIndex] = ++_nextSlotGeneration;
         }
     }
 

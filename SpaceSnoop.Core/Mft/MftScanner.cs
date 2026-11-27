@@ -1147,8 +1147,8 @@ public sealed class MftScanner
                     lostMarks = 0;
                     break;
                 case MftUsnLostMarksMode.Peek:
-                    lostMarks = session.Index.PeekLostMarksForRoot(dirIndex, out var watermark);
-                    receipt = new(session.Index, dirIndex, watermark);
+                    lostMarks = session.Index.PeekLostMarksForRoot(dirIndex, out var slotGeneration, out var watermark);
+                    receipt = new(session.Index, dirIndex, slotGeneration, watermark);
                     break;
                 default:
                     lostMarks = session.Index.ConsumeLostMarksForRoot(dirIndex);
