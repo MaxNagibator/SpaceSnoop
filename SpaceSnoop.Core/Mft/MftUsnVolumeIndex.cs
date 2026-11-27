@@ -27,6 +27,7 @@ internal sealed class MftUsnVolumeIndex
     // TODO: файлы, открытые на запись до первого скана (до NextUsn), не попадают в _openDirtyFrns до CLOSE; при воспроизводимом расхождении – добавить проверку открытых дескрипторов.
     private readonly HashSet<ulong> _openDirtyFrns = [];
     private readonly Dictionary<int, HardlinkRecord> _hardlinks = [];
+    private readonly Dictionary<int, int> _pendingLostMarksByRoot = new() { [0] = 0 };
     private readonly List<MftUsnEvent> _eventsBuffer = [];
     private readonly int _maxDeltaRecords;
     private Dictionary<string, int>? _postFreezeNames;
@@ -421,6 +422,21 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
+    internal int ConsumeLostMarksForRoot(int dirIndex)
+    {
+        lock (Store.FacadeLock)
+        {
+            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var lost))
+            {
+                _pendingLostMarksByRoot[dirIndex] = 0;
+                return lost;
+            }
+
+            _pendingLostMarksByRoot[dirIndex] = 0;
+            return 0;
+        }
+    }
+
     internal void CloneQueuedDirectoriesLocked(
         ScanTreeStore subStore,
         LocalNameCache nameCache,
@@ -694,9 +710,17 @@ internal sealed class MftUsnVolumeIndex
 
                     if (parentIdx < 0 || !Store.GetDirectoryRef(parentIdx).IsDeleted)
                     {
-                        removedMarkedCount += Store.CountTopLevelMarkedInSubtreeLocked(dirIndex);
+                        var count = Store.CountTopLevelMarkedInSubtreeLocked(dirIndex);
+
+                        if (count > 0)
+                        {
+                            removedMarkedCount += count;
+                            RecordLostMarksLocked(dirIndex, count);
+                        }
                     }
                 }
+
+                PruneDetachedTrackedRootsLocked();
 
                 for (var i = 0; i < detachedDirs.Count; i++)
                 {
@@ -1084,6 +1108,7 @@ internal sealed class MftUsnVolumeIndex
         if (wasMarked)
         {
             removedMarkedCount++;
+            RecordLostMarksLocked(dirIndex, 1);
         }
 
         if (dirIndexMap is null)
@@ -1381,6 +1406,60 @@ internal sealed class MftUsnVolumeIndex
         }
 
         return false;
+    }
+
+    private void RecordLostMarksLocked(int startDirIndex, int count)
+    {
+        if (count <= 0 || _pendingLostMarksByRoot.Count == 0)
+        {
+            return;
+        }
+
+        var cur = startDirIndex;
+
+        for (var depth = 0; depth < MaxDepth && cur >= 0; depth++)
+        {
+            if (_pendingLostMarksByRoot.TryGetValue(cur, out var existing))
+            {
+                _pendingLostMarksByRoot[cur] = existing + count;
+            }
+
+            if (cur == 0)
+            {
+                break;
+            }
+
+            cur = Store.GetDirectoryRef(cur).ParentIndex;
+        }
+    }
+
+    private void PruneDetachedTrackedRootsLocked()
+    {
+        if (_pendingLostMarksByRoot.Count <= 1)
+        {
+            return;
+        }
+
+        List<int>? stale = null;
+
+        foreach (var rootDirIndex in _pendingLostMarksByRoot.Keys)
+        {
+            if (rootDirIndex == 0 || IsDirInSubtreeLocked(rootDirIndex, 0))
+            {
+                continue;
+            }
+
+            stale ??= [];
+            stale.Add(rootDirIndex);
+        }
+
+        if (stale is not null)
+        {
+            for (var i = 0; i < stale.Count; i++)
+            {
+                _pendingLostMarksByRoot.Remove(stale[i]);
+            }
+        }
     }
 
     private DirectorySpace MaterializeSubtreeWithRehomeLocked(

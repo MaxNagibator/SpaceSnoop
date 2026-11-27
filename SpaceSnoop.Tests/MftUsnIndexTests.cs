@@ -1496,6 +1496,141 @@ public class MftUsnIndexTests
         }
     }
 
+    [Test]
+    public void TryRefresh_UnrelatedSubtreeScanAfterCancel_DoesNotConsumeParentUsnLostMarks()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "marked.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(23, new MftRecordBuilder().FileName(22, 1, "other.bin").ResidentData(50))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        cold.Root.SubDirectories.Single(static x => x.Name == "Work").Files.Single().Delete();
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        using var cts = new CancellationTokenSource();
+        source.OnDispose = () =>
+        {
+            source.OnDispose = null;
+            cts.Cancel();
+        };
+
+        Assert.Throws<OperationCanceledException>(
+            () => scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, cts.Token));
+
+        var unrelated = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Other"), 'T', 2, 4096, null);
+        var retry = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var third = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(unrelated.UsedUsn, Is.True);
+            Assert.That(unrelated.UsnLostMarks, Is.Zero);
+            Assert.That(retry.UsedUsn, Is.True);
+            Assert.That(retry.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(third.UsedUsn, Is.True);
+            Assert.That(third.UsnLostMarks, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void TryRefresh_ChildSubtreeFirstScan_DoesNotConsumeParentUsnLostMarks_AndTracksFutureMarks()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "a.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().FileName(20, 1, "b.bin").ResidentData(200))
+            .Record(23, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(24, new MftRecordBuilder().FileName(23, 1, "other.bin").ResidentData(50))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var workFiles = cold.Root.SubDirectories.Single(static x => x.Name == "Work").Files;
+        workFiles.Single(static x => x.Name == "a.bin").Delete();
+        workFiles.Single(static x => x.Name == "b.bin").Delete();
+
+        // First scan of Work must not swallow parent T:\'s lost mark for a.bin.
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var workFirst = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Work"), 'T', 2, 4096, null);
+        var otherFirst = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Other"), 'T', 2, 4096, null);
+        var rootFirstRetry = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(workFirst.UsnLostMarks, Is.Zero);
+            Assert.That(otherFirst.UsnLostMarks, Is.Zero);
+            Assert.That(rootFirstRetry.UsnLostMarks, Is.EqualTo(1));
+        }
+
+        // Now Work and Other are both tracked roots; deleting b.bin credits Work and T:\, not Other.
+        source.RemoveRecord(22);
+        source.QueueEvent(MakeFrn(22, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var otherSecond = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Other"), 'T', 2, 4096, null);
+        var workSecond = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Work"), 'T', 2, 4096, null);
+        var rootSecond = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(otherSecond.UsnLostMarks, Is.Zero);
+            Assert.That(workSecond.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(rootSecond.UsnLostMarks, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void TryRefresh_DeletedMarkedSubdirectory_CreditsParentOnlyAndNotSibling()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "marked.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(23, new MftRecordBuilder().FileName(22, 1, "other.bin").ResidentData(50))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Work"), 'T', 2, 4096, null);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Other"), 'T', 2, 4096, null);
+
+        cold.Root.SubDirectories.Single(static x => x.Name == "Work").Delete();
+
+        source.RemoveRecord(21);
+        source.RemoveRecord(20);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.QueueEvent(MakeFrn(20, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var sibling = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Other"), 'T', 2, 4096, null);
+        var parent = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sibling.UsnLostMarks, Is.Zero);
+            Assert.That(parent.UsnLostMarks, Is.EqualTo(1));
+        }
+    }
+
     private static MftScanner CreateScanner(FakeUsnSource source, int maxDeltaRecords = MftUsnVolumeIndex.DefaultMaxDeltaRecords)
     {
         return new(

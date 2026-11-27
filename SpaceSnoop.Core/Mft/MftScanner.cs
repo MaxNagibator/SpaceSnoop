@@ -1077,8 +1077,6 @@ public sealed class MftScanner
                     result = null;
                     return false;
                 }
-
-                session.PendingLostMarks += summary.RemovedMarkedCount;
             }
 
             cancel.ThrowIfCancellationRequested();
@@ -1113,8 +1111,7 @@ public sealed class MftScanner
 
             _log.MftUsnRefreshed(upper, summary.UniqueRecords, summary.EventsRead, summary.OpenDirtyCount, summary.ElapsedMs);
 
-            var lostMarks = session.PendingLostMarks;
-            session.PendingLostMarks = 0;
+            var lostMarks = session.Index.ConsumeLostMarksForRoot(dirIndex);
 
             result = session.BaseResult with
             {
@@ -1329,8 +1326,6 @@ public sealed class MftScanner
         public MftUsnVolumeIndex Index { get; } = index;
 
         public MftScanResult BaseResult { get; } = baseResult;
-
-        public int PendingLostMarks { get; set; }
     }
 }
 

@@ -11,13 +11,14 @@ internal static partial class ScanTreeEditor
         var transferred = new List<SpaceBase>();
         var lost = 0;
 
-        if (!marksPresent)
+        if (!marksPresent && usnLostMarks <= 0)
         {
             return (transferred, lost);
         }
 
         TransferLookups? lookups = null;
         var collectedFresh = false;
+        var hasPrevious = false;
 
         foreach (var root in previousRoots)
         {
@@ -26,6 +27,8 @@ internal static partial class ScanTreeEditor
                 continue;
             }
 
+            hasPrevious = true;
+
             if (ReferenceEquals(previous, fresh))
             {
                 if (!collectedFresh)
@@ -33,16 +36,24 @@ internal static partial class ScanTreeEditor
                     collectedFresh = true;
                     lost += usnLostMarks;
 
-                    if (fresh.IsDeleted)
+                    if (marksPresent)
                     {
-                        transferred.Add(fresh);
-                    }
-                    else
-                    {
-                        CollectMarked(fresh, transferred);
+                        if (fresh.IsDeleted)
+                        {
+                            transferred.Add(fresh);
+                        }
+                        else
+                        {
+                            CollectMarked(fresh, transferred);
+                        }
                     }
                 }
 
+                continue;
+            }
+
+            if (!marksPresent)
+            {
                 continue;
             }
 
@@ -77,6 +88,11 @@ internal static partial class ScanTreeEditor
                         break;
                 }
             }
+        }
+
+        if (!hasPrevious && usnLostMarks > 0)
+        {
+            lost += usnLostMarks;
         }
 
         transferred.RemoveAll(HasMarkedAncestor);

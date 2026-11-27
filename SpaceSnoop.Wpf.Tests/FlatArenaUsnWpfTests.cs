@@ -274,6 +274,79 @@ public class FlatArenaUsnWpfTests
     }
 
     [Test]
+    public void ApplyScanResult_соседняя_папка_после_USN_удаления_не_поглощает_уведомление_о_потерянной_пометке()
+    {
+        var caseDir = Path.Combine(_directory, Guid.NewGuid().ToString("N"));
+        var (store, root, branchIdx, nestedIdx) = BuildFlatArenaWithIndices(caseDir);
+        var other = root.SubDirectories.Single(static d => d.Name == "other");
+        var otherIdx = other.DirIndex;
+
+        MarkNestedFileInHelper(store, nestedIdx);
+        _scan.ApplyScanResult(root, TimeSpan.FromSeconds(1), null, new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true));
+        _scan.Marks.RecountMarked();
+        _toasts.Toasts.Clear();
+        _host.Settle();
+
+        Assert.That(_scan.Marks.HasMarked, Is.True);
+
+        var entries = new MftEntry[32];
+        entries[5] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1 };
+        entries[20] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+        entries[21] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 20, ParentSequence = 1 };
+        entries[22] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 21, ParentSequence = 1, Size = 64, SizeKnown = true };
+        entries[23] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+
+        var table = new MftTable(entries, new MftStatistics(), [], store);
+        var capture = new MftUsnMaterializeCapture(entries.Length);
+        capture.FrnLocation[5] = 0;
+        capture.FrnSequence[5] = 1;
+        capture.FrnLocation[20] = branchIdx;
+        capture.FrnSequence[20] = 1;
+        capture.FrnLocation[21] = nestedIdx;
+        capture.FrnSequence[21] = 1;
+        capture.FrnLocation[22] = ~nestedIdx;
+        capture.FrnNameId[22] = root.SubDirectories.Single(static d => d.Name == "branch").SubDirectories.Single().FileEntries[0].NameId;
+        capture.FrnSequence[22] = 1;
+        capture.FrnLocation[23] = otherIdx;
+        capture.FrnSequence[23] = 1;
+
+        var usnIndex = new MftUsnVolumeIndex(store, new MftUsnJournalInfo(1UL, 0, 100, 0, 1u), table, capture);
+        var source = new SingleDeleteUsnSource(deleteFrn: (1UL << MftLayout.ReferenceMaskBits) | 22u, journalNextUsn: 200);
+
+        Assert.That(usnIndex.TryRefresh(source, out var summary, CancellationToken.None), Is.True);
+        Assert.That(summary.RemovedMarkedCount, Is.EqualTo(1));
+
+        // Sibling scan must neither report nor consume the parent root's lost mark.
+        var otherLost = usnIndex.ConsumeLostMarksForRoot(otherIdx);
+        Assert.That(otherLost, Is.Zero);
+        _scan.ApplyScanResult(other, TimeSpan.FromSeconds(1), null, new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true, UsnLostMarks: otherLost));
+        _host.Settle();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_scan.Marks.HasMarked, Is.False);
+            Assert.That(_toasts.Toasts.Any(static t => t.Message.Contains("Не перенесено пометок", StringComparison.Ordinal)), Is.False);
+        }
+
+        // Rescanning the original root must still notify even after Marks.HasMarked dropped to false.
+        var rootLost = usnIndex.ConsumeLostMarksForRoot(0);
+        Assert.That(rootLost, Is.EqualTo(1));
+        _scan.ApplyScanResult(root, TimeSpan.FromSeconds(1), null, new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true, UsnLostMarks: rootLost));
+        _host.Settle();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                _toasts.Toasts.Any(static t => t.Message.Contains("Не перенесено пометок на удаление: 1", StringComparison.Ordinal)),
+                Is.True);
+            Assert.That(usnIndex.ConsumeLostMarksForRoot(0), Is.Zero);
+            Assert.That(ScanTreeEditor.TransferMarks([], root, marksPresent: false, usnLostMarks: 1).Lost, Is.EqualTo(1));
+        }
+
+        GC.KeepAlive(store);
+    }
+
+    [Test]
     public async Task ScanNotes_пробрасывает_UsedUsn_а_USN_обновление_не_планирует_Gen2_сборку()
     {
         var runner = new ScanRunner(new(), new(), new(new MemorySettings()), NullLogger<ScanRunner>.Instance);
