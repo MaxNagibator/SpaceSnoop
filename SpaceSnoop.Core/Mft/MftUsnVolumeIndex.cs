@@ -25,9 +25,10 @@ internal sealed class MftUsnVolumeIndex
     private const int BatchFileIndexThreshold = 32;
 
     // TODO: файлы, открытые на запись до первого скана (до NextUsn), не попадают в _openDirtyFrns до CLOSE; при воспроизводимом расхождении – добавить проверку открытых дескрипторов.
+    private readonly Lock _lostMarksLock = new();
     private readonly HashSet<ulong> _openDirtyFrns = [];
     private readonly Dictionary<int, HardlinkRecord> _hardlinks = [];
-    private readonly Dictionary<int, int> _pendingLostMarksByRoot = new() { [0] = 0 };
+    private readonly Dictionary<int, RootLostMarks> _pendingLostMarksByRoot = new() { [0] = default };
     private readonly List<MftUsnEvent> _eventsBuffer = [];
     private readonly int _maxDeltaRecords;
     private Dictionary<string, int>? _postFreezeNames;
@@ -422,39 +423,55 @@ internal sealed class MftUsnVolumeIndex
         }
     }
 
-    internal int PeekLostMarksForRoot(int dirIndex)
+    internal int PeekLostMarksForRoot(int dirIndex, out long watermark)
     {
-        lock (Store.FacadeLock)
+        lock (_lostMarksLock)
         {
-            return _pendingLostMarksByRoot.TryGetValue(dirIndex, out var lost) ? lost : 0;
+            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
+            {
+                watermark = entry.TotalLost;
+                return (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
+            }
+
+            watermark = 0;
+            return 0;
         }
     }
 
-    internal void AcknowledgeLostMarksForRoot(int dirIndex, int acknowledgedCount)
+    internal void AcknowledgeLostMarksForRoot(int dirIndex, long watermark)
     {
-        lock (Store.FacadeLock)
+        lock (_lostMarksLock)
         {
-            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var pending))
+            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
             {
-                _pendingLostMarksByRoot[dirIndex] = acknowledgedCount > 0 ? Math.Max(0, pending - acknowledgedCount) : pending;
+                var clamped = Math.Min(watermark, entry.TotalLost);
+
+                if (clamped > entry.AcknowledgedLost)
+                {
+                    entry.AcknowledgedLost = clamped;
+                    _pendingLostMarksByRoot[dirIndex] = entry;
+                }
+
                 return;
             }
 
-            _pendingLostMarksByRoot[dirIndex] = 0;
+            _pendingLostMarksByRoot[dirIndex] = default;
         }
     }
 
     internal int ConsumeLostMarksForRoot(int dirIndex)
     {
-        lock (Store.FacadeLock)
+        lock (_lostMarksLock)
         {
-            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var lost))
+            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
             {
-                _pendingLostMarksByRoot[dirIndex] = 0;
+                var lost = (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
+                entry.AcknowledgedLost = entry.TotalLost;
+                _pendingLostMarksByRoot[dirIndex] = entry;
                 return lost;
             }
 
-            _pendingLostMarksByRoot[dirIndex] = 0;
+            _pendingLostMarksByRoot[dirIndex] = default;
             return 0;
         }
     }
@@ -944,6 +961,7 @@ internal sealed class MftUsnVolumeIndex
         }
 
         var dirIndex = Store.AllocateDirectorySlot();
+        ClearTrackedRootSlot(dirIndex);
         var nameId = InternName(chosenName);
         ref var dirEntry = ref Store.GetDirectoryRef(dirIndex);
         dirEntry = new()
@@ -1432,55 +1450,80 @@ internal sealed class MftUsnVolumeIndex
 
     private void RecordLostMarksLocked(int startDirIndex, int count)
     {
-        if (count <= 0 || _pendingLostMarksByRoot.Count == 0)
+        if (count <= 0)
         {
             return;
         }
 
-        var cur = startDirIndex;
-
-        for (var depth = 0; depth < MaxDepth && cur >= 0; depth++)
+        lock (_lostMarksLock)
         {
-            if (_pendingLostMarksByRoot.TryGetValue(cur, out var existing))
+            if (_pendingLostMarksByRoot.Count == 0)
             {
-                _pendingLostMarksByRoot[cur] = existing + count;
+                return;
             }
 
-            if (cur == 0)
-            {
-                break;
-            }
+            var cur = startDirIndex;
 
-            cur = Store.GetDirectoryRef(cur).ParentIndex;
+            for (var depth = 0; depth < MaxDepth && cur >= 0; depth++)
+            {
+                if (_pendingLostMarksByRoot.TryGetValue(cur, out var existing))
+                {
+                    existing.TotalLost += count;
+                    _pendingLostMarksByRoot[cur] = existing;
+                }
+
+                if (cur == 0)
+                {
+                    break;
+                }
+
+                cur = Store.GetDirectoryRef(cur).ParentIndex;
+            }
         }
     }
 
     private void PruneDetachedTrackedRootsLocked()
     {
-        if (_pendingLostMarksByRoot.Count <= 1)
+        lock (_lostMarksLock)
+        {
+            if (_pendingLostMarksByRoot.Count <= 1)
+            {
+                return;
+            }
+
+            List<int>? stale = null;
+
+            foreach (var rootDirIndex in _pendingLostMarksByRoot.Keys)
+            {
+                if (rootDirIndex == 0 || IsDirInSubtreeLocked(rootDirIndex, 0))
+                {
+                    continue;
+                }
+
+                stale ??= [];
+                stale.Add(rootDirIndex);
+            }
+
+            if (stale is not null)
+            {
+                for (var i = 0; i < stale.Count; i++)
+                {
+                    _pendingLostMarksByRoot.Remove(stale[i]);
+                }
+            }
+        }
+    }
+
+    private void ClearTrackedRootSlot(int dirIndex)
+    {
+        if (dirIndex == 0)
         {
             return;
         }
 
-        List<int>? stale = null;
-
-        foreach (var rootDirIndex in _pendingLostMarksByRoot.Keys)
+        lock (_lostMarksLock)
         {
-            if (rootDirIndex == 0 || IsDirInSubtreeLocked(rootDirIndex, 0))
-            {
-                continue;
-            }
-
-            stale ??= [];
-            stale.Add(rootDirIndex);
-        }
-
-        if (stale is not null)
-        {
-            for (var i = 0; i < stale.Count; i++)
-            {
-                _pendingLostMarksByRoot.Remove(stale[i]);
-            }
+            _pendingLostMarksByRoot.Remove(dirIndex);
         }
     }
 
@@ -1602,6 +1645,12 @@ internal sealed class MftUsnVolumeIndex
     private readonly record struct HardlinkRecord(int ExtraCount, long FileSize, HardlinkTarget[] Links);
 
     private readonly record struct RehomedLink(int Record, int CurrentLoc, int TargetParentDirIndex, int NameId);
+
+    private struct RootLostMarks
+    {
+        public long TotalLost;
+        public long AcknowledgedLost;
+    }
 
     private void EnsureRecordCapacity(int maxRec)
     {

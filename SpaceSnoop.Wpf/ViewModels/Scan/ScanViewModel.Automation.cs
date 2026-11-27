@@ -150,7 +150,7 @@ public sealed partial class ScanViewModel : IScanAutomation
 
         if (notes.UsedUsn)
         {
-            _runner.AcknowledgeUsnResult(result, notes.UsnLostMarks);
+            ScanRunner.AcknowledgeUsnResult(notes);
         }
     }
 

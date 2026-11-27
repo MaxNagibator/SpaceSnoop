@@ -189,47 +189,6 @@ public sealed class MftScanner
         return CalculateWithFallback(volume, prefetchedBoot: null, directory, letter, threads, blockBytes, progress, mode, rawDiskOpener, lostMarksMode, cancel);
     }
 
-    internal void AcknowledgeUsnResult(DirectorySpace root, int acknowledgedLostMarks)
-    {
-        var letter = MftReader.VolumeLetter(root.AbsolutePath);
-
-        if (letter is null)
-        {
-            return;
-        }
-
-        var upper = char.ToUpperInvariant(letter.Value);
-        CachedUsnSession? session;
-
-        lock (_usnCacheLock)
-        {
-            var idx = FindCachedSessionIndexLocked(upper);
-
-            if (idx < 0)
-            {
-                return;
-            }
-
-            session = _usnCache[idx];
-        }
-
-        lock (session.SyncLock)
-        {
-            int dirIndex;
-
-            if (ReferenceEquals(root.Store, session.Index.Store) && root.DirIndex >= 0)
-            {
-                dirIndex = root.DirIndex;
-            }
-            else if (!session.Index.TryResolveDirectory(new DirectoryInfo(root.AbsolutePath), out dirIndex))
-            {
-                return;
-            }
-
-            session.Index.AcknowledgeLostMarksForRoot(dirIndex, acknowledgedLostMarks);
-        }
-    }
-
     internal void CacheUsnSession(char upperLetter, MftUsnVolumeIndex index, MftScanResult baseResult)
     {
         lock (_usnCacheLock)
@@ -243,6 +202,11 @@ public sealed class MftScanner
 
             _usnCache.Insert(0, new CachedUsnSession(upperLetter, index, baseResult));
         }
+    }
+
+    internal static void AcknowledgeUsnResult(MftScanResult result)
+    {
+        result.UsnLostMarksReceipt.Acknowledge();
     }
 
     internal static string FormatReport(MftStatistics statistics, long unknownSizeFiles)
@@ -1174,12 +1138,22 @@ public sealed class MftScanner
 
             _log.MftUsnRefreshed(upper, summary.UniqueRecords, summary.EventsRead, summary.OpenDirtyCount, summary.ElapsedMs);
 
-            var lostMarks = lostMarksMode switch
+            int lostMarks;
+            MftUsnLostMarksReceipt receipt = default;
+
+            switch (lostMarksMode)
             {
-                MftUsnLostMarksMode.None => 0,
-                MftUsnLostMarksMode.Peek => session.Index.PeekLostMarksForRoot(dirIndex),
-                _ => session.Index.ConsumeLostMarksForRoot(dirIndex),
-            };
+                case MftUsnLostMarksMode.None:
+                    lostMarks = 0;
+                    break;
+                case MftUsnLostMarksMode.Peek:
+                    lostMarks = session.Index.PeekLostMarksForRoot(dirIndex, out var watermark);
+                    receipt = new(session.Index, dirIndex, watermark);
+                    break;
+                default:
+                    lostMarks = session.Index.ConsumeLostMarksForRoot(dirIndex);
+                    break;
+            }
 
             result = session.BaseResult with
             {
@@ -1190,6 +1164,7 @@ public sealed class MftScanner
                 FallbackReason = null,
                 UsedUsn = true,
                 UsnLostMarks = lostMarks,
+                UsnLostMarksReceipt = receipt,
             };
             return true;
         }
@@ -1530,7 +1505,8 @@ public sealed record MftScanResult(
     MftReadMode ReadMode = MftReadMode.Volume,
     string? FallbackReason = null,
     bool UsedUsn = false,
-    int UsnLostMarks = 0)
+    int UsnLostMarks = 0,
+    MftUsnLostMarksReceipt UsnLostMarksReceipt = default)
 {
     public long DroppedObjects => DetachedRecords + NamelessRecords + DamagedRecords;
 

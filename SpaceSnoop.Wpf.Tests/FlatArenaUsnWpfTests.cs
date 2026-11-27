@@ -409,7 +409,7 @@ public class FlatArenaUsnWpfTests
 
                 if (appliedNotes.UsedUsn)
                 {
-                    runner.AcknowledgeUsnResult(appliedRoot, appliedNotes.UsnLostMarks);
+                    ScanRunner.AcknowledgeUsnResult(appliedNotes);
                 }
             },
         };

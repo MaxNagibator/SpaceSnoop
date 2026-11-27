@@ -34,6 +34,11 @@ public sealed class ScanRunner(
         return directory.Parent is null;
     }
 
+    internal static void AcknowledgeUsnResult(ScanNotes notes)
+    {
+        notes.UsnLostMarksReceipt.Acknowledge();
+    }
+
     internal bool HasUsnCacheFor(string path)
     {
         return mftScanner.HasUsnCacheFor(path);
@@ -42,11 +47,6 @@ public sealed class ScanRunner(
     internal void InvalidateUsnCache(string? path = null)
     {
         mftScanner.InvalidateUsnCache(path);
-    }
-
-    internal void AcknowledgeUsnResult(DirectorySpace root, int acknowledgedLostMarks)
-    {
-        mftScanner.AcknowledgeUsnResult(root, acknowledgedLostMarks);
     }
 
     internal ScanOutcome? TryReadMft(
@@ -100,7 +100,8 @@ public sealed class ScanRunner(
                     scan.UnknownSizeFiles,
                     scan.PartialRecords,
                     scan.UsedUsn,
-                    scan.UsnLostMarks));
+                    scan.UsnLostMarks,
+                    scan.UsnLostMarksReceipt));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -122,7 +123,8 @@ public readonly record struct ScanNotes(
     long UnknownSizeFiles,
     long PartialRecords,
     bool UsedUsn = false,
-    int UsnLostMarks = 0)
+    int UsnLostMarks = 0,
+    MftUsnLostMarksReceipt UsnLostMarksReceipt = default)
 {
     public bool HasDrops => DroppedObjects > 0 || UnknownSizeFiles > 0 || PartialRecords > 0;
 
