@@ -22,18 +22,13 @@ internal sealed class MftUsnVolumeIndex
     private const uint UsnReasonClose = 0x8000_0000u;
     private const int MaxPostFreezeNameCache = 65_536;
     private const int BatchFileIndexThreshold = 32;
-    private const long DetachedSlotGeneration = 0;
-    private const long InitialSlotGeneration = 1;
 
     // TODO: файлы, открытые на запись до первого скана (до NextUsn), не попадают в _openDirtyFrns до CLOSE; при воспроизводимом расхождении – добавить проверку открытых дескрипторов.
-    private readonly Lock _lostMarksLock = new();
+    private readonly MftUsnLostMarksLedger _lostMarks = new();
     private readonly HashSet<ulong> _openDirtyFrns = [];
     private readonly Dictionary<int, HardlinkRecord> _hardlinks = [];
-    private readonly Dictionary<int, RootLostMarks> _pendingLostMarksByRoot = new() { [0] = default };
-    private readonly Dictionary<int, long> _slotGenerations = [];
     private readonly List<MftUsnEvent> _eventsBuffer = [];
     private readonly int _maxDeltaRecords;
-    private long _nextSlotGeneration = InitialSlotGeneration;
     private Dictionary<string, int>? _postFreezeNames;
     private int[] _frnLocation;
     private int[] _frnNameId;
@@ -52,6 +47,8 @@ internal sealed class MftUsnVolumeIndex
     public long ExtraNames { get; private set; }
 
     public long ExtraNameBytes { get; private set; }
+
+    internal MftUsnLostMarksLedger LostMarksLedger => _lostMarks;
 
     public MftUsnVolumeIndex(
         ScanTreeStore store,
@@ -428,93 +425,17 @@ internal sealed class MftUsnVolumeIndex
 
     internal int PeekLostMarksForRoot(int dirIndex, out long slotGeneration, out long watermark)
     {
-        if (dirIndex < 0)
-        {
-            slotGeneration = DetachedSlotGeneration;
-            watermark = 0;
-            return 0;
-        }
-
-        lock (_lostMarksLock)
-        {
-            slotGeneration = GetSlotGenerationLocked(dirIndex);
-
-            if (slotGeneration <= DetachedSlotGeneration)
-            {
-                watermark = 0;
-                return 0;
-            }
-
-            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
-            {
-                watermark = entry.TotalLost;
-                return (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
-            }
-
-            watermark = 0;
-            return 0;
-        }
+        return _lostMarks.PeekForRoot(dirIndex, out slotGeneration, out watermark);
     }
 
     internal int AcknowledgeLostMarksForRoot(int dirIndex, long slotGeneration, long watermark)
     {
-        if (dirIndex < 0 || slotGeneration <= DetachedSlotGeneration)
-        {
-            return 0;
-        }
-
-        lock (_lostMarksLock)
-        {
-            if (GetSlotGenerationLocked(dirIndex) != slotGeneration)
-            {
-                return 0;
-            }
-
-            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
-            {
-                var clamped = Math.Min(watermark, entry.TotalLost);
-
-                if (clamped > entry.AcknowledgedLost)
-                {
-                    var acknowledgedDelta = (int)(clamped - entry.AcknowledgedLost);
-                    entry.AcknowledgedLost = clamped;
-                    _pendingLostMarksByRoot[dirIndex] = entry;
-                    return acknowledgedDelta;
-                }
-
-                return 0;
-            }
-
-            _pendingLostMarksByRoot[dirIndex] = default;
-            return 0;
-        }
+        return _lostMarks.AcknowledgeForRoot(dirIndex, slotGeneration, watermark);
     }
 
     internal int ConsumeLostMarksForRoot(int dirIndex)
     {
-        if (dirIndex < 0)
-        {
-            return 0;
-        }
-
-        lock (_lostMarksLock)
-        {
-            if (GetSlotGenerationLocked(dirIndex) <= DetachedSlotGeneration)
-            {
-                return 0;
-            }
-
-            if (_pendingLostMarksByRoot.TryGetValue(dirIndex, out var entry))
-            {
-                var lost = (int)Math.Max(0, entry.TotalLost - entry.AcknowledgedLost);
-                entry.AcknowledgedLost = entry.TotalLost;
-                _pendingLostMarksByRoot[dirIndex] = entry;
-                return lost;
-            }
-
-            _pendingLostMarksByRoot[dirIndex] = default;
-            return 0;
-        }
+        return _lostMarks.ConsumeForRoot(dirIndex);
     }
 
     internal void CloneQueuedDirectoriesLocked(
@@ -554,7 +475,7 @@ internal sealed class MftUsnVolumeIndex
                 LastAccessRaw = srcDir.LastAccessRaw,
                 TotalFileCount = -1,
                 TotalDirCount = -1,
-                State = srcDir.State,
+                State = srcDir.State == SpaceState.Deleted ? SpaceState.Added : srcDir.State,
                 Flags = (byte)(srcDir.Flags & ~DirectoryEntry.DetachedFlag),
             };
 
@@ -577,6 +498,12 @@ internal sealed class MftUsnVolumeIndex
                     }
 
                     var f = srcFiles[i];
+
+                    if (f.State == SpaceState.Deleted)
+                    {
+                        f.State = SpaceState.Added;
+                    }
+
                     f.NameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(f.NameId));
                     copied[i] = f;
                     ownSize += f.Size;
@@ -1511,266 +1438,32 @@ internal sealed class MftUsnVolumeIndex
 
     private void RecordLostMarksLocked(int startDirIndex, int count)
     {
-        if (count <= 0)
-        {
-            return;
-        }
-
-        var maxSteps = Store.DirectoryCount;
-
-        lock (_lostMarksLock)
-        {
-            if (_pendingLostMarksByRoot.Count == 0)
-            {
-                return;
-            }
-
-            var cur = startDirIndex;
-
-            for (var steps = 0; steps < maxSteps && cur >= 0; steps++)
-            {
-                if (_pendingLostMarksByRoot.TryGetValue(cur, out var existing))
-                {
-                    existing.TotalLost += count;
-                    _pendingLostMarksByRoot[cur] = existing;
-                }
-
-                if (cur == 0)
-                {
-                    break;
-                }
-
-                cur = Store.GetDirectoryRef(cur).ParentIndex;
-            }
-        }
-    }
-
-    private long GetSlotGenerationLocked(int dirIndex)
-    {
-        if (dirIndex == 0)
-        {
-            return InitialSlotGeneration;
-        }
-
-        return _slotGenerations.TryGetValue(dirIndex, out var generation)
-            ? generation
-            : InitialSlotGeneration;
+        _lostMarks.RecordLostMarks(Store, startDirIndex, count);
     }
 
     private void InvalidateDetachedSubtreesLocked(List<(int DirIndex, bool WasAttached)> detachedDirs)
     {
-        Stack<int>? pending = null;
-
-        lock (_lostMarksLock)
-        {
-            for (var i = 0; i < detachedDirs.Count; i++)
-            {
-                var rootDirIndex = detachedDirs[i].DirIndex;
-
-                if (rootDirIndex <= 0)
-                {
-                    continue;
-                }
-
-                _pendingLostMarksByRoot.Remove(rootDirIndex);
-                _slotGenerations[rootDirIndex] = DetachedSlotGeneration;
-
-                var firstChild = Store.GetDirectoryRef(rootDirIndex).FirstChildDir;
-
-                if (firstChild < 0)
-                {
-                    continue;
-                }
-
-                pending ??= new();
-                pending.Push(firstChild);
-
-                while (pending.Count > 0)
-                {
-                    var cur = pending.Pop();
-                    ref readonly var entry = ref Store.GetDirectoryRef(cur);
-
-                    if (entry.NextSiblingDir >= 0)
-                    {
-                        pending.Push(entry.NextSiblingDir);
-                    }
-
-                    if (entry.FirstChildDir >= 0)
-                    {
-                        pending.Push(entry.FirstChildDir);
-                    }
-
-                    if (cur > 0)
-                    {
-                        _pendingLostMarksByRoot.Remove(cur);
-                        _slotGenerations[cur] = DetachedSlotGeneration;
-                    }
-                }
-            }
-
-            if (_pendingLostMarksByRoot.Count <= 1)
-            {
-                return;
-            }
-
-            List<int>? stale = null;
-
-            foreach (var rootDirIndex in _pendingLostMarksByRoot.Keys)
-            {
-                if (rootDirIndex == 0 || IsDirInSubtreeLocked(rootDirIndex, 0))
-                {
-                    continue;
-                }
-
-                stale ??= [];
-                stale.Add(rootDirIndex);
-            }
-
-            if (stale is not null)
-            {
-                for (var i = 0; i < stale.Count; i++)
-                {
-                    var dirIndex = stale[i];
-                    _pendingLostMarksByRoot.Remove(dirIndex);
-                    _slotGenerations[dirIndex] = DetachedSlotGeneration;
-                }
-            }
-        }
+        _lostMarks.InvalidateDetachedSubtrees(Store, detachedDirs, x => IsDirInSubtreeLocked(x, 0));
     }
 
     private void AssignFreshSlotGeneration(int dirIndex)
     {
-        if (dirIndex == 0)
-        {
-            return;
-        }
-
-        lock (_lostMarksLock)
-        {
-            _pendingLostMarksByRoot.Remove(dirIndex);
-            _slotGenerations[dirIndex] = ++_nextSlotGeneration;
-        }
+        _lostMarks.AssignFreshSlotGeneration(dirIndex);
     }
 
     private void AssignDetachedSlotGeneration(int dirIndex)
     {
-        if (dirIndex <= 0)
-        {
-            return;
-        }
-
-        lock (_lostMarksLock)
-        {
-            _pendingLostMarksByRoot.Remove(dirIndex);
-            _slotGenerations[dirIndex] = DetachedSlotGeneration;
-        }
+        _lostMarks.AssignDetachedSlotGeneration(dirIndex);
     }
 
     private void RestoreDetachedSubtreeGenerationsLocked(int rootDirIndex)
     {
-        if (rootDirIndex <= 0)
-        {
-            return;
-        }
-
-        lock (_lostMarksLock)
-        {
-            if (GetSlotGenerationLocked(rootDirIndex) > DetachedSlotGeneration)
-            {
-                return;
-            }
-
-            _pendingLostMarksByRoot.Remove(rootDirIndex);
-            _slotGenerations[rootDirIndex] = ++_nextSlotGeneration;
-
-            var firstChild = Store.GetDirectoryRef(rootDirIndex).FirstChildDir;
-
-            if (firstChild < 0)
-            {
-                return;
-            }
-
-            var pending = new Stack<int>();
-            pending.Push(firstChild);
-
-            while (pending.Count > 0)
-            {
-                var cur = pending.Pop();
-                ref readonly var entry = ref Store.GetDirectoryRef(cur);
-
-                if (entry.NextSiblingDir >= 0)
-                {
-                    pending.Push(entry.NextSiblingDir);
-                }
-
-                if (entry.IsDetached)
-                {
-                    continue;
-                }
-
-                if (cur > 0 && GetSlotGenerationLocked(cur) <= DetachedSlotGeneration)
-                {
-                    _pendingLostMarksByRoot.Remove(cur);
-                    _slotGenerations[cur] = ++_nextSlotGeneration;
-                }
-
-                if (entry.FirstChildDir >= 0)
-                {
-                    pending.Push(entry.FirstChildDir);
-                }
-            }
-        }
+        _lostMarks.RestoreDetachedSubtreeGenerations(Store, rootDirIndex);
     }
 
     private void InvalidateSubtreeGenerationsLocked(int rootDirIndex)
     {
-        if (rootDirIndex <= 0)
-        {
-            return;
-        }
-
-        lock (_lostMarksLock)
-        {
-            if (GetSlotGenerationLocked(rootDirIndex) <= DetachedSlotGeneration)
-            {
-                return;
-            }
-
-            _pendingLostMarksByRoot.Remove(rootDirIndex);
-            _slotGenerations[rootDirIndex] = DetachedSlotGeneration;
-
-            var firstChild = Store.GetDirectoryRef(rootDirIndex).FirstChildDir;
-
-            if (firstChild < 0)
-            {
-                return;
-            }
-
-            var pending = new Stack<int>();
-            pending.Push(firstChild);
-
-            while (pending.Count > 0)
-            {
-                var cur = pending.Pop();
-                ref readonly var entry = ref Store.GetDirectoryRef(cur);
-
-                if (entry.NextSiblingDir >= 0)
-                {
-                    pending.Push(entry.NextSiblingDir);
-                }
-
-                if (cur > 0)
-                {
-                    _pendingLostMarksByRoot.Remove(cur);
-                    _slotGenerations[cur] = DetachedSlotGeneration;
-                }
-
-                if (entry.FirstChildDir >= 0)
-                {
-                    pending.Push(entry.FirstChildDir);
-                }
-            }
-        }
+        _lostMarks.InvalidateSubtreeGenerations(Store, rootDirIndex);
     }
 
     private DirectorySpace MaterializeSubtreeWithRehomeLocked(
@@ -1823,6 +1516,12 @@ internal sealed class MftUsnVolumeIndex
             }
 
             var rehomedFile = srcFile;
+
+            if (rehomedFile.State == SpaceState.Deleted)
+            {
+                rehomedFile.State = SpaceState.Added;
+            }
+
             rehomedFile.NameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(item.NameId));
             ref var dstParent = ref subStore.GetDirectoryRef(dstParentIdx);
             subStore.AppendFile(ref dstParent.FileStart, ref dstParent.FileCount, in rehomedFile);
@@ -1891,12 +1590,6 @@ internal sealed class MftUsnVolumeIndex
     private readonly record struct HardlinkRecord(int ExtraCount, long FileSize, HardlinkTarget[] Links);
 
     private readonly record struct RehomedLink(int Record, int CurrentLoc, int TargetParentDirIndex, int NameId);
-
-    private struct RootLostMarks
-    {
-        public long TotalLost;
-        public long AcknowledgedLost;
-    }
 
     private void EnsureRecordCapacity(int maxRec)
     {

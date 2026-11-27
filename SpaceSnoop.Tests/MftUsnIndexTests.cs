@@ -2378,6 +2378,112 @@ public class MftUsnIndexTests
         }
     }
 
+    [Test]
+    public void TryRefresh_EvictedUsnCacheBeforeAcknowledge_DeliversLostMarksOnceAndAllowsIndexCollection()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "gone.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().FileName(20, 1, "kept.bin").ResidentData(200))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var (firstPeek, secondPeek, storeWeak) = CaptureEvictedPeekPair(scanner, source, image);
+
+        // Two other volumes evict T: from the 2-volume LRU cache.
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"U:\"), 'U', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+        var cachedWithTwo = scanner.HasUsnCacheFor(@"T:\");
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"V:\"), 'V', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        ForceFullGc();
+
+        var firstDelta = MftScanner.AcknowledgeUsnResult(firstPeek);
+        var secondDelta = MftScanner.AcknowledgeUsnResult(secondPeek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cachedWithTwo, Is.True);
+            Assert.That(scanner.HasUsnCacheFor(@"T:\"), Is.False);
+            Assert.That(storeWeak.TryGetTarget(out _), Is.False);
+            Assert.That(firstPeek.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(secondPeek.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(firstDelta, Is.EqualTo(1));
+            Assert.That(secondDelta, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ResolveSubtreeRoot_ClonedSubtreeWithRehomedHardlink_StartsWithoutDeletedMarks()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(22, new MftRecordBuilder().FileName(21, 1, "kept.bin").ResidentData(100))
+            .Record(
+                23,
+                new MftRecordBuilder()
+                    .FileName(20, 1, "primary.bin")
+                    .FileName(21, 1, "alias.bin")
+                    .ResidentData(64))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        cold.Root.SubDirectories.Single(static x => x.Name == "Sub").Files.Single(static x => x.Name == "kept.bin").Delete();
+        cold.Root.SubDirectories.Single(static x => x.Name == "Other").Files.Single(static x => x.Name == "primary.bin").Delete();
+
+        var cloned = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cloned.Root.Store, Is.Not.SameAs(cold.Root.Store));
+            Assert.That(cloned.Root.Files.Single(static x => x.Name == "kept.bin").IsDeleted, Is.False);
+            Assert.That(cloned.Root.Files.Single(static x => x.Name == "alias.bin").IsDeleted, Is.False);
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (MftScanResult FirstPeek, MftScanResult SecondPeek, WeakReference<ScanTreeStore> StoreWeak) CaptureEvictedPeekPair(
+        MftScanner scanner,
+        FakeUsnSource source,
+        byte[] image)
+    {
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+        var storeWeak = new WeakReference<ScanTreeStore>(cold.Root.Store!);
+        var initialSub = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        _ = MftScanner.AcknowledgeUsnResult(initialSub);
+        initialSub.Root.Files.Single(static x => x.Name == "gone.bin").Delete();
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var first = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        var second = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+
+        // Drop strong DirectorySpace references so only the receipts remain; ScanTreeStore must become collectible once evicted.
+        return (
+            first with { Root = new DirectorySpace(@"T:\Sub", null, DateTime.UnixEpoch, DateTime.UnixEpoch) },
+            second with { Root = new DirectorySpace(@"T:\Sub", null, DateTime.UnixEpoch, DateTime.UnixEpoch) },
+            storeWeak);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void ForceFullGc()
+    {
+#pragma warning disable S1215
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+#pragma warning restore S1215
+    }
+
     private static int FindChildDirIndex(ScanTreeStore store, int parentDirIndex, string name)
     {
         for (var child = store.GetDirectoryRef(parentDirIndex).FirstChildDir; child >= 0;)
