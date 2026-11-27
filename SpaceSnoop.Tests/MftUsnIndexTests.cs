@@ -1143,6 +1143,166 @@ public class MftUsnIndexTests
         }
     }
 
+    [Test]
+    public async Task TryRefresh_SubfolderScanFromUsnCache_CancelBeforeSubtreeRehomeThrowsAndKeepsIndexUsable()
+    {
+        var builder = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(21, 1, "Nested"))
+            .Record(
+                30,
+                new MftRecordBuilder()
+                    .FileName(20, 1, "primary.bin")
+                    .FileName(22, 1, "rehomed.bin")
+                    .NonResidentData(4096));
+
+        const int extraFiles = 1200;
+        long expectedExistingBytes = 4096;
+
+        for (var i = 0; i < extraFiles; i++)
+        {
+            var size = 100 + (i % 7);
+            expectedExistingBytes += size;
+            builder.Record(
+                40 + i,
+                new MftRecordBuilder()
+                    .FileName(22, 1, $"f_{i:D4}.bin")
+                    .ResidentData(size));
+        }
+
+        var image = builder.Build(40 + extraFiles + 16);
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        Assert.That(cold.UsedUsn, Is.False);
+        Assert.That(scanner.HasUsnCacheFor(@"T:\"), Is.True);
+
+        source.SetRecord(
+            40 + extraFiles + 1,
+            new MftUsnRecord
+            {
+                Exists = true,
+                Sequence = 1,
+                PrimaryParent = 21,
+                PrimaryParentSequence = 1,
+                PrimaryName = "delta.bin",
+                Size = 2048,
+                SizeKnown = true,
+                TotalNameCount = 1,
+            });
+        source.QueueEvent(MakeFrn(40 + extraFiles + 1, 1), FileCreateReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        using var cts = new CancellationTokenSource();
+        source.OnDispose = () =>
+        {
+            source.OnDispose = null;
+            cts.Cancel();
+        };
+
+        Assert.Throws<OperationCanceledException>(
+            () => scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null, cts.Token));
+        Assert.That(scanner.HasUsnCacheFor(@"T:\"), Is.True);
+
+        var afterCancel = await Task.Run(
+            () => scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\Sub"), 'T', 2, 4096, null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(afterCancel.UsedUsn, Is.True);
+            Assert.That(afterCancel.Root.AbsolutePath, Is.EqualTo(@"T:\Sub"));
+            Assert.That(afterCancel.Root.TotalSize, Is.EqualTo(expectedExistingBytes + 2048));
+            Assert.That(afterCancel.Root.TotalFileCount, Is.EqualTo(extraFiles + 2));
+            Assert.That(afterCancel.Root.TotalDirectoryCount, Is.EqualTo(1));
+            Assert.That(afterCancel.ExtraNames, Is.EqualTo(1));
+            Assert.That(afterCancel.ExtraNameBytes, Is.EqualTo(4096));
+            Assert.That(afterCancel.Root.Files.Single().Name, Is.EqualTo("delta.bin"));
+            Assert.That(afterCancel.Root.SubDirectories.Single().Files.Any(static x => x.Name == "rehomed.bin"), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ResolveSubtreeRoot_CancelledDuringRehomeMaterialize_ReleasesLocksWithoutCloningSubtree()
+    {
+        var builder = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Other"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sub"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(21, 1, "Nested"))
+            .Record(
+                30,
+                new MftRecordBuilder()
+                    .FileName(20, 1, "primary.bin")
+                    .FileName(22, 1, "rehomed.bin")
+                    .NonResidentData(4096));
+
+        const int fileCount = 1100;
+
+        for (var i = 0; i < fileCount; i++)
+        {
+            builder.Record(
+                31 + i,
+                new MftRecordBuilder()
+                    .FileName(22, 1, $"item_{i:D4}.bin")
+                    .ResidentData(64));
+        }
+
+        var image = builder.Build(31 + fileCount + 8);
+        var table = MftReader.Read(new MftMemoryVolume(image), 'T', 1, 4096, null, CancellationToken.None);
+        var links = MftLinks.Build(table, CancellationToken.None);
+        var reachable = new ulong[(table.Entries.Length + 63) >> 6];
+        MftLinks.SetReachable(reachable, MftLayout.RootRecord);
+        var capture = new MftUsnMaterializeCapture(table.Entries.Length);
+        var root = MftScanner.Materialize(table, links, MftLayout.RootRecord, new DirectoryInfo(@"T:\"), new MftSubtreeTotals(), reachable, null, CancellationToken.None, capture);
+
+        var index = new MftUsnVolumeIndex(root.Store!, new MftUsnJournalInfo(100UL, 0, 100, 0, 1u), table, capture);
+        var subDirInfo = new DirectoryInfo(@"T:\Sub");
+        Assert.That(index.TryResolveDirectory(subDirInfo, out var subDirIndex), Is.True);
+
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        Assert.Throws<OperationCanceledException>(
+            () => index.ResolveSubtreeRoot(subDirIndex, subDirInfo, out _, out _, cancelled.Token));
+
+        var subStore = new ScanTreeStore(16, singleWriter: true);
+        var dirMap = new Dictionary<int, int>();
+        var queue = new Queue<(int SrcDirIdx, int DstParentIdx, int OverrideNameId)>();
+        queue.Enqueue((subDirIndex, -1, subStore.Names.Intern("Sub")));
+
+        Assert.Throws<OperationCanceledException>(
+            () => index.CloneQueuedDirectoriesLocked(subStore, LocalNameCache.Create(), dirMap, queue, cancelled.Token));
+
+        var lockAcquiredOffThread = await Task.Run(
+            () =>
+            {
+                if (!index.Store.FacadeLock.TryEnter())
+                {
+                    return false;
+                }
+
+                index.Store.FacadeLock.Exit();
+                return true;
+            });
+
+        var materialized = index.ResolveSubtreeRoot(subDirIndex, subDirInfo, out var extraNames, out var extraNameBytes, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(subStore.DirectoryCount, Is.Zero);
+            Assert.That(dirMap, Is.Empty);
+            Assert.That(lockAcquiredOffThread, Is.True);
+            Assert.That(materialized.TotalSize, Is.EqualTo(4096 + fileCount * 64L));
+            Assert.That(materialized.TotalFileCount, Is.EqualTo(1 + fileCount));
+            Assert.That(materialized.TotalDirectoryCount, Is.EqualTo(1));
+            Assert.That(extraNames, Is.EqualTo(1));
+            Assert.That(extraNameBytes, Is.EqualTo(4096));
+        }
+    }
+
     private static MftScanner CreateScanner(FakeUsnSource source, int maxDeltaRecords = MftUsnVolumeIndex.DefaultMaxDeltaRecords)
     {
         return new(
@@ -1192,6 +1352,8 @@ public class MftUsnIndexTests
         public long NextUsn { get; private set; } = nextUsn;
 
         public (MftUsnErrorKind Error, int Win32)? ReadError { get; set; }
+
+        public Action? OnDispose { get; set; }
 
         public void SetRecord(int rec, MftUsnRecord record)
         {
@@ -1314,6 +1476,7 @@ public class MftUsnIndexTests
 
         public void Dispose()
         {
+            OnDispose?.Invoke();
         }
     }
 }

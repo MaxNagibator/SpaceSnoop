@@ -1055,6 +1055,8 @@ public sealed class MftScanner
 
         lock (session.SyncLock)
         {
+            cancel.ThrowIfCancellationRequested();
+
             if (!_usnSourceOpener(upper, out var source, out var openErr, out var openWin32) || source is null)
             {
                 source?.Dispose();
@@ -1085,7 +1087,7 @@ public sealed class MftScanner
                 return false;
             }
 
-            var root = session.Index.ResolveSubtreeRoot(dirIndex, directory, out var extraNames, out var extraNameBytes);
+            var root = session.Index.ResolveSubtreeRoot(dirIndex, directory, out var extraNames, out var extraNameBytes, cancel);
             root.FixAbsolutePath(directory);
 
             if (progress is not null)

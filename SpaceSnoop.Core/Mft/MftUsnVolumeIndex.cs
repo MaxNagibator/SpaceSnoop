@@ -165,6 +165,11 @@ internal sealed class MftUsnVolumeIndex
 
         for (var i = 0; i < _eventsBuffer.Count; i++)
         {
+            if ((i & 4095) == 0)
+            {
+                cancel.ThrowIfCancellationRequested();
+            }
+
             var ev = _eventsBuffer[i];
             var rec = (int)(ev.Frn & (ulong)MftLayout.ReferenceMask);
 
@@ -331,8 +336,11 @@ internal sealed class MftUsnVolumeIndex
         int dirIndex,
         DirectoryInfo directory,
         out long extraNames,
-        out long extraNameBytes)
+        out long extraNameBytes,
+        CancellationToken cancel = default)
     {
+        cancel.ThrowIfCancellationRequested();
+
         lock (Store.FacadeLock)
         {
             if (dirIndex == 0 || _hardlinks.Count == 0)
@@ -345,9 +353,15 @@ internal sealed class MftUsnVolumeIndex
             List<RehomedLink>? rehomed = null;
             long subExtraNames = 0;
             long subExtraNameBytes = 0;
+            var checkedHardlinks = 0;
 
             foreach (var (rec, info) in _hardlinks)
             {
+                if ((checkedHardlinks++ & 63) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+
                 var loc = _frnLocation[rec];
 
                 if (loc == int.MinValue)
@@ -403,7 +417,100 @@ internal sealed class MftUsnVolumeIndex
                 return Store.GetOrCreateDirectoryFacadeLocked(dirIndex);
             }
 
-            return MaterializeSubtreeWithRehomeLocked(dirIndex, directory, rehomed);
+            return MaterializeSubtreeWithRehomeLocked(dirIndex, directory, rehomed, cancel);
+        }
+    }
+
+    internal void CloneQueuedDirectoriesLocked(
+        ScanTreeStore subStore,
+        LocalNameCache nameCache,
+        Dictionary<int, int> dirMap,
+        Queue<(int SrcDirIdx, int DstParentIdx, int OverrideNameId)> queue,
+        CancellationToken cancel)
+    {
+        while (queue.Count > 0)
+        {
+            cancel.ThrowIfCancellationRequested();
+
+            var (srcDirIdx, dstParentIdx, overrideNameId) = queue.Dequeue();
+
+            if (dirMap.ContainsKey(srcDirIdx))
+            {
+                continue;
+            }
+
+            ref readonly var srcDir = ref Store.GetDirectoryRef(srcDirIdx);
+            var dstDirIdx = subStore.AllocateDirectorySlot();
+            dirMap[srcDirIdx] = dstDirIdx;
+
+            var nameId = overrideNameId >= 0
+                ? overrideNameId
+                : nameCache.Intern(subStore.Names, Store.Names.GetUtf8(srcDir.NameId));
+
+            ref var dstDir = ref subStore.GetDirectoryRef(dstDirIdx);
+            dstDir = new()
+            {
+                NameId = nameId,
+                ParentIndex = dstParentIdx,
+                FirstChildDir = -1,
+                NextSiblingDir = -1,
+                CreationRaw = srcDir.CreationRaw,
+                LastAccessRaw = srcDir.LastAccessRaw,
+                TotalFileCount = -1,
+                TotalDirCount = -1,
+                State = srcDir.State,
+                Flags = (byte)(srcDir.Flags & ~DirectoryEntry.DetachedFlag),
+            };
+
+            if (dstParentIdx >= 0)
+            {
+                subStore.LinkChildDirectory(dstParentIdx, dstDirIdx);
+            }
+
+            if (srcDir.FileCount > 0)
+            {
+                var srcFiles = Store.GetSpan(srcDir.FileStart, srcDir.FileCount);
+                var copied = new FileEntry[srcFiles.Length];
+                long ownSize = 0;
+
+                for (var i = 0; i < srcFiles.Length; i++)
+                {
+                    if ((i & 1023) == 0)
+                    {
+                        cancel.ThrowIfCancellationRequested();
+                    }
+
+                    var f = srcFiles[i];
+                    f.NameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(f.NameId));
+                    copied[i] = f;
+                    ownSize += f.Size;
+                }
+
+                var handle = subStore.WriteLarge(copied);
+                ref var updatedDst = ref subStore.GetDirectoryRef(dstDirIdx);
+                updatedDst.FileStart = handle;
+                updatedDst.FileCount = copied.Length;
+                updatedDst.Size = ownSize;
+            }
+
+            var childCount = 0;
+
+            for (var child = srcDir.FirstChildDir; child >= 0;)
+            {
+                if ((childCount++ & 1023) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+
+                ref readonly var childEntry = ref Store.GetDirectoryRef(child);
+
+                if (!childEntry.IsDetached)
+                {
+                    queue.Enqueue((child, dstDirIdx, -1));
+                }
+
+                child = childEntry.NextSiblingDir;
+            }
         }
     }
 
@@ -1279,7 +1386,8 @@ internal sealed class MftUsnVolumeIndex
     private DirectorySpace MaterializeSubtreeWithRehomeLocked(
         int rootSrcDirIndex,
         DirectoryInfo directory,
-        List<RehomedLink> rehomed)
+        List<RehomedLink> rehomed,
+        CancellationToken cancel)
     {
         var subStore = new ScanTreeStore(16, singleWriter: true);
         var nameCache = LocalNameCache.Create();
@@ -1289,10 +1397,15 @@ internal sealed class MftUsnVolumeIndex
         var rootNameId = subStore.Names.Intern(directory.Name);
         queue.Enqueue((rootSrcDirIndex, -1, rootNameId));
 
-        CloneQueuedDirectoriesLocked(subStore, nameCache, dirMap, queue);
+        CloneQueuedDirectoriesLocked(subStore, nameCache, dirMap, queue, cancel);
 
         for (var i = 0; i < rehomed.Count; i++)
         {
+            if ((i & 63) == 0)
+            {
+                cancel.ThrowIfCancellationRequested();
+            }
+
             var item = rehomed[i];
 
             if (!dirMap.TryGetValue(item.TargetParentDirIndex, out var dstParentIdx))
@@ -1306,7 +1419,7 @@ internal sealed class MftUsnVolumeIndex
                 {
                     var rehomedDirNameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(item.NameId));
                     queue.Enqueue((item.CurrentLoc, dstParentIdx, rehomedDirNameId));
-                    CloneQueuedDirectoriesLocked(subStore, nameCache, dirMap, queue);
+                    CloneQueuedDirectoriesLocked(subStore, nameCache, dirMap, queue, cancel);
                 }
 
                 continue;
@@ -1314,7 +1427,7 @@ internal sealed class MftUsnVolumeIndex
 
             var oldParentDirIdx = ~item.CurrentLoc;
 
-            if (!TryFindFileEntryByNameIdLocked(oldParentDirIdx, _frnNameId[item.Record], out var srcFile))
+            if (!TryFindFileEntryByNameIdLocked(oldParentDirIdx, _frnNameId[item.Record], out var srcFile, cancel))
             {
                 continue;
             }
@@ -1328,6 +1441,11 @@ internal sealed class MftUsnVolumeIndex
 
         for (var idx = subStore.DirectoryCount - 1; idx >= 0; idx--)
         {
+            if ((idx & 1023) == 0)
+            {
+                cancel.ThrowIfCancellationRequested();
+            }
+
             ref var d = ref subStore.GetDirectoryRef(idx);
             var totalSize = d.Size;
             var totalFiles = d.FileCount;
@@ -1351,85 +1469,7 @@ internal sealed class MftUsnVolumeIndex
         return subStore.GetOrCreateDirectoryFacade(0);
     }
 
-    private void CloneQueuedDirectoriesLocked(
-        ScanTreeStore subStore,
-        LocalNameCache nameCache,
-        Dictionary<int, int> dirMap,
-        Queue<(int SrcDirIdx, int DstParentIdx, int OverrideNameId)> queue)
-    {
-        while (queue.Count > 0)
-        {
-            var (srcDirIdx, dstParentIdx, overrideNameId) = queue.Dequeue();
-
-            if (dirMap.ContainsKey(srcDirIdx))
-            {
-                continue;
-            }
-
-            ref readonly var srcDir = ref Store.GetDirectoryRef(srcDirIdx);
-            var dstDirIdx = subStore.AllocateDirectorySlot();
-            dirMap[srcDirIdx] = dstDirIdx;
-
-            var nameId = overrideNameId >= 0
-                ? overrideNameId
-                : nameCache.Intern(subStore.Names, Store.Names.GetUtf8(srcDir.NameId));
-
-            ref var dstDir = ref subStore.GetDirectoryRef(dstDirIdx);
-            dstDir = new()
-            {
-                NameId = nameId,
-                ParentIndex = dstParentIdx,
-                FirstChildDir = -1,
-                NextSiblingDir = -1,
-                CreationRaw = srcDir.CreationRaw,
-                LastAccessRaw = srcDir.LastAccessRaw,
-                TotalFileCount = -1,
-                TotalDirCount = -1,
-                State = srcDir.State,
-                Flags = (byte)(srcDir.Flags & ~DirectoryEntry.DetachedFlag),
-            };
-
-            if (dstParentIdx >= 0)
-            {
-                subStore.LinkChildDirectory(dstParentIdx, dstDirIdx);
-            }
-
-            if (srcDir.FileCount > 0)
-            {
-                var srcFiles = Store.GetSpan(srcDir.FileStart, srcDir.FileCount);
-                var copied = new FileEntry[srcFiles.Length];
-                long ownSize = 0;
-
-                for (var i = 0; i < srcFiles.Length; i++)
-                {
-                    var f = srcFiles[i];
-                    f.NameId = nameCache.Intern(subStore.Names, Store.Names.GetUtf8(f.NameId));
-                    copied[i] = f;
-                    ownSize += f.Size;
-                }
-
-                var handle = subStore.WriteLarge(copied);
-                ref var updatedDst = ref subStore.GetDirectoryRef(dstDirIdx);
-                updatedDst.FileStart = handle;
-                updatedDst.FileCount = copied.Length;
-                updatedDst.Size = ownSize;
-            }
-
-            for (var child = srcDir.FirstChildDir; child >= 0;)
-            {
-                ref readonly var childEntry = ref Store.GetDirectoryRef(child);
-
-                if (!childEntry.IsDetached)
-                {
-                    queue.Enqueue((child, dstDirIdx, -1));
-                }
-
-                child = childEntry.NextSiblingDir;
-            }
-        }
-    }
-
-    private bool TryFindFileEntryByNameIdLocked(int dirIndex, int nameId, out FileEntry entry)
+    private bool TryFindFileEntryByNameIdLocked(int dirIndex, int nameId, out FileEntry entry, CancellationToken cancel)
     {
         ref readonly var dirEntry = ref Store.GetDirectoryRef(dirIndex);
 
@@ -1439,6 +1479,11 @@ internal sealed class MftUsnVolumeIndex
 
             for (var i = 0; i < files.Length; i++)
             {
+                if ((i & 1023) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+
                 if (files[i].NameId == nameId)
                 {
                     entry = files[i];
