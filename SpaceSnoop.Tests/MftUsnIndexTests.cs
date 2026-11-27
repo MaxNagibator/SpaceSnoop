@@ -2114,6 +2114,270 @@ public class MftUsnIndexTests
         Assert.That(afterAck.UsnLostMarks, Is.Zero);
     }
 
+    [Test]
+    public void TryRefresh_ReattachedSubdirectoryAcrossTwoDeltas_RestoresLostMarkTrackingForSubtree()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Parent"))
+            .Record(21, new MftRecordBuilder().AsDirectory().FileName(20, 1, "Child"))
+            .Record(22, new MftRecordBuilder().AsDirectory().FileName(21, 1, "GrandChild"))
+            .Record(23, new MftRecordBuilder().FileName(21, 1, "child.bin").ResidentData(100))
+            .Record(24, new MftRecordBuilder().FileName(22, 1, "grand.bin").ResidentData(200))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        Assert.That(cold.Root.TotalFileCount, Is.EqualTo(2));
+        var initialChild = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Parent\Child"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        var childSlotBeforeMove = initialChild.Root.DirIndex;
+        Assert.That(MftScanner.AcknowledgeUsnResult(initialChild), Is.Zero);
+
+        // Delta 1: Parent disappears before Child's move event arrives, invalidating Child and GrandChild slots.
+        source.RemoveRecord(20);
+        source.QueueEvent(MakeFrn(20, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        // Delta 2: Child is reattached directly under volume root reusing the same directory slot.
+        source.SetRecord(
+            21,
+            new MftUsnRecord
+            {
+                Exists = true,
+                IsDirectory = true,
+                Sequence = 1,
+                PrimaryParent = MftLayout.RootRecord,
+                PrimaryParentSequence = 1,
+                PrimaryName = "Child",
+            });
+        source.QueueEvent(MakeFrn(21, 1), CloseReason);
+        source.AdvanceUsn(300);
+
+        var reattachedChild = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Child"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        Assert.That(reattachedChild.Root.DirIndex, Is.EqualTo(childSlotBeforeMove));
+        _ = MftScanner.AcknowledgeUsnResult(reattachedChild);
+
+        var reattachedGrandChild = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Child\GrandChild"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        _ = MftScanner.AcknowledgeUsnResult(reattachedGrandChild);
+
+        reattachedChild.Root.Files.Single(static x => x.Name == "child.bin").Delete();
+        reattachedGrandChild.Root.Files.Single(static x => x.Name == "grand.bin").Delete();
+
+        // Delta 3: delete both marked files; Child, GrandChild and volume root must all report losses.
+        source.RemoveRecord(23);
+        source.RemoveRecord(24);
+        source.QueueEvent(MakeFrn(23, 1), FileDeleteReason | CloseReason);
+        source.QueueEvent(MakeFrn(24, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(400);
+
+        var childAfterDelete = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Child"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        var grandAfterDelete = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Child\GrandChild"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        var volumeAfterDelete = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        // Stale receipt from before detach must not acknowledge losses on the reattached slot.
+        var staleAck = MftScanner.AcknowledgeUsnResult(initialChild);
+        var childAck = MftScanner.AcknowledgeUsnResult(childAfterDelete);
+        var grandAck = MftScanner.AcknowledgeUsnResult(grandAfterDelete);
+        var volumeAck = MftScanner.AcknowledgeUsnResult(volumeAfterDelete);
+
+        var childAfterAck = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\Child"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(childAfterDelete.UsnLostMarks, Is.EqualTo(2));
+            Assert.That(grandAfterDelete.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(volumeAfterDelete.UsnLostMarks, Is.EqualTo(2));
+            Assert.That(staleAck, Is.Zero);
+            Assert.That(childAck, Is.EqualTo(2));
+            Assert.That(grandAck, Is.EqualTo(1));
+            Assert.That(volumeAck, Is.EqualTo(2));
+            Assert.That(childAfterAck.UsnLostMarks, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void TryRefresh_DeepDirectoryAtDepth512_SurvivesSiblingRemovalAndReportsLostMarks()
+    {
+        const int depth = 512;
+        const int firstDirRec = 20;
+        const int siblingRec = firstDirRec + depth;
+        const int fileRec = siblingRec + 1;
+
+        var builder = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(siblingRec, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Sibling"));
+
+        var parentRec = MftLayout.RootRecord;
+        var segments = new string[depth];
+
+        for (var i = 0; i < depth; i++)
+        {
+            var rec = firstDirRec + i;
+            var name = $"d{i:D3}";
+            segments[i] = name;
+            builder.Record(rec, new MftRecordBuilder().AsDirectory().FileName(parentRec, 1, name));
+            parentRec = rec;
+        }
+
+        builder.Record(fileRec, new MftRecordBuilder().FileName(parentRec, 1, "deep.bin").ResidentData(64));
+        var image = builder.Build(fileRec + 16);
+
+        var deepPath = @"T:\" + string.Join('\\', segments);
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var deepInitial = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(deepPath), 'T', 2, 4096, null);
+        deepInitial.Root.Files.Single(static x => x.Name == "deep.bin").Delete();
+
+        // Removing an unrelated sibling triggers reachability cleanup in InvalidateDetachedSubtreesLocked.
+        source.RemoveRecord(siblingRec);
+        source.QueueEvent(MakeFrn(siblingRec, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+        _ = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.None);
+
+        // Deleting the marked file at depth 512 must report on both the deep root and the volume root.
+        source.RemoveRecord(fileRec);
+        source.QueueEvent(MakeFrn(fileRec, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var deepAfterDelete = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(deepPath),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+        var volumeAfterDelete = scanner.Calculate(
+            new MftMemoryVolume(image),
+            new DirectoryInfo(@"T:\"),
+            'T',
+            2,
+            4096,
+            null,
+            CancellationToken.None,
+            MftUsnLostMarksMode.Peek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deepAfterDelete.UsedUsn, Is.True);
+            Assert.That(deepAfterDelete.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(volumeAfterDelete.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(MftScanner.AcknowledgeUsnResult(deepAfterDelete), Is.EqualTo(1));
+            Assert.That(MftScanner.AcknowledgeUsnResult(volumeAfterDelete), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void TryRefresh_OverlappingPeekReceipts_AcknowledgeReturnsOnlyNewlyAcknowledgedDelta()
+    {
+        var image = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "Work"))
+            .Record(21, new MftRecordBuilder().FileName(20, 1, "first.bin").ResidentData(100))
+            .Record(22, new MftRecordBuilder().FileName(20, 1, "second.bin").ResidentData(200))
+            .Build(64);
+
+        var source = new FakeUsnSource(journalId: 100UL, serial: 1u, firstUsn: 0, nextUsn: 100);
+        var scanner = CreateScanner(source);
+
+        var cold = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null);
+        var work = cold.Root.SubDirectories.Single(static x => x.Name == "Work");
+
+        foreach (var file in work.Files)
+        {
+            file.Delete();
+        }
+
+        source.RemoveRecord(21);
+        source.QueueEvent(MakeFrn(21, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(200);
+
+        var firstPeek = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+        var duplicatePeek = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+
+        source.RemoveRecord(22);
+        source.QueueEvent(MakeFrn(22, 1), FileDeleteReason | CloseReason);
+        source.AdvanceUsn(300);
+
+        var newerPeek = scanner.Calculate(new MftMemoryVolume(image), new DirectoryInfo(@"T:\"), 'T', 2, 4096, null, CancellationToken.None, MftUsnLostMarksMode.Peek);
+
+        var firstDelta = MftScanner.AcknowledgeUsnResult(firstPeek);
+        var duplicateDelta = MftScanner.AcknowledgeUsnResult(duplicatePeek);
+        var newerDelta = MftScanner.AcknowledgeUsnResult(newerPeek);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstPeek.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(duplicatePeek.UsnLostMarks, Is.EqualTo(1));
+            Assert.That(newerPeek.UsnLostMarks, Is.EqualTo(2));
+            Assert.That(firstDelta, Is.EqualTo(1));
+            Assert.That(duplicateDelta, Is.Zero);
+            Assert.That(newerDelta, Is.EqualTo(1));
+        }
+    }
+
     private static int FindChildDirIndex(ScanTreeStore store, int parentDirIndex, string name)
     {
         for (var child = store.GetDirectoryRef(parentDirIndex).FirstChildDir; child >= 0;)

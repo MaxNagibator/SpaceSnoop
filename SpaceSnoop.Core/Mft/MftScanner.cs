@@ -204,9 +204,11 @@ public sealed class MftScanner
         }
     }
 
-    internal static void AcknowledgeUsnResult(MftScanResult result)
+    internal static int AcknowledgeUsnResult(MftScanResult result)
     {
-        result.UsnLostMarksReceipt.Acknowledge();
+        return result.UsnLostMarksReceipt.HasTarget
+            ? result.UsnLostMarksReceipt.Acknowledge()
+            : result.UsnLostMarks;
     }
 
     internal static string FormatReport(MftStatistics statistics, long unknownSizeFiles)

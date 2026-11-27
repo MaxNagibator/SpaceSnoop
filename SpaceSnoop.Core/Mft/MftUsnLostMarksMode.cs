@@ -1,4 +1,6 @@
-﻿namespace SpaceSnoop.Core.Mft;
+﻿using SpaceSnoop.Core.Domain;
+
+namespace SpaceSnoop.Core.Mft;
 
 public enum MftUsnLostMarksMode
 {
@@ -24,11 +26,18 @@ public readonly struct MftUsnLostMarksReceipt
         _watermark = watermark;
     }
 
-    internal void Acknowledge()
+    internal int Acknowledge()
     {
-        if (_index is not null && _index.TryGetTarget(out var index))
-        {
-            index.AcknowledgeLostMarksForRoot(_dirIndex, _slotGeneration, _watermark);
-        }
+        return _index is not null && _index.TryGetTarget(out var index)
+            ? index.AcknowledgeLostMarksForRoot(_dirIndex, _slotGeneration, _watermark)
+            : 0;
+    }
+
+    internal bool MatchesDirectory(DirectorySpace directory)
+    {
+        return _index is not null
+            && directory.DirIndex == _dirIndex
+            && _index.TryGetTarget(out var index)
+            && ReferenceEquals(directory.Store, index.Store);
     }
 }
