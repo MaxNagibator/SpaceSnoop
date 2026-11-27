@@ -6,7 +6,8 @@ internal static partial class ScanTreeEditor
         IEnumerable<ScanNodeViewModel> previousRoots,
         DirectorySpace fresh,
         bool marksPresent,
-        int usnLostMarks = 0)
+        int usnLostMarks = 0,
+        MftUsnLostMarksReceipt usnReceipt = default)
     {
         var transferred = new List<SpaceBase>();
         var lost = 0;
@@ -17,7 +18,9 @@ internal static partial class ScanTreeEditor
         }
 
         TransferLookups? lookups = null;
+        HashSet<SpaceBase>? seenTransferred = null;
         var collectedFresh = false;
+        var appliedUsnLostMarks = false;
         var hasPrevious = false;
 
         foreach (var root in previousRoots)
@@ -31,25 +34,42 @@ internal static partial class ScanTreeEditor
 
             if (ReferenceEquals(previous, fresh))
             {
+                if (!appliedUsnLostMarks)
+                {
+                    appliedUsnLostMarks = true;
+                    lost += usnLostMarks;
+                }
+
                 if (!collectedFresh)
                 {
                     collectedFresh = true;
-                    lost += usnLostMarks;
 
                     if (marksPresent)
                     {
                         if (fresh.IsDeleted)
                         {
-                            transferred.Add(fresh);
+                            AddUniqueTransferred(fresh, transferred, ref seenTransferred);
                         }
                         else
                         {
-                            CollectMarked(fresh, transferred);
+                            var freshMarked = new List<SpaceBase>();
+                            CollectMarked(fresh, freshMarked);
+
+                            foreach (var item in freshMarked)
+                            {
+                                AddUniqueTransferred(item, transferred, ref seenTransferred);
+                            }
                         }
                     }
                 }
 
                 continue;
+            }
+
+            if (!appliedUsnLostMarks && usnLostMarks > 0 && IsUsnMutatedPrevious(previous, fresh, usnReceipt))
+            {
+                appliedUsnLostMarks = true;
+                lost += usnLostMarks;
             }
 
             if (!marksPresent)
@@ -82,15 +102,19 @@ internal static partial class ScanTreeEditor
 
                         if (counterpart.IsDeleted)
                         {
-                            transferred.Add(counterpart);
+                            AddUniqueTransferred(counterpart, transferred, ref seenTransferred);
                         }
 
+                        break;
+
+                    case { IsDeleted: true } counterpart:
+                        AddUniqueTransferred(counterpart, transferred, ref seenTransferred);
                         break;
                 }
             }
         }
 
-        if (!hasPrevious && usnLostMarks > 0)
+        if (!hasPrevious && !appliedUsnLostMarks && usnLostMarks > 0)
         {
             lost += usnLostMarks;
         }
@@ -98,6 +122,29 @@ internal static partial class ScanTreeEditor
         transferred.RemoveAll(HasMarkedAncestor);
 
         return (transferred, lost);
+    }
+
+    private static void AddUniqueTransferred(SpaceBase item, List<SpaceBase> transferred, ref HashSet<SpaceBase>? seen)
+    {
+        seen ??= new(ReferenceEqualityComparer.Instance);
+
+        if (seen.Add(item))
+        {
+            transferred.Add(item);
+        }
+    }
+
+    private static bool IsUsnMutatedPrevious(DirectorySpace previous, DirectorySpace fresh, MftUsnLostMarksReceipt usnReceipt)
+    {
+        if (usnReceipt.HasTarget)
+        {
+            return usnReceipt.MatchesDirectory(previous);
+        }
+
+        return previous.Store is not null
+            && previous.DirIndex > 0
+            && fresh.Store is not null
+            && fresh.DirIndex == 0;
     }
 
     private static bool HasMarkedAncestor(SpaceBase space)

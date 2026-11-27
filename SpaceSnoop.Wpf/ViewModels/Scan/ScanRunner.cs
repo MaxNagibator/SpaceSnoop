@@ -34,9 +34,11 @@ public sealed class ScanRunner(
         return directory.Parent is null;
     }
 
-    internal static void AcknowledgeUsnResult(ScanNotes notes)
+    internal static int AcknowledgeUsnResult(ScanNotes notes)
     {
-        notes.UsnLostMarksReceipt.Acknowledge();
+        return notes.UsnLostMarksReceipt.HasTarget
+            ? notes.UsnLostMarksReceipt.Acknowledge()
+            : notes.UsnLostMarks;
     }
 
     internal bool HasUsnCacheFor(string path)

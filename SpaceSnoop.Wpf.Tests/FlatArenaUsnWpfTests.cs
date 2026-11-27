@@ -350,6 +350,249 @@ public class FlatArenaUsnWpfTests
     }
 
     [Test]
+    public void ApplyScanResult_переход_к_копии_поддерева_USN_сохраняет_потерю_и_оставшуюся_пометку()
+    {
+        var caseDir = Path.Combine(_directory, Guid.NewGuid().ToString("N"));
+        var store = new ScanTreeStore(1);
+        var writer = new FileSlabWriter(store);
+        var rootIdx = store.AllocateDirectorySlot();
+        var workIdx = store.AllocateDirectorySlot();
+        var otherIdx = store.AllocateDirectorySlot();
+
+        var lostNameId = store.Names.Intern("lost.bin");
+        var keptNameId = store.Names.Intern("kept.bin");
+        var sharedNameId = store.Names.Intern("shared.bin");
+
+        writer.WriteFiles(
+            [
+                new FileEntry { Size = 64, NameId = lostNameId, State = SpaceState.Added },
+                new FileEntry { Size = 128, NameId = keptNameId, State = SpaceState.Added },
+            ],
+            out var workStart);
+        writer.WriteFiles(
+            [new FileEntry { Size = 32, NameId = sharedNameId, State = SpaceState.Added }],
+            out var otherStart);
+
+        store.GetDirectoryRef(rootIdx) = new()
+        {
+            NameId = store.Names.Intern(caseDir),
+            ParentIndex = -1,
+            FirstChildDir = -1,
+            NextSiblingDir = -1,
+            TotalSize = 224,
+            TotalFileCount = 3,
+            TotalDirCount = 2,
+            State = SpaceState.Added,
+        };
+        store.GetDirectoryRef(workIdx) = new()
+        {
+            NameId = store.Names.Intern("work"),
+            ParentIndex = -1,
+            FirstChildDir = -1,
+            NextSiblingDir = -1,
+            FileStart = workStart,
+            FileCount = 2,
+            Size = 192,
+            TotalSize = 192,
+            TotalFileCount = 2,
+            TotalDirCount = 0,
+            State = SpaceState.Added,
+        };
+        store.GetDirectoryRef(otherIdx) = new()
+        {
+            NameId = store.Names.Intern("other"),
+            ParentIndex = -1,
+            FirstChildDir = -1,
+            NextSiblingDir = -1,
+            FileStart = otherStart,
+            FileCount = 1,
+            Size = 32,
+            TotalSize = 32,
+            TotalFileCount = 1,
+            TotalDirCount = 0,
+            State = SpaceState.Added,
+        };
+        store.LinkChildDirectory(rootIdx, workIdx);
+        store.LinkChildDirectory(rootIdx, otherIdx);
+        store.Freeze();
+
+        var entries = new MftEntry[32];
+        entries[5] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1 };
+        entries[20] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+        entries[21] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+        entries[22] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 20, ParentSequence = 1, Size = 64, SizeKnown = true };
+        entries[23] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 20, ParentSequence = 1, Size = 128, SizeKnown = true };
+        entries[24] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 21, ParentSequence = 1, Size = 32, SizeKnown = true };
+
+        var table = new MftTable(entries, new MftStatistics(), [], store);
+        var capture = new MftUsnMaterializeCapture(entries.Length);
+        capture.FrnLocation[5] = rootIdx;
+        capture.FrnSequence[5] = 1;
+        capture.FrnLocation[20] = workIdx;
+        capture.FrnSequence[20] = 1;
+        capture.FrnLocation[21] = otherIdx;
+        capture.FrnSequence[21] = 1;
+        capture.FrnLocation[22] = ~workIdx;
+        capture.FrnNameId[22] = lostNameId;
+        capture.FrnSequence[22] = 1;
+        capture.FrnLocation[23] = ~workIdx;
+        capture.FrnNameId[23] = keptNameId;
+        capture.FrnSequence[23] = 1;
+        capture.FrnLocation[24] = ~otherIdx;
+        capture.FrnNameId[24] = sharedNameId;
+        capture.FrnSequence[24] = 1;
+
+        var usnIndex = new MftUsnVolumeIndex(store, new MftUsnJournalInfo(1UL, 0, 100, 0, 1u), table, capture);
+        var workDirInfo = new DirectoryInfo(Path.Combine(caseDir, "work"));
+
+        // Initial scan opens work directly from the shared store and registers tracking for workIdx.
+        var initialWork = usnIndex.ResolveSubtreeRoot(workIdx, workDirInfo, out _, out _);
+        initialWork.FixAbsolutePath(workDirInfo);
+        var initialLost = usnIndex.PeekLostMarksForRoot(workIdx, out var initialGen, out var initialWatermark);
+        var initialReceipt = new MftUsnLostMarksReceipt(usnIndex, workIdx, initialGen, initialWatermark);
+        _scan.ApplyScanResult(
+            initialWork,
+            TimeSpan.FromSeconds(1),
+            null,
+            new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true, UsnLostMarks: initialLost, UsnLostMarksReceipt: initialReceipt));
+        _scan.MarkForAutomation(initialWork.Files.ToArray<SpaceBase>(), mark: true);
+        _toasts.Toasts.Clear();
+        _host.Settle();
+
+        Assert.That(_scan.Marks.MarkedCount, Is.EqualTo(2));
+
+        // USN deletes lost.bin and adds an external hardlink into work so the next scan returns a cloned subtree.
+        var source = new ScriptedUsnSource(
+            journalNextUsn: 200,
+            events:
+            [
+                new MftUsnEvent((1UL << MftLayout.ReferenceMaskBits) | 22u, 0x8000_0200u),
+                new MftUsnEvent((1UL << MftLayout.ReferenceMaskBits) | 24u, 0x8000_0000u),
+            ],
+            records: new Dictionary<int, MftUsnRecord>
+            {
+                [24] = new MftUsnRecord
+                {
+                    Exists = true,
+                    Sequence = 1,
+                    PrimaryParent = 21,
+                    PrimaryParentSequence = 1,
+                    PrimaryName = "shared.bin",
+                    Size = 32,
+                    SizeKnown = true,
+                    TotalNameCount = 2,
+                    Alternates = [new MftUsnNameEntry(20, 1, "alias.bin", 1)],
+                },
+            });
+
+        Assert.That(usnIndex.TryRefresh(source, out var summary, CancellationToken.None), Is.True);
+        Assert.That(summary.RemovedMarkedCount, Is.EqualTo(1));
+
+        var clonedWork = usnIndex.ResolveSubtreeRoot(workIdx, workDirInfo, out _, out _);
+        clonedWork.FixAbsolutePath(workDirInfo);
+        Assert.That(clonedWork, Is.Not.SameAs(initialWork));
+
+        var peekLost = usnIndex.PeekLostMarksForRoot(workIdx, out var peekGen, out var peekWatermark);
+        var peekReceipt = new MftUsnLostMarksReceipt(usnIndex, workIdx, peekGen, peekWatermark);
+        _scan.ApplyScanResult(
+            clonedWork,
+            TimeSpan.FromSeconds(1),
+            null,
+            new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true, UsnLostMarks: peekLost, UsnLostMarksReceipt: peekReceipt));
+        _host.Settle();
+
+        var afterAckLost = usnIndex.PeekLostMarksForRoot(workIdx, out _, out _);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(peekLost, Is.EqualTo(1));
+            Assert.That(_scan.Marks.MarkedCount, Is.EqualTo(1));
+            Assert.That(_scan.Marks.HasMarked, Is.True);
+            Assert.That(
+                _toasts.Toasts.Count(static t => t.Message.Contains("Не перенесено пометок на удаление: 1", StringComparison.Ordinal)),
+                Is.EqualTo(1));
+            Assert.That(afterAckLost, Is.Zero);
+        }
+
+        GC.KeepAlive(store);
+    }
+
+    [Test]
+    public void ApplyScanResult_два_параллельных_результата_USN_показывают_предупреждение_один_раз()
+    {
+        var caseDir = Path.Combine(_directory, Guid.NewGuid().ToString("N"));
+        var (store, root, branchIdx, nestedIdx) = BuildFlatArenaWithIndices(caseDir);
+        MarkNestedFileInHelper(store, nestedIdx);
+        _scan.ApplyScanResult(root, TimeSpan.FromSeconds(1), null, new ScanNotes(true, 1, 0, 0, 0, 0, 0, UsedUsn: true));
+        _scan.Marks.RecountMarked();
+        _toasts.Toasts.Clear();
+        _host.Settle();
+
+        var entries = new MftEntry[32];
+        entries[5] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1 };
+        entries[20] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 5, ParentSequence = 1 };
+        entries[21] = new MftEntry { Present = true, IsDirectory = true, HasName = true, Sequence = 1, Parent = 20, ParentSequence = 1 };
+        entries[22] = new MftEntry { Present = true, HasName = true, Sequence = 1, Parent = 21, ParentSequence = 1, Size = 64, SizeKnown = true };
+
+        var table = new MftTable(entries, new MftStatistics(), [], store);
+        var capture = new MftUsnMaterializeCapture(entries.Length);
+        capture.FrnLocation[5] = 0;
+        capture.FrnSequence[5] = 1;
+        capture.FrnLocation[20] = branchIdx;
+        capture.FrnSequence[20] = 1;
+        capture.FrnLocation[21] = nestedIdx;
+        capture.FrnSequence[21] = 1;
+        capture.FrnLocation[22] = ~nestedIdx;
+        capture.FrnNameId[22] = root.SubDirectories.Single(static d => d.Name == "branch").SubDirectories.Single().FileEntries[0].NameId;
+        capture.FrnSequence[22] = 1;
+
+        var usnIndex = new MftUsnVolumeIndex(store, new MftUsnJournalInfo(1UL, 0, 100, 0, 1u), table, capture);
+        var source = new SingleDeleteUsnSource(deleteFrn: (1UL << MftLayout.ReferenceMaskBits) | 22u, journalNextUsn: 200);
+        Assert.That(usnIndex.TryRefresh(source, out _, CancellationToken.None), Is.True);
+
+        var firstLost = usnIndex.PeekLostMarksForRoot(0, out var firstGen, out var firstWatermark);
+        var secondLost = usnIndex.PeekLostMarksForRoot(0, out var secondGen, out var secondWatermark);
+        var firstNotes = new ScanNotes(
+            true,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            UsedUsn: true,
+            UsnLostMarks: firstLost,
+            UsnLostMarksReceipt: new(usnIndex, 0, firstGen, firstWatermark));
+        var secondNotes = new ScanNotes(
+            true,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            UsedUsn: true,
+            UsnLostMarks: secondLost,
+            UsnLostMarksReceipt: new(usnIndex, 0, secondGen, secondWatermark));
+
+        _scan.ApplyScanResult(root, TimeSpan.FromSeconds(1), null, firstNotes);
+        _scan.ApplyScanResult(root, TimeSpan.FromSeconds(1), null, secondNotes);
+        _host.Settle();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstLost, Is.EqualTo(1));
+            Assert.That(secondLost, Is.EqualTo(1));
+            Assert.That(
+                _toasts.Toasts.Count(static t => t.Message.Contains("Не перенесено пометок на удаление:", StringComparison.Ordinal)),
+                Is.EqualTo(1));
+            Assert.That(usnIndex.PeekLostMarksForRoot(0, out _, out _), Is.Zero);
+        }
+
+        GC.KeepAlive(store);
+    }
+
+    [Test]
     public void Mcp_scan_directory_без_показа_не_поглощает_потерянную_пометку_USN_того_же_корня()
     {
         var volumeRoot = Path.GetPathRoot(_directory)!;
@@ -730,6 +973,66 @@ public class FlatArenaUsnWpfTests
         public bool TryFetchFileRecord(int recordNumber, out MftUsnRecord record, out MftUsnErrorKind error, out int win32Error)
         {
             record = default;
+            error = MftUsnErrorKind.None;
+            win32Error = 0;
+            return true;
+        }
+
+        public bool TryQueryLiveFileSize(ulong frn, out long size)
+        {
+            size = 0;
+            return false;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class ScriptedUsnSource(
+        long journalNextUsn,
+        IReadOnlyList<MftUsnEvent> events,
+        IReadOnlyDictionary<int, MftUsnRecord> records) : IMftUsnSource
+    {
+        private bool _sent;
+
+        public bool TryQueryJournal(out MftUsnJournalInfo info, out MftUsnErrorKind error, out int win32Error)
+        {
+            info = new(1UL, 0, journalNextUsn, 0, 1u);
+            error = MftUsnErrorKind.None;
+            win32Error = 0;
+            return true;
+        }
+
+        public bool TryReadDelta(
+            ulong journalId,
+            long startUsn,
+            int maxEvents,
+            List<MftUsnEvent> destination,
+            out long nextUsn,
+            out MftUsnErrorKind error,
+            out int win32Error,
+            CancellationToken cancel)
+        {
+            if (!_sent)
+            {
+                _sent = true;
+
+                for (var i = 0; i < events.Count; i++)
+                {
+                    destination.Add(events[i]);
+                }
+            }
+
+            nextUsn = journalNextUsn;
+            error = MftUsnErrorKind.None;
+            win32Error = 0;
+            return true;
+        }
+
+        public bool TryFetchFileRecord(int recordNumber, out MftUsnRecord record, out MftUsnErrorKind error, out int win32Error)
+        {
+            record = records.TryGetValue(recordNumber, out var found) ? found : default;
             error = MftUsnErrorKind.None;
             win32Error = 0;
             return true;

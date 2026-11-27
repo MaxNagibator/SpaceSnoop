@@ -95,8 +95,14 @@ public sealed partial class ScanViewModel : IScanAutomation
     {
         Interlocked.Increment(ref _scanVersion);
         CancelPendingMemoryReturn();
+        var usnLostMarks = notes.UsedUsn ? ScanRunner.AcknowledgeUsnResult(notes) : notes.UsnLostMarks;
         var previous = ScanTreeEditor.RemoveRoot(Roots, result.AbsolutePath);
-        var (transferred, lost) = ScanTreeEditor.TransferMarks(previous, result, Marks.HasMarked, notes.UsnLostMarks);
+        var (transferred, lost) = ScanTreeEditor.TransferMarks(
+            previous,
+            result,
+            Marks.HasMarked,
+            usnLostMarks,
+            notes.UsnLostMarksReceipt);
 
         var node = _nodeFactory.CreateRoot(result, Sort.State, driveCapacity);
         node.IsExpanded = true;
@@ -146,11 +152,6 @@ public sealed partial class ScanViewModel : IScanAutomation
         if (lost > 0)
         {
             _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
-        }
-
-        if (notes.UsedUsn)
-        {
-            ScanRunner.AcknowledgeUsnResult(notes);
         }
     }
 
