@@ -111,6 +111,8 @@ internal sealed partial class McpScanTools(
                 var stopwatch = Stopwatch.StartNew();
                 probe.ReportPhase("Показ результата сканирования");
 
+                var applied = false;
+
                 McpDispatch.Run(() =>
                 {
                     if (scan.IsScanning)
@@ -120,16 +122,23 @@ internal sealed partial class McpScanTools(
                             "Страница «Сканирование» занялась другой операцией, пока шёл обход – результат не показан. Повторите с show=false, чтобы получить данные без окна.");
                     }
 
-                    scan.ApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
-                    scan.SelectPathForAutomation(tree.AbsolutePath);
-                    navigator.DeferOrNavigate(SectionKey.Scan);
-                    notifier.Notify($"Агент показал сканирование: {tree.AbsolutePath} · {tree.TotalSizeText}");
+                    applied = scan.TryApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
+
+                    if (applied)
+                    {
+                        scan.SelectPathForAutomation(tree.AbsolutePath);
+                        navigator.DeferOrNavigate(SectionKey.Scan);
+                        notifier.Notify($"Агент показал сканирование: {tree.AbsolutePath} · {tree.TotalSizeText}");
+                    }
                 });
 
                 phases.ApplyMs = stopwatch.ElapsedMilliseconds;
 
-                await operations.FlushFramesAsync().ConfigureAwait(false);
-                await McpDispatch.Run(() => scan.ReturnScanMemoryAsync(tree, notes.UsedMft && !notes.UsedUsn, probe.ReportPhase, cancellationToken)).ConfigureAwait(false);
+                if (applied)
+                {
+                    await operations.FlushFramesAsync().ConfigureAwait(false);
+                    await McpDispatch.Run(() => scan.ReturnScanMemoryAsync(tree, notes.UsedMft && !notes.UsedUsn, probe.ReportPhase, cancellationToken)).ConfigureAwait(false);
+                }
             }
 
             probe.ReportPhase("Сериализация сканирования");

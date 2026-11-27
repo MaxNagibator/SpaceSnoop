@@ -86,40 +86,71 @@ public sealed partial class ScanViewModel : IScanAutomation
         ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity);
     }
 
-    private void ApplyScanResultCore(
+    private bool ApplyScanResultCore(
         DirectorySpace result,
         TimeSpan elapsed,
         PerformanceTraversal? traversal,
         ScanNotes notes,
         DriveCapacity? driveCapacity)
     {
+        var incomingSeq = result.Store?.SnapshotSequence ?? 0;
+
+        if (incomingSeq > 0 && ScanTreeEditor.HasNewerRootInStore(Roots, result.AbsolutePath, incomingSeq))
+        {
+            return false;
+        }
+
         Interlocked.Increment(ref _scanVersion);
         CancelPendingMemoryReturn();
         var usnLostMarks = notes.UsedUsn ? ScanRunner.AcknowledgeUsnResult(notes) : notes.UsnLostMarks;
         var previous = ScanTreeEditor.RemoveRoot(Roots, result.AbsolutePath);
-        var preserveExistingFreshMarks = ScanTreeEditor.HasRemainingOwnerInStore(Roots, result);
+
+        for (var i = 0; i < previous.Count; i++)
+        {
+            if (previous[i].Space is DirectorySpace prevDir
+                && !ReferenceEquals(prevDir.Store, result.Store)
+                && previous[i].UsnLedgerSlot is { } prevSlot)
+            {
+                usnLostMarks += prevSlot.Ledger.ConsumeUnacknowledged(prevSlot.DirIndex, prevSlot.SlotGeneration);
+            }
+        }
+
+        var preserveExistingFreshMarks = ScanTreeEditor.HasRemainingAncestorOrSameOwnerInStore(Roots, result);
+        var excludedDescendants = preserveExistingFreshMarks
+            ? null
+            : ScanTreeEditor.CollectRemainingDescendantDirIndicesInStore(Roots, result);
         var (transferred, lost) = ScanTreeEditor.TransferMarks(
             previous,
             result,
             Marks.HasMarked,
             usnLostMarks,
             notes.UsnLostMarksReceipt,
-            preserveExistingFreshMarks);
+            preserveExistingFreshMarks,
+            excludedDescendants);
 
         foreach (var prevRoot in previous)
         {
             if (prevRoot.Space is DirectorySpace prevDir
                 && !ReferenceEquals(prevDir, result)
                 && prevDir.Store is not null
-                && !ReferenceEquals(prevDir.Store, result.Store)
-                && !ScanTreeEditor.HasRemainingOwnerInStore(Roots, prevDir))
+                && !ReferenceEquals(prevDir.Store, result.Store))
             {
-                prevDir.RestoreRecursive();
+                ScanTreeEditor.RestoreUnownedMarksInStore(Roots, prevDir);
             }
         }
 
         var node = _nodeFactory.CreateRoot(result, Sort.State, driveCapacity);
         node.IsExpanded = true;
+
+        if (result.Store?.UsnLostMarksLedger is { } ledger && result.DirIndex >= 0)
+        {
+            var slotGeneration = ledger.GetSlotGeneration(result.DirIndex);
+
+            if (slotGeneration > 0)
+            {
+                node.UsnLedgerSlot = (ledger, result.DirIndex, slotGeneration);
+            }
+        }
 
         Roots.Insert(0, node);
 
@@ -167,6 +198,8 @@ public sealed partial class ScanViewModel : IScanAutomation
         {
             _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
         }
+
+        return true;
     }
 
     internal SpaceBase? FindForAutomation(string path)
@@ -283,6 +316,16 @@ public sealed partial class ScanViewModel : IScanAutomation
         DriveCapacity? driveCapacity)
     {
         ApplyScanResult(result, elapsed, traversal, notes, driveCapacity);
+    }
+
+    bool IScanAutomation.TryApplyScanResult(
+        DirectorySpace result,
+        TimeSpan elapsed,
+        PerformanceTraversal? traversal,
+        ScanNotes notes,
+        DriveCapacity? driveCapacity)
+    {
+        return ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity);
     }
 
     Task IScanAutomation.ReturnScanMemoryAsync(DirectorySpace result, bool usedMft, Action<string> reportPhase, CancellationToken cancellationToken)

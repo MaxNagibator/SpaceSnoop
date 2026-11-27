@@ -210,6 +210,14 @@ public sealed partial class ScanViewModel
             return false;
         }
 
+        for (var i = 0; i < released.Count; i++)
+        {
+            if (released[i].Space is DirectorySpace removedDir && removedDir.Store is not null)
+            {
+                ScanTreeEditor.RestoreUnownedMarksInStore(Roots, removedDir);
+            }
+        }
+
         var spaces = released.Select(static root => root.Space).OfType<SpaceBase>().ToHashSet<SpaceBase>(ReferenceEqualityComparer.Instance);
 
         Treemap.RefreshAfterDeletion(spaces);

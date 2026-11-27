@@ -149,6 +149,8 @@ public sealed partial class ScanNodeViewModel : ObservableObject
 
     internal bool HasIgnoredItems => _factory?.Visibility.Count > 0;
 
+    internal (MftUsnLostMarksLedger Ledger, int DirIndex, long SlotGeneration)? UsnLedgerSlot { get; set; }
+
     private long OwnSize => Space is DirectorySpace dir
         ? IsIgnored ? dir.Size : _factory?.Visibility.OwnSizeOf(dir) ?? dir.Size
         : 0;

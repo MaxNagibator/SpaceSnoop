@@ -49,6 +49,12 @@ public interface IScanAutomation
         ApplyScanResult(result, elapsed, traversal, notes);
     }
 
+    bool TryApplyScanResult(DirectorySpace result, TimeSpan elapsed, PerformanceTraversal? traversal, ScanNotes notes, DriveCapacity? driveCapacity)
+    {
+        ApplyScanResult(result, elapsed, traversal, notes, driveCapacity);
+        return true;
+    }
+
     Task ReturnScanMemoryAsync(DirectorySpace result, bool usedMft, Action<string> reportPhase, CancellationToken cancellationToken);
 
     Task ScanFromAutomationAsync(string path, CancellationToken cancellationToken);

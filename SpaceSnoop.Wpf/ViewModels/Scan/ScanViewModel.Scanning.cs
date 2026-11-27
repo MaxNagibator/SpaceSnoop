@@ -184,15 +184,24 @@ public sealed partial class ScanViewModel
             Progress.ReportPhase("Показ результата сканирования");
             _uiDispatcher.Invoke(() =>
             {
-                ApplyScanResult(outcome.Root, elapsed, Progress.Traversal, outcome.Notes, driveCapacity);
+                var appliedResult = ApplyScanResultCore(outcome.Root, elapsed, Progress.Traversal, outcome.Notes, driveCapacity);
                 var appliedVersion = Volatile.Read(ref _scanVersion);
                 resultApplied = true;
                 measurement = Progress.CompleteMeasurementAsync();
-                ScheduleReturnScanMemory(outcome.Root, outcome.Notes.UsedMft, appliedVersion, outcome.Notes.UsedUsn);
+
+                if (appliedResult)
+                {
+                    ScheduleReturnScanMemory(outcome.Root, outcome.Notes.UsedMft, appliedVersion, outcome.Notes.UsedUsn);
+                }
+
                 Interlocked.CompareExchange(ref _cts, null, scanCts);
                 IsScanning = false;
                 StatusCaption = null;
-                _notifier.Notify($"Сканирование завершено: {outcome.Root.AbsolutePath} · {outcome.Root.TotalSizeText}", StatusSeverity.Success);
+
+                if (appliedResult)
+                {
+                    _notifier.Notify($"Сканирование завершено: {outcome.Root.AbsolutePath} · {outcome.Root.TotalSizeText}", StatusSeverity.Success);
+                }
             });
 
             _logger.ScanPhases((long)elapsed.TotalMilliseconds, (long)applied.Elapsed.TotalMilliseconds);

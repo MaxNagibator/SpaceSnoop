@@ -211,6 +211,29 @@ internal static partial class ScanTreeEditor
         return false;
     }
 
+    internal static bool HasNewerRootInStore(IEnumerable<ScanNodeViewModel> roots, string path, long incomingSequence)
+    {
+        if (incomingSequence <= 0)
+        {
+            return false;
+        }
+
+        var normalized = NormalizePath(path);
+
+        foreach (var root in roots)
+        {
+            if (IsRootOf(root, normalized)
+                && root.Space is DirectorySpace existingDir
+                && existingDir.Store?.SnapshotSequence is > 0 and var existingSeq
+                && incomingSequence < existingSeq)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static string NormalizePath(string path)
     {
         return path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

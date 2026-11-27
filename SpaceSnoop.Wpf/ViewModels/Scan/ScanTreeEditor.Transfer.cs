@@ -8,17 +8,24 @@ internal static partial class ScanTreeEditor
         bool marksPresent,
         int usnLostMarks = 0,
         MftUsnLostMarksReceipt usnReceipt = default,
-        bool preserveExistingFreshMarks = false)
+        bool preserveExistingFreshMarks = false,
+        IReadOnlySet<int>? excludedFreshDirIndices = null)
     {
         var transferred = new List<SpaceBase>();
         var lost = 0;
 
         var previousDirs = CollectPreviousDirectories(previousRoots, fresh, out var hasSameFresh);
-        var hasPrevious = previousDirs.Count > 0;
 
-        if (hasPrevious && !hasSameFresh && !preserveExistingFreshMarks && MayHavePreExistingMarks(fresh, previousDirs, usnReceipt))
+        if (!hasSameFresh && !preserveExistingFreshMarks && MayHavePreExistingMarks(fresh, previousDirs, usnReceipt))
         {
-            fresh.RestoreRecursive();
+            if (excludedFreshDirIndices is { Count: > 0 })
+            {
+                fresh.RestoreRecursiveExcluding(excludedFreshDirIndices);
+            }
+            else
+            {
+                fresh.RestoreRecursive();
+            }
         }
 
         if (!marksPresent && usnLostMarks <= 0)
@@ -109,7 +116,7 @@ internal static partial class ScanTreeEditor
             }
         }
 
-        if (!hasPrevious && !appliedUsnLostMarks && usnLostMarks > 0)
+        if (!appliedUsnLostMarks && usnLostMarks > 0)
         {
             lost += usnLostMarks;
         }
@@ -124,30 +131,67 @@ internal static partial class ScanTreeEditor
         return (transferred, lost);
     }
 
-    internal static bool HasRemainingOwnerInStore(IEnumerable<ScanNodeViewModel> roots, DirectorySpace target)
+    internal static bool HasRemainingAncestorOrSameOwnerInStore(IReadOnlyList<ScanNodeViewModel> roots, DirectorySpace target)
     {
         if (target.Store is not { } store || target.DirIndex < 0)
         {
             return false;
         }
 
-        foreach (var root in roots)
+        for (var i = 0; i < roots.Count; i++)
         {
-            if (root.Space is not DirectorySpace other
+            if (roots[i].Space is not DirectorySpace other
                 || !ReferenceEquals(other.Store, store)
                 || other.DirIndex < 0)
             {
                 continue;
             }
 
-            if (IsSameOrAncestorInStore(store, other.DirIndex, target.DirIndex)
-                || IsSameOrAncestorInStore(store, target.DirIndex, other.DirIndex))
+            if (IsSameOrAncestorInStore(store, other.DirIndex, target.DirIndex))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    internal static HashSet<int> CollectRemainingDescendantDirIndicesInStore(IReadOnlyList<ScanNodeViewModel> roots, DirectorySpace target)
+    {
+        var descendants = new HashSet<int>();
+
+        if (target.Store is not { } store || target.DirIndex < 0)
+        {
+            return descendants;
+        }
+
+        for (var i = 0; i < roots.Count; i++)
+        {
+            if (roots[i].Space is not DirectorySpace other
+                || !ReferenceEquals(other.Store, store)
+                || other.DirIndex < 0
+                || other.DirIndex == target.DirIndex)
+            {
+                continue;
+            }
+
+            if (IsSameOrAncestorInStore(store, target.DirIndex, other.DirIndex))
+            {
+                descendants.Add(other.DirIndex);
+            }
+        }
+
+        return descendants;
+    }
+
+    internal static void RestoreUnownedMarksInStore(IReadOnlyList<ScanNodeViewModel> remainingRoots, DirectorySpace target)
+    {
+        if (HasRemainingAncestorOrSameOwnerInStore(remainingRoots, target))
+        {
+            return;
+        }
+
+        target.RestoreRecursiveExcluding(CollectRemainingDescendantDirIndicesInStore(remainingRoots, target));
     }
 
     private static List<DirectorySpace> CollectPreviousDirectories(
@@ -181,14 +225,14 @@ internal static partial class ScanTreeEditor
         List<DirectorySpace> previousDirs,
         MftUsnLostMarksReceipt usnReceipt)
     {
-        if (usnReceipt.HasTarget || fresh.DirIndex > 0)
-        {
-            return true;
-        }
-
         if (fresh.Store is null)
         {
             return false;
+        }
+
+        if (fresh.Store.UsnLostMarksLedger is not null || usnReceipt.HasTarget || fresh.DirIndex > 0)
+        {
+            return true;
         }
 
         for (var i = 0; i < previousDirs.Count; i++)
@@ -291,6 +335,13 @@ internal static partial class ScanTreeEditor
         DirectorySpace fresh,
         TransferLookups lookups)
     {
+        if (previousRoot.TryGetIdentity(out var prevRootId)
+            && fresh.TryGetIdentity(out var freshRootId)
+            && prevRootId != freshRootId)
+        {
+            return null;
+        }
+
         var steps = new Stack<SpaceBase>();
 
         for (var current = item; current is not null && !ReferenceEquals(current, previousRoot); current = current.Parent)
@@ -322,9 +373,41 @@ internal static partial class ScanTreeEditor
 
         public SpaceBase? FindChild(DirectorySpace dir, SpaceBase step)
         {
-            return step is DirectorySpace
+            SpaceBase? candidate = step is DirectorySpace
                 ? FindSubDirectory(dir, step.Name)
                 : FindFile(dir, step.Name);
+
+            return FilterByIdentity(step, candidate);
+        }
+
+        private static SpaceBase? FilterByIdentity(SpaceBase previous, SpaceBase? candidate)
+        {
+            if (candidate is null)
+            {
+                return null;
+            }
+
+            return TryGetIdentity(previous, out var prevId)
+                && TryGetIdentity(candidate, out var freshId)
+                && prevId != freshId
+                ? null
+                : candidate;
+        }
+
+        private static bool TryGetIdentity(SpaceBase item, out ulong identity)
+        {
+            switch (item)
+            {
+                case FileSpace file:
+                    return file.TryGetIdentity(out identity);
+
+                case DirectorySpace dir:
+                    return dir.TryGetIdentity(out identity);
+
+                default:
+                    identity = 0;
+                    return false;
+            }
         }
 
         private DirectorySpace? FindSubDirectory(DirectorySpace dir, string stepName)
