@@ -97,12 +97,26 @@ public sealed partial class ScanViewModel : IScanAutomation
         CancelPendingMemoryReturn();
         var usnLostMarks = notes.UsedUsn ? ScanRunner.AcknowledgeUsnResult(notes) : notes.UsnLostMarks;
         var previous = ScanTreeEditor.RemoveRoot(Roots, result.AbsolutePath);
+        var preserveExistingFreshMarks = ScanTreeEditor.HasRemainingOwnerInStore(Roots, result);
         var (transferred, lost) = ScanTreeEditor.TransferMarks(
             previous,
             result,
             Marks.HasMarked,
             usnLostMarks,
-            notes.UsnLostMarksReceipt);
+            notes.UsnLostMarksReceipt,
+            preserveExistingFreshMarks);
+
+        foreach (var prevRoot in previous)
+        {
+            if (prevRoot.Space is DirectorySpace prevDir
+                && !ReferenceEquals(prevDir, result)
+                && prevDir.Store is not null
+                && !ReferenceEquals(prevDir.Store, result.Store)
+                && !ScanTreeEditor.HasRemainingOwnerInStore(Roots, prevDir))
+            {
+                prevDir.RestoreRecursive();
+            }
+        }
 
         var node = _nodeFactory.CreateRoot(result, Sort.State, driveCapacity);
         node.IsExpanded = true;
@@ -120,7 +134,7 @@ public sealed partial class ScanViewModel : IScanAutomation
 
         LastScanElapsed = elapsed;
         LastScanParallelism = Math.Max(1, notes.Parallelism);
-        LastScanNotes = notes;
+        LastScanNotes = notes with { UsnLostMarks = usnLostMarks, UsnLostMarksReceipt = default };
         _performance.ReportRun(Summary.Apply(result, elapsed, traversal, node.Drive, notes));
         HasResult = true;
         Duplicates.Clear();

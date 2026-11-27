@@ -7,13 +7,29 @@ internal static partial class ScanTreeEditor
         DirectorySpace fresh,
         bool marksPresent,
         int usnLostMarks = 0,
-        MftUsnLostMarksReceipt usnReceipt = default)
+        MftUsnLostMarksReceipt usnReceipt = default,
+        bool preserveExistingFreshMarks = false)
     {
         var transferred = new List<SpaceBase>();
         var lost = 0;
 
+        var previousDirs = CollectPreviousDirectories(previousRoots, fresh, out var hasSameFresh);
+        var hasPrevious = previousDirs.Count > 0;
+
+        if (hasPrevious && !hasSameFresh && !preserveExistingFreshMarks && MayHavePreExistingMarks(fresh, previousDirs, usnReceipt))
+        {
+            fresh.RestoreRecursive();
+        }
+
         if (!marksPresent && usnLostMarks <= 0)
         {
+            if (preserveExistingFreshMarks && fresh.HasMarkedSelfOrChild())
+            {
+                HashSet<SpaceBase>? existingSeen = null;
+                CollectFreshMarked(fresh, transferred, ref existingSeen);
+                transferred.RemoveAll(HasMarkedAncestor);
+            }
+
             return (transferred, lost);
         }
 
@@ -21,17 +37,9 @@ internal static partial class ScanTreeEditor
         HashSet<SpaceBase>? seenTransferred = null;
         var collectedFresh = false;
         var appliedUsnLostMarks = false;
-        var hasPrevious = false;
 
-        foreach (var root in previousRoots)
+        foreach (var previous in previousDirs)
         {
-            if (root.Space is not DirectorySpace previous)
-            {
-                continue;
-            }
-
-            hasPrevious = true;
-
             if (ReferenceEquals(previous, fresh))
             {
                 if (!appliedUsnLostMarks)
@@ -46,20 +54,7 @@ internal static partial class ScanTreeEditor
 
                     if (marksPresent)
                     {
-                        if (fresh.IsDeleted)
-                        {
-                            AddUniqueTransferred(fresh, transferred, ref seenTransferred);
-                        }
-                        else
-                        {
-                            var freshMarked = new List<SpaceBase>();
-                            CollectMarked(fresh, freshMarked);
-
-                            foreach (var item in freshMarked)
-                            {
-                                AddUniqueTransferred(item, transferred, ref seenTransferred);
-                            }
-                        }
+                        CollectFreshMarked(fresh, transferred, ref seenTransferred);
                     }
                 }
 
@@ -119,9 +114,139 @@ internal static partial class ScanTreeEditor
             lost += usnLostMarks;
         }
 
+        if (preserveExistingFreshMarks && !collectedFresh && fresh.HasMarkedSelfOrChild())
+        {
+            CollectFreshMarked(fresh, transferred, ref seenTransferred);
+        }
+
         transferred.RemoveAll(HasMarkedAncestor);
 
         return (transferred, lost);
+    }
+
+    internal static bool HasRemainingOwnerInStore(IEnumerable<ScanNodeViewModel> roots, DirectorySpace target)
+    {
+        if (target.Store is not { } store || target.DirIndex < 0)
+        {
+            return false;
+        }
+
+        foreach (var root in roots)
+        {
+            if (root.Space is not DirectorySpace other
+                || !ReferenceEquals(other.Store, store)
+                || other.DirIndex < 0)
+            {
+                continue;
+            }
+
+            if (IsSameOrAncestorInStore(store, other.DirIndex, target.DirIndex)
+                || IsSameOrAncestorInStore(store, target.DirIndex, other.DirIndex))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<DirectorySpace> CollectPreviousDirectories(
+        IEnumerable<ScanNodeViewModel> previousRoots,
+        DirectorySpace fresh,
+        out bool hasSameFresh)
+    {
+        var dirs = new List<DirectorySpace>();
+        hasSameFresh = false;
+
+        foreach (var root in previousRoots)
+        {
+            if (root.Space is not DirectorySpace previous)
+            {
+                continue;
+            }
+
+            dirs.Add(previous);
+
+            if (ReferenceEquals(previous, fresh))
+            {
+                hasSameFresh = true;
+            }
+        }
+
+        return dirs;
+    }
+
+    private static bool MayHavePreExistingMarks(
+        DirectorySpace fresh,
+        List<DirectorySpace> previousDirs,
+        MftUsnLostMarksReceipt usnReceipt)
+    {
+        if (usnReceipt.HasTarget || fresh.DirIndex > 0)
+        {
+            return true;
+        }
+
+        if (fresh.Store is null)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < previousDirs.Count; i++)
+        {
+            if (previousDirs[i].DirIndex > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void CollectFreshMarked(DirectorySpace fresh, List<SpaceBase> transferred, ref HashSet<SpaceBase>? seen)
+    {
+        if (fresh.IsDeleted)
+        {
+            AddUniqueTransferred(fresh, transferred, ref seen);
+            return;
+        }
+
+        var freshMarked = new List<SpaceBase>();
+        CollectMarked(fresh, freshMarked);
+
+        foreach (var item in freshMarked)
+        {
+            AddUniqueTransferred(item, transferred, ref seen);
+        }
+    }
+
+    private static bool IsSameOrAncestorInStore(ScanTreeStore store, int ancestorDirIndex, int descendantDirIndex)
+    {
+        var cur = descendantDirIndex;
+        var maxSteps = store.DirectoryCount;
+
+        for (var steps = 0; steps < maxSteps && cur >= 0; steps++)
+        {
+            if (cur == ancestorDirIndex)
+            {
+                return true;
+            }
+
+            if (cur == 0)
+            {
+                return false;
+            }
+
+            ref readonly var entry = ref store.GetDirectoryRef(cur);
+
+            if (entry.IsDetached)
+            {
+                return false;
+            }
+
+            cur = entry.ParentIndex;
+        }
+
+        return false;
     }
 
     private static void AddUniqueTransferred(SpaceBase item, List<SpaceBase> transferred, ref HashSet<SpaceBase>? seen)
