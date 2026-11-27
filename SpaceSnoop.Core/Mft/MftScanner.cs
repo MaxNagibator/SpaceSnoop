@@ -1077,7 +1077,11 @@ public sealed class MftScanner
                     result = null;
                     return false;
                 }
+
+                session.PendingLostMarks += summary.RemovedMarkedCount;
             }
+
+            cancel.ThrowIfCancellationRequested();
 
             if (!session.Index.TryResolveDirectory(directory, out var dirIndex))
             {
@@ -1103,9 +1107,14 @@ public sealed class MftScanner
                 }
             }
 
+            cancel.ThrowIfCancellationRequested();
+
             PromoteCachedSession(upper, session);
 
             _log.MftUsnRefreshed(upper, summary.UniqueRecords, summary.EventsRead, summary.OpenDirtyCount, summary.ElapsedMs);
+
+            var lostMarks = session.PendingLostMarks;
+            session.PendingLostMarks = 0;
 
             result = session.BaseResult with
             {
@@ -1115,7 +1124,7 @@ public sealed class MftScanner
                 ReadMode = session.BaseResult.ReadMode,
                 FallbackReason = null,
                 UsedUsn = true,
-                UsnLostMarks = summary.RemovedMarkedCount,
+                UsnLostMarks = lostMarks,
             };
             return true;
         }
@@ -1320,6 +1329,8 @@ public sealed class MftScanner
         public MftUsnVolumeIndex Index { get; } = index;
 
         public MftScanResult BaseResult { get; } = baseResult;
+
+        public int PendingLostMarks { get; set; }
     }
 }
 
