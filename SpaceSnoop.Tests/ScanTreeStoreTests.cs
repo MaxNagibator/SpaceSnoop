@@ -627,6 +627,52 @@ public class ScanTreeStoreTests
         }
     }
 
+    [Test]
+    public void FileSlabWriter_GrowsProgressivelyFromSohToFullChunkSize()
+    {
+        var store = new ScanTreeStore(1, singleWriter: true);
+        var writer = new FileSlabWriter(store);
+        var batches = new[] { 200, 100, 500, 1000, 2000, 3000 };
+        var starts = new int[batches.Length];
+
+        for (var b = 0; b < batches.Length; b++)
+        {
+            var entries = new FileEntry[batches[b]];
+
+            for (var i = 0; i < entries.Length; i++)
+            {
+                entries[i] = new()
+                {
+                    Size = (b * 10_000L) + i + 1,
+                    NameId = store.Names.Intern($"b{b}_{i}.bin"),
+                    State = SpaceState.Added,
+                };
+            }
+
+            writer.WriteFiles(entries, out starts[b]);
+        }
+
+        store.Freeze();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(store.RegularChunkCount, Is.EqualTo(5));
+            Assert.That(store.GetChunkLength(0), Is.EqualTo(256));
+            Assert.That(store.GetChunkLength(1), Is.EqualTo(512));
+            Assert.That(store.GetChunkLength(2), Is.EqualTo(1024));
+            Assert.That(store.GetChunkLength(3), Is.EqualTo(2048));
+            Assert.That(store.GetChunkLength(4), Is.EqualTo(ScanTreeStore.ChunkSize));
+
+            for (var b = 0; b < batches.Length; b++)
+            {
+                var span = store.GetSpan(starts[b], batches[b]);
+                Assert.That(span.Length, Is.EqualTo(batches[b]));
+                Assert.That(span[^1].Size, Is.EqualTo((b * 10_000L) + batches[b]));
+                Assert.That(store.Names.GetString(span[^1].NameId), Is.EqualTo($"b{b}_{batches[b] - 1}.bin"));
+            }
+        }
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static DirectorySpace CreateRootWithDetachedSubtreeFacades(
         out WeakReference<DirectorySpace> weakChild,

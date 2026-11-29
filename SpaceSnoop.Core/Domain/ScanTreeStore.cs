@@ -1,4 +1,5 @@
 ﻿using SpaceSnoop.Core.Mft;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace SpaceSnoop.Core.Domain;
@@ -46,6 +47,8 @@ internal sealed class ScanTreeStore
     public MftUsnLostMarksLedger? UsnLostMarksLedger { get; internal set; }
 
     public long SnapshotSequence { get; private set; }
+
+    internal int RegularChunkCount => Volatile.Read(ref _chunkCount);
 
     internal int MaterializedDirectoryFacadeCount
     {
@@ -156,6 +159,16 @@ internal sealed class ScanTreeStore
 
     public bool TryAllocateChunk(out int chunkIndex, out FileEntry[]? chunk)
     {
+        return TryAllocateChunk(ChunkSize, out chunkIndex, out chunk);
+    }
+
+    public bool TryAllocateChunk(int capacity, out int chunkIndex, out FileEntry[]? chunk)
+    {
+        if ((uint)(capacity - 1) >= ChunkSize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(capacity));
+        }
+
         lock (_slabLock)
         {
             if (_chunkCount >= _maxRegularChunks)
@@ -166,7 +179,7 @@ internal sealed class ScanTreeStore
             }
 
             chunkIndex = _chunkCount;
-            chunk = new FileEntry[ChunkSize];
+            chunk = new FileEntry[capacity];
 
             if (chunkIndex == _chunkTable.Length)
             {
@@ -964,6 +977,11 @@ internal sealed class ScanTreeStore
     internal void StampSnapshotSequence()
     {
         SnapshotSequence = Interlocked.Increment(ref s_nextSnapshotSequence);
+    }
+
+    internal int GetChunkLength(int chunkIndex)
+    {
+        return Volatile.Read(ref _chunkTable)[chunkIndex].Length;
     }
 
     internal void EnsureDirectoryIdentityCapacity(int requiredCount)
@@ -1945,9 +1963,13 @@ internal sealed class ScanTreeStore
 
 internal sealed class FileSlabWriter(ScanTreeStore store)
 {
+    private const int InitialChunkCapacity = 256;
+    private const int MaxSohChunkCapacity = 2048;
+
     private FileEntry[]? _chunk;
     private int _chunkIndex;
     private int _offset;
+    private int _nextChunkCapacity = InitialChunkCapacity;
 
     public Span<FileEntry> AllocateSlice(int count, out int fileStart)
     {
@@ -1963,9 +1985,13 @@ internal sealed class FileSlabWriter(ScanTreeStore store)
             return large;
         }
 
-        if (_chunk is null || (_offset + count) > ScanTreeStore.ChunkSize)
+        if (_chunk is null || (_offset + count) > _chunk.Length)
         {
-            if (!store.TryAllocateChunk(out var nextChunkIndex, out var nextChunk))
+            var capacity = count > MaxSohChunkCapacity
+                ? ScanTreeStore.ChunkSize
+                : (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(count, _nextChunkCapacity));
+
+            if (!store.TryAllocateChunk(capacity, out var nextChunkIndex, out var nextChunk))
             {
                 fileStart = store.AllocateLargeArray(count, out var fallback);
                 return fallback;
@@ -1974,6 +2000,9 @@ internal sealed class FileSlabWriter(ScanTreeStore store)
             _chunk = nextChunk;
             _chunkIndex = nextChunkIndex;
             _offset = 0;
+            _nextChunkCapacity = capacity >= MaxSohChunkCapacity
+                ? ScanTreeStore.ChunkSize
+                : capacity * 2;
         }
 
         var slice = _chunk!.AsSpan(_offset, count);
