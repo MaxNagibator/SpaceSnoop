@@ -13,6 +13,7 @@ internal static class MftLayout
     public const uint AttributeList = 0x20;
     public const uint AttributeFileName = 0x30;
     public const uint AttributeData = 0x80;
+    public const uint AttributeBitmap = 0xB0;
     public const uint AttributeReparsePoint = 0xC0;
     public const uint AttributeEnd = 0xFFFFFFFF;
 

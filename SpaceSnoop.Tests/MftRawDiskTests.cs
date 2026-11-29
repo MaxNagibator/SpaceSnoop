@@ -563,6 +563,235 @@ public class MftRawDiskTests
         }
     }
 
+    [Test]
+    public void MftScanner_RawDisk_DeferredFallbackVolume_AvoidsDoubleOpenOnSuccessAndReusesBootOnFallback()
+    {
+        var cleanImage = BuildSampleImage();
+        var damagedRawImage = new MftVolumeBuilder()
+            .Record(MftLayout.RootRecord, new MftRecordBuilder().AsDirectory().FileName(MftLayout.RootRecord, 1, "."))
+            .Record(20, new MftRecordBuilder().WithoutSignature().FileName(MftLayout.RootRecord, 1, "битый.bin").ResidentData(100))
+            .Build(Records);
+
+        var scanner = new MftScanner();
+        var boot = cleanImage.AsSpan(0, MftRawDiskGuard.BootSectorBytes).ToArray();
+        var successFallbackOpens = 0;
+
+        var okResult = scanner.CalculateWithDeferredVolume(
+            () =>
+            {
+                Interlocked.Increment(ref successFallbackOpens);
+                return new MftMemoryVolume(cleanImage);
+            },
+            boot,
+            new DirectoryInfo(@"T:\"),
+            Letter,
+            2,
+            4096,
+            null,
+            MftRawDiskAttempt.Success(new MftMemoryVolume(cleanImage), 0, (long)Records * 1024));
+
+        var fallbackOpens = 0;
+        var fallbackReadZero = false;
+
+        var fallbackResult = scanner.CalculateWithDeferredVolume(
+            () =>
+            {
+                Interlocked.Increment(ref fallbackOpens);
+                return new MftOffsetCheckingVolume(
+                    cleanImage,
+                    offset =>
+                    {
+                        if (offset == 0)
+                        {
+                            fallbackReadZero = true;
+                        }
+                    });
+            },
+            boot,
+            new DirectoryInfo(@"T:\"),
+            Letter,
+            2,
+            4096,
+            null,
+            MftRawDiskAttempt.Success(new MftMemoryVolume(damagedRawImage), 0, (long)Records * 1024));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(successFallbackOpens, Is.Zero);
+            Assert.That(okResult.ReadMode, Is.EqualTo(MftReadMode.RawDisk));
+            Assert.That(okResult.FallbackReason, Is.Null);
+            Assert.That(okResult.Root.TotalSize, Is.EqualTo(1500));
+
+            Assert.That(fallbackOpens, Is.EqualTo(1));
+            Assert.That(fallbackReadZero, Is.False);
+            Assert.That(fallbackResult.ReadMode, Is.EqualTo(MftReadMode.Volume));
+            Assert.That(fallbackResult.FallbackReason, Does.Contain("повреждено 1"));
+            Assert.That(fallbackResult.Root.TotalSize, Is.EqualTo(1500));
+            Assert.That(fallbackResult.IsComplete, Is.True);
+        }
+    }
+
+    [TestCase(MftAvailability.Failed, false, TestName = "TryCalculate_NoFlushFailure_FallsBackToPhysicalDrive")]
+    [TestCase(MftAvailability.AccessDenied, true, TestName = "TryCalculate_NoFlushAccessDenied_FallsBackToVolumeWhenPhysicalDriveFails")]
+    public void MftScanner_TryCalculate_NoFlushFailure_FallsBackToPhysicalDriveAndVolume(
+        MftAvailability directAvailability,
+        bool failPhysicalDrive)
+    {
+        var image = BuildSampleImage();
+        var boot = image.AsSpan(0, MftRawDiskGuard.BootSectorBytes).ToArray();
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        var checkedVolumeCalled = false;
+        var physicalDriveCalled = false;
+
+        var scanner = new MftScanner(
+            logger: null,
+            usnSourceOpener: NoUsnSource,
+            maxUsnDeltaRecords: MftUsnVolumeIndex.DefaultMaxDeltaRecords,
+            directNoFlushOpener: (char _, out MftRawDiskAttempt attempt, out byte[]? directBoot, out MftAvailability avail) =>
+            {
+                attempt = default;
+                directBoot = null;
+                avail = directAvailability;
+                return false;
+            },
+            checkedVolumeOpener: (char _, out IMftVolume? volume, out byte[]? checkedBoot) =>
+            {
+                checkedVolumeCalled = true;
+                volume = new MftMemoryVolume(image);
+                checkedBoot = boot;
+                return MftAvailability.Available;
+            },
+            rawDiskOpener: _ =>
+            {
+                physicalDriveCalled = true;
+                return failPhysicalDrive
+                    ? MftRawDiskAttempt.Fail("нет прямого доступа к PhysicalDrive")
+                    : MftRawDiskAttempt.Success(new MftMemoryVolume(image), image.Length);
+            });
+
+        var result = scanner.TryCalculate(new DirectoryInfo(rootPath), null, out var availability, MftReadMode.RawDisk);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(availability, Is.EqualTo(MftAvailability.Available));
+            Assert.That(checkedVolumeCalled, Is.True);
+            Assert.That(physicalDriveCalled, Is.True);
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result!.ReadMode, Is.EqualTo(failPhysicalDrive ? MftReadMode.Volume : MftReadMode.RawDisk));
+            Assert.That(result.Root.TotalSize, Is.EqualTo(1500));
+        }
+    }
+
+    [Test]
+    public void MftScanner_TryCalculate_DirectNotNtfs_ReturnsNotNtfsWithoutFallback()
+    {
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        var checkedVolumeCalled = false;
+
+        var scanner = new MftScanner(
+            logger: null,
+            usnSourceOpener: NoUsnSource,
+            maxUsnDeltaRecords: MftUsnVolumeIndex.DefaultMaxDeltaRecords,
+            directNoFlushOpener: (char _, out MftRawDiskAttempt attempt, out byte[]? directBoot, out MftAvailability avail) =>
+            {
+                attempt = default;
+                directBoot = null;
+                avail = MftAvailability.NotNtfs;
+                return false;
+            },
+            checkedVolumeOpener: (char _, out IMftVolume? volume, out byte[]? checkedBoot) =>
+            {
+                checkedVolumeCalled = true;
+                volume = null;
+                checkedBoot = null;
+                return MftAvailability.Failed;
+            },
+            rawDiskOpener: null);
+
+        var result = scanner.TryCalculate(new DirectoryInfo(rootPath), null, out var availability, MftReadMode.RawDisk);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Null);
+            Assert.That(availability, Is.EqualTo(MftAvailability.NotNtfs));
+            Assert.That(checkedVolumeCalled, Is.False);
+        }
+    }
+
+    [Test]
+    public void MftScanner_RawDisk_PreCancelledToken_DisposesDirectVolume()
+    {
+        var image = BuildSampleImage();
+        var boot = image.AsSpan(0, MftRawDiskGuard.BootSectorBytes).ToArray();
+        var rootPath = Path.GetPathRoot(Path.GetTempPath())!;
+        var directVolume = new DisposeTrackingVolume(image);
+        var deferredVolume = new DisposeTrackingVolume(image);
+
+        var scanner = new MftScanner(
+            logger: null,
+            usnSourceOpener: NoUsnSource,
+            maxUsnDeltaRecords: MftUsnVolumeIndex.DefaultMaxDeltaRecords,
+            directNoFlushOpener: (char _, out MftRawDiskAttempt attempt, out byte[]? directBoot, out MftAvailability avail) =>
+            {
+                attempt = MftRawDiskAttempt.Success(directVolume, 0, (long)Records * 1024);
+                directBoot = boot;
+                avail = MftAvailability.Available;
+                return true;
+            },
+            checkedVolumeOpener: null,
+            rawDiskOpener: null);
+
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Assert.Catch<OperationCanceledException>(() =>
+            scanner.TryCalculate(new DirectoryInfo(rootPath), null, out _, MftReadMode.RawDisk, cancelled.Token));
+
+        Assert.Catch<OperationCanceledException>(() =>
+            scanner.CalculateWithDeferredVolume(
+                () => new MftMemoryVolume(image),
+                boot,
+                new DirectoryInfo(@"T:\"),
+                Letter,
+                1,
+                4096,
+                null,
+                MftRawDiskAttempt.Success(deferredVolume, 0, (long)Records * 1024),
+                cancelled.Token));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(directVolume.DisposeCount, Is.EqualTo(1));
+            Assert.That(deferredVolume.DisposeCount, Is.EqualTo(1));
+        }
+    }
+
+    private static bool NoUsnSource(char letter, out IMftUsnSource? source, out MftUsnErrorKind error, out int win32Error)
+    {
+        source = null;
+        error = MftUsnErrorKind.None;
+        win32Error = 0;
+        return false;
+    }
+
+    private sealed class DisposeTrackingVolume(byte[] image) : IMftVolume
+    {
+        private readonly MftMemoryVolume _inner = new(image);
+        private int _disposeCount;
+
+        public int DisposeCount => Volatile.Read(ref _disposeCount);
+
+        public void ReadAt(long offset, Span<byte> buffer)
+        {
+            _inner.ReadAt(offset, buffer);
+        }
+
+        public void Dispose()
+        {
+            Interlocked.Increment(ref _disposeCount);
+        }
+    }
+
     private static byte[] BuildSampleImage()
     {
         return new MftVolumeBuilder()

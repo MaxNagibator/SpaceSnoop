@@ -11,6 +11,10 @@ internal static class MftReader
     private const int BlockBytes = 4 * 1024 * 1024;
     private const int BufferAlignment = 4096;
     private const int ReadThreadCeiling = 8;
+    private const long MinBytesPerWorker = 4 * 1024 * 1024;
+    private const int SmallVolumeActiveThreshold = 65_536;
+    private const int SmallVolumeNameTableShards = 16;
+    private const int LargeVolumeNameTableShards = 64;
 
     private const int ResidentHeaderBytes = 0x16;
     private const int NonResidentHeaderBytes = 0x38;
@@ -54,15 +58,9 @@ internal static class MftReader
         return StorageMedia.LimitParallelism($@"{letter}:\", Math.Min(Environment.ProcessorCount, ReadThreadCeiling));
     }
 
-    internal static MftAvailability TryOpenVolume(
-        string path,
-        out char letter,
-        out MftFileVolume? volume,
-        out byte[]? boot)
+    internal static MftAvailability CheckFixedVolume(string path, out char letter)
     {
         letter = default;
-        volume = null;
-        boot = null;
 
         if (!OperatingSystem.IsWindows())
         {
@@ -92,6 +90,35 @@ internal static class MftReader
             return MftAvailability.NotFixedVolume;
         }
 
+        return MftAvailability.Available;
+    }
+
+    internal static MftAvailability TryOpenVolume(
+        string path,
+        out char letter,
+        out MftFileVolume? volume,
+        out byte[]? boot)
+    {
+        volume = null;
+        boot = null;
+
+        var fixedCheck = CheckFixedVolume(path, out letter);
+
+        if (fixedCheck != MftAvailability.Available)
+        {
+            return fixedCheck;
+        }
+
+        return TryOpenCheckedVolume(letter, out volume, out boot);
+    }
+
+    internal static MftAvailability TryOpenCheckedVolume(
+        char letter,
+        out MftFileVolume? volume,
+        out byte[]? boot)
+    {
+        volume = null;
+        boot = null;
         MftFileVolume? opened = null;
 
         try
@@ -224,7 +251,7 @@ internal static class MftReader
             throw new InvalidDataException($"Том {letter}: собственная запись $MFT не читается как запись NTFS");
         }
 
-        var (runs, mftBytes) = ReadSelfRuns(self, volume, bytesPerCluster, recordSize, bytesPerSector, letter);
+        var (runs, mftBytes) = ReadSelfTableLayout(self, volume, bytesPerCluster, recordSize, bytesPerSector, letter, out var attributeList);
 
         if (minMftBytes is { } expectedBytes && mftBytes < expectedBytes)
         {
@@ -269,27 +296,59 @@ internal static class MftReader
             throw new InvalidDataException($"Том {letter}: отрезки $MFT покрывают {map.Length:N0} Б из {needed:N0} Б, разметка неполна");
         }
 
-        const int nameTableShards = 64;
+        var alignment = Math.Max(bytesPerSector, BufferAlignment);
+        var bitmap = TryReadSelfBitmap(
+            self,
+            attributeList,
+            volume,
+            map,
+            bytesPerCluster,
+            recordSize,
+            bytesPerSector,
+            records,
+            alignment,
+            partitionExtentLength,
+            cancel);
+        var activeRecords = bitmap is null ? records : CountActiveRecords(bitmap, records);
+        var nameTableShards = activeRecords < SmallVolumeActiveThreshold
+            ? SmallVolumeNameTableShards
+            : LargeVolumeNameTableShards;
         var initialNameSlotsPerShard = Math.Clamp(
-            (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(256, records / (nameTableShards * 2))),
+            (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(256, activeRecords / (nameTableShards * 2))),
             256,
             1 << 16);
         var store = ScanTreeStore.CreateWithNameSlots(nameTableShards, singleWriter: false, initialNameSlotsPerShard);
-        var entries = GC.AllocateUninitializedArray<MftEntry>(records);
         var blockRecords = Math.Max(1, blockBytes / recordSize);
-        var blocks = (records + blockRecords - 1) / blockRecords;
-        var alignment = Math.Max((int)bytesPerSector, BufferAlignment);
+        var granularityRecords = Math.Max(64, bytesPerCluster / recordSize);
+        var spans = BuildReadSpans(bitmap, records, blockRecords, granularityRecords, out var totalReadRecords, out var maxSpanRecords);
+        var entries = GC.AllocateUninitializedArray<MftEntry>(records);
+
+        if (totalReadRecords < records)
+        {
+            ClearSkippedRanges(entries, spans, records);
+        }
+
+        var totalReadBytes = (long)totalReadRecords * recordSize;
+        var maxSpanBytes = (long)maxSpanRecords * recordSize;
+        var alignedMaxSpan = (int)Math.Min((long)blockRecords * recordSize, AlignUp(maxSpanBytes, alignment));
+        var workerBufferBytes = Math.Max(alignment, alignedMaxSpan);
+        var maxWorkersByBytes = (int)Math.Max(1L, (totalReadBytes + MinBytesPerWorker - 1) / MinBytesPerWorker);
+        var workerCount = Math.Min(spans.Count, Math.Min(Math.Max(1, threads), maxWorkersByBytes));
         MftPart[] parts;
 
-        if (threads <= 1)
+        if (spans.Count == 0)
+        {
+            progress?.Announce($"Чтение $MFT тома {letter}: 100 %");
+            parts = [];
+        }
+        else if (threads <= 1 || workerCount <= 1)
         {
             var singlePart = ReadSingleWorkerAsync(
                 volume,
                 map,
                 letter,
-                records,
-                blockRecords,
-                blocks,
+                spans,
+                workerBufferBytes,
                 recordSize,
                 bytesPerSector,
                 alignment,
@@ -301,9 +360,8 @@ internal static class MftReader
         }
         else
         {
-            var workerCount = Math.Min(blocks, threads);
             parts = new MftPart[workerCount];
-            var nextBlock = -1;
+            var nextSpan = -1;
             var completed = 0;
             var options = new ParallelOptions
             {
@@ -321,22 +379,23 @@ internal static class MftReader
                     {
                         var part = new MftPart();
                         parts[workerIndex] = part;
-                        var buffer = new MftAlignedBuffer(blockRecords * recordSize, alignment);
+                        var buffer = new MftAlignedBuffer(workerBufferBytes, alignment);
                         var nameCache = LocalNameCache.Create();
                         var target = new MftPendingTarget(part, null);
 
                         while (true)
                         {
                             cancel.ThrowIfCancellationRequested();
-                            var block = Interlocked.Increment(ref nextBlock);
+                            var spanIndex = Interlocked.Increment(ref nextSpan);
 
-                            if (block >= blocks)
+                            if (spanIndex >= spans.Count)
                             {
                                 break;
                             }
 
-                            var start = block * blockRecords;
-                            var count = Math.Min(blockRecords, records - start);
+                            var readSpan = spans[spanIndex];
+                            var start = readSpan.StartRecord;
+                            var count = readSpan.RecordCount;
                             entries.AsSpan(start, count).Clear();
                             var span = buffer.Span(count * recordSize);
 
@@ -355,7 +414,7 @@ internal static class MftReader
                                     nameCache);
                             }
 
-                            progress?.Announce($"Чтение $MFT тома {letter}: {Interlocked.Increment(ref completed) * 100L / blocks} %");
+                            progress?.Announce($"Чтение $MFT тома {letter}: {Interlocked.Increment(ref completed) * 100L / spans.Count} %");
                         }
                     });
             }
@@ -372,6 +431,13 @@ internal static class MftReader
         Merge(parts, pending, statistics, namelessCandidates);
         ApplyPending(entries, pending, statistics, namelessCandidates);
 
+        var skippedRecords = records - totalReadRecords;
+
+        if (skippedRecords > 0)
+        {
+            statistics.RecordsScanned += skippedRecords;
+        }
+
         return new(entries, statistics, pending.Alternates, store);
     }
 
@@ -379,9 +445,8 @@ internal static class MftReader
         IMftVolume volume,
         MftMap map,
         char letter,
-        int records,
-        int blockRecords,
-        int blocks,
+        List<MftReadSpan> spans,
+        int bufferBytes,
         int recordSize,
         int bytesPerSector,
         int alignment,
@@ -393,10 +458,9 @@ internal static class MftReader
         var part = new MftPart();
         var nameCache = LocalNameCache.Create();
         var target = new MftPendingTarget(part, null);
-        var bufferBytes = blockRecords * recordSize;
         var buffers = new MftAlignedBuffer?[2];
         buffers[0] = new MftAlignedBuffer(bufferBytes, alignment);
-        buffers[1] = blocks > 1 ? new MftAlignedBuffer(bufferBytes, alignment) : null;
+        buffers[1] = spans.Count > 1 ? new MftAlignedBuffer(bufferBytes, alignment) : null;
 
         using var readCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task? pendingRead = null;
@@ -404,10 +468,14 @@ internal static class MftReader
         try
         {
             var currentSlot = 0;
-            var initialCount = Math.Min(blockRecords, records);
-            pendingRead = map.ReadAsync(volume, 0, buffers[0]!.Memory(initialCount * recordSize), readCts.Token).AsTask();
+            var first = spans[0];
+            pendingRead = map.ReadAsync(
+                volume,
+                (long)first.StartRecord * recordSize,
+                buffers[0]!.Memory(first.RecordCount * recordSize),
+                readCts.Token).AsTask();
 
-            for (var block = 0; block < blocks; block++)
+            for (var index = 0; index < spans.Count; index++)
             {
                 cancel.ThrowIfCancellationRequested();
 
@@ -415,19 +483,19 @@ internal static class MftReader
                 pendingRead = null;
                 await ready!.ConfigureAwait(false);
 
-                var start = block * blockRecords;
-                var count = Math.Min(blockRecords, records - start);
-                var next = block + 1;
+                var current = spans[index];
+                var start = current.StartRecord;
+                var count = current.RecordCount;
+                var nextIndex = index + 1;
                 var nextSlot = currentSlot ^ 1;
 
-                if (next < blocks)
+                if (nextIndex < spans.Count)
                 {
-                    var nextStart = next * blockRecords;
-                    var nextCount = Math.Min(blockRecords, records - nextStart);
+                    var next = spans[nextIndex];
                     pendingRead = map.ReadAsync(
                         volume,
-                        (long)nextStart * recordSize,
-                        buffers[nextSlot]!.Memory(nextCount * recordSize),
+                        (long)next.StartRecord * recordSize,
+                        buffers[nextSlot]!.Memory(next.RecordCount * recordSize),
                         readCts.Token).AsTask();
                 }
 
@@ -447,7 +515,7 @@ internal static class MftReader
                         nameCache);
                 }
 
-                progress?.Announce($"Чтение $MFT тома {letter}: {(block + 1L) * 100L / blocks} %");
+                progress?.Announce($"Чтение $MFT тома {letter}: {(index + 1L) * 100L / spans.Count} %");
                 currentSlot = nextSlot;
             }
 
@@ -1048,9 +1116,21 @@ internal static class MftReader
         int bytesPerSector,
         char letter)
     {
+        return ReadSelfTableLayout(record, volume, bytesPerCluster, recordSize, bytesPerSector, letter, out _);
+    }
+
+    private static MftSelfRuns ReadSelfTableLayout(
+        byte[] record,
+        IMftVolume volume,
+        int bytesPerCluster,
+        int recordSize,
+        int bytesPerSector,
+        char letter,
+        out byte[]? attributeList)
+    {
         var position = (int)BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x14));
         List<MftRun>? runs = null;
-        byte[]? list = null;
+        attributeList = null;
         var bytes = 0L;
 
         while ((position + 8) <= record.Length)
@@ -1073,7 +1153,7 @@ internal static class MftReader
 
             if (type == MftLayout.AttributeList)
             {
-                list = ReadAttributeList(attribute, volume, bytesPerCluster, letter);
+                attributeList = ReadAttributeList(attribute, volume, bytesPerCluster, letter);
             }
             else if (type == MftLayout.AttributeData && attribute[0x08] != 0 && runs is null)
             {
@@ -1090,12 +1170,513 @@ internal static class MftReader
             throw new InvalidDataException($"Том {letter}: в записи $MFT нет нерезидентного $DATA");
         }
 
-        if (list is not null)
+        if (attributeList is not null)
         {
-            AppendExtents(runs, list, volume, bytesPerCluster, recordSize, bytesPerSector, letter);
+            AppendExtents(runs, attributeList, volume, bytesPerCluster, recordSize, bytesPerSector, letter);
         }
 
         return new(runs, bytes);
+    }
+
+    private static byte[]? TryReadSelfBitmap(
+        byte[] self,
+        byte[]? list,
+        IMftVolume volume,
+        MftMap mftMap,
+        int bytesPerCluster,
+        int recordSize,
+        int bytesPerSector,
+        int records,
+        int alignment,
+        long? partitionExtentLength,
+        CancellationToken cancel)
+    {
+        cancel.ThrowIfCancellationRequested();
+
+        try
+        {
+            var selfSequence = BinaryPrimitives.ReadUInt16LittleEndian(self.AsSpan(MftLayout.RecordSequenceOffset));
+            var maxBitmapBytes = Math.Max(65536L, ((records + 7L) / 8L) + ((long)bytesPerCluster * 16L));
+            var baseAttr = FindUnnamedAttribute(self, MftLayout.AttributeBitmap);
+
+            if (baseAttr.Length > 0)
+            {
+                if (baseAttr[0x08] == 0)
+                {
+                    return ReadResidentBitmap(baseAttr, records);
+                }
+
+                if (!TryReadFirstNonResidentBitmap(baseAttr, maxBitmapBytes, out var runs, out var realSize))
+                {
+                    return null;
+                }
+
+                if (list is not null)
+                {
+                    var extraExtents = CollectExtents(list, MftLayout.AttributeBitmap, minVcn: 1);
+
+                    if (!TryAppendBitmapExtents(runs!, extraExtents, volume, mftMap, selfSequence, recordSize, bytesPerSector))
+                    {
+                        return null;
+                    }
+                }
+
+                return ReadNonResidentBitmap(volume, runs!, realSize, records, bytesPerCluster, bytesPerSector, alignment, partitionExtentLength);
+            }
+
+            if (list is null)
+            {
+                return null;
+            }
+
+            var extents = CollectExtents(list, MftLayout.AttributeBitmap, minVcn: 0);
+
+            if (extents.Count == 0 || extents[0].Vcn != 0)
+            {
+                return null;
+            }
+
+            var extRecord = new byte[recordSize];
+
+            if (!TryReadMftExtensionRecord(volume, mftMap, extents[0].Record, extents[0].Sequence, selfSequence, recordSize, bytesPerSector, extRecord))
+            {
+                return null;
+            }
+
+            var extAttr = FindUnnamedAttribute(extRecord, MftLayout.AttributeBitmap);
+
+            if (extAttr.Length == 0)
+            {
+                return null;
+            }
+
+            if (extAttr[0x08] == 0)
+            {
+                return ReadResidentBitmap(extAttr, records);
+            }
+
+            if (!TryReadFirstNonResidentBitmap(extAttr, maxBitmapBytes, out var listRuns, out var listRealSize))
+            {
+                return null;
+            }
+
+            if (extents.Count > 1
+                && !TryAppendBitmapExtents(listRuns!, extents, volume, mftMap, selfSequence, recordSize, bytesPerSector, startIndex: 1))
+            {
+                return null;
+            }
+
+            return ReadNonResidentBitmap(volume, listRuns!, listRealSize, records, bytesPerCluster, bytesPerSector, alignment, partitionExtentLength);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException or OverflowException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static ReadOnlySpan<byte> FindUnnamedAttribute(ReadOnlySpan<byte> record, uint targetType)
+    {
+        var position = (int)BinaryPrimitives.ReadUInt16LittleEndian(record[0x14..]);
+
+        while ((position + 8) <= record.Length)
+        {
+            var type = BinaryPrimitives.ReadUInt32LittleEndian(record[position..]);
+
+            if (type == MftLayout.AttributeEnd)
+            {
+                break;
+            }
+
+            var length = (int)BinaryPrimitives.ReadUInt32LittleEndian(record[(position + 4)..]);
+
+            if (length <= 0 || length > (record.Length - position) || length < ResidentHeaderBytes)
+            {
+                break;
+            }
+
+            var attribute = record.Slice(position, length);
+
+            if (type == targetType && attribute[0x09] == 0)
+            {
+                return attribute;
+            }
+
+            position += length;
+        }
+
+        return ReadOnlySpan<byte>.Empty;
+    }
+
+    private static byte[]? ReadResidentBitmap(ReadOnlySpan<byte> attribute, int records)
+    {
+        var valueOffset = BinaryPrimitives.ReadUInt16LittleEndian(attribute[0x14..]);
+        var valueLength = BinaryPrimitives.ReadUInt32LittleEndian(attribute[0x10..]);
+
+        if (valueOffset < ResidentHeaderBytes
+            || valueOffset > attribute.Length
+            || valueLength == 0
+            || valueLength > (uint)(attribute.Length - valueOffset))
+        {
+            return null;
+        }
+
+        var copyLength = (int)Math.Min(valueLength, (uint)((records + 7L) / 8L));
+        return copyLength > 0 ? attribute.Slice(valueOffset, copyLength).ToArray() : null;
+    }
+
+    private static bool TryReadFirstNonResidentBitmap(
+        ReadOnlySpan<byte> attribute,
+        long maxBitmapBytes,
+        out List<MftRun>? runs,
+        out long realSize)
+    {
+        runs = null;
+        realSize = 0;
+
+        if (attribute.Length < NonResidentHeaderBytes)
+        {
+            return false;
+        }
+
+        if (BinaryPrimitives.ReadInt64LittleEndian(attribute[0x10..]) != 0)
+        {
+            return false;
+        }
+
+        realSize = BinaryPrimitives.ReadInt64LittleEndian(attribute[0x30..]);
+
+        if (realSize <= 0 || realSize > maxBitmapBytes)
+        {
+            return false;
+        }
+
+        var runOffset = BinaryPrimitives.ReadUInt16LittleEndian(attribute[0x20..]);
+
+        if (runOffset >= attribute.Length)
+        {
+            return false;
+        }
+
+        runs = MftLayout.DecodeRuns(attribute[runOffset..], out var truncated);
+        return !truncated && runs.Count > 0;
+    }
+
+    private static bool TryAppendBitmapExtents(
+        List<MftRun> runs,
+        List<MftExtent> extents,
+        IMftVolume volume,
+        MftMap mftMap,
+        ushort selfSequence,
+        int recordSize,
+        int bytesPerSector,
+        int startIndex = 0)
+    {
+        var record = new byte[recordSize];
+
+        for (var i = startIndex; i < extents.Count; i++)
+        {
+            var extent = extents[i];
+            var covered = Clusters(runs);
+
+            if (extent.Vcn < covered)
+            {
+                continue;
+            }
+
+            if (extent.Vcn > covered)
+            {
+                return false;
+            }
+
+            if (!TryReadMftExtensionRecord(volume, mftMap, extent.Record, extent.Sequence, selfSequence, recordSize, bytesPerSector, record))
+            {
+                return false;
+            }
+
+            if (!TryReadExtentRuns(record, MftLayout.AttributeBitmap, extent.Vcn, out var extentRuns))
+            {
+                return false;
+            }
+
+            runs.AddRange(extentRuns!);
+        }
+
+        return true;
+    }
+
+    private static bool TryReadMftExtensionRecord(
+        IMftVolume volume,
+        MftMap mftMap,
+        int recordNumber,
+        ushort expectedSequence,
+        ushort selfSequence,
+        int recordSize,
+        int bytesPerSector,
+        byte[] buffer)
+    {
+        var offset = (long)recordNumber * recordSize;
+
+        if (offset < 0 || offset > mftMap.Length || recordSize > mftMap.Length - offset)
+        {
+            return false;
+        }
+
+        mftMap.Read(volume, offset, buffer);
+
+        if (!"FILE"u8.SequenceEqual(buffer.AsSpan(0, 4)) || !MftLayout.ApplyFixup(buffer, bytesPerSector))
+        {
+            return false;
+        }
+
+        var flags = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(0x16));
+
+        if ((flags & MftLayout.RecordInUse) == 0)
+        {
+            return false;
+        }
+
+        var recordSequence = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(MftLayout.RecordSequenceOffset));
+
+        if (expectedSequence != 0 && recordSequence != expectedSequence)
+        {
+            return false;
+        }
+
+        var baseRef = BinaryPrimitives.ReadUInt64LittleEndian(buffer.AsSpan(0x20));
+        var baseRecord = (long)(baseRef & MftLayout.ReferenceMask);
+        var baseSequence = (ushort)(baseRef >> MftLayout.ReferenceMaskBits);
+
+        return baseRecord == 0 && (selfSequence == 0 || baseSequence == selfSequence);
+    }
+
+    private static byte[]? ReadNonResidentBitmap(
+        IMftVolume volume,
+        List<MftRun> runs,
+        long realSize,
+        int records,
+        int bytesPerCluster,
+        int bytesPerSector,
+        int alignment,
+        long? partitionExtentLength)
+    {
+        if (partitionExtentLength is { } extentLength
+            && !MftRawDiskGuard.ValidateRunsWithinPartition(runs, extentLength, bytesPerCluster, out _))
+        {
+            return null;
+        }
+
+        var bitmapMap = new MftMap(runs, bytesPerCluster);
+
+        if (bitmapMap.Length < realSize)
+        {
+            return null;
+        }
+
+        var neededBytes = (int)Math.Min(realSize, (records + 7L) / 8L);
+
+        if (neededBytes <= 0)
+        {
+            return null;
+        }
+
+        var alignedToSector = AlignUp(neededBytes, bytesPerSector);
+        var alignedToBuffer = AlignUp(neededBytes, alignment);
+        var readBytes = alignedToBuffer <= bitmapMap.Length ? (int)alignedToBuffer : (int)alignedToSector;
+
+        if (readBytes <= 0 || readBytes > bitmapMap.Length)
+        {
+            return null;
+        }
+
+        var buffer = new MftAlignedBuffer(Math.Max(alignment, readBytes), alignment);
+        var span = buffer.Span(readBytes);
+        bitmapMap.Read(volume, 0, span);
+        return span[..neededBytes].ToArray();
+    }
+
+    private static int CountActiveRecords(ReadOnlySpan<byte> bitmap, int records)
+    {
+        var limit = (int)Math.Min((long)records, (long)bitmap.Length * 8L);
+        var active = 0;
+        var bit = 0;
+
+        while (bit + 64 <= limit)
+        {
+            active += BitOperations.PopCount(BinaryPrimitives.ReadUInt64LittleEndian(bitmap[(bit >> 3)..]));
+            bit += 64;
+        }
+
+        while (bit < limit)
+        {
+            var byteIndex = bit >> 3;
+            var bitOffset = bit & 7;
+            var bitsInByte = Math.Min(8 - bitOffset, limit - bit);
+            var mask = ((1 << bitsInByte) - 1) << bitOffset;
+            active += BitOperations.PopCount((uint)(bitmap[byteIndex] & mask));
+            bit += bitsInByte;
+        }
+
+        if (limit < records)
+        {
+            active += records - limit;
+        }
+
+        return Math.Clamp(active, 0, records);
+    }
+
+    private static List<MftReadSpan> BuildReadSpans(
+        byte[]? bitmap,
+        int records,
+        int blockRecords,
+        int granularityRecords,
+        out int totalReadRecords,
+        out int maxSpanRecords)
+    {
+        var spans = new List<MftReadSpan>();
+        totalReadRecords = 0;
+        maxSpanRecords = 0;
+
+        if (bitmap is null)
+        {
+            for (var start = 0; start < records; start += blockRecords)
+            {
+                var count = Math.Min(blockRecords, records - start);
+                spans.Add(new(start, count));
+                totalReadRecords += count;
+                if (count > maxSpanRecords)
+                {
+                    maxSpanRecords = count;
+                }
+            }
+
+            return spans;
+        }
+
+        var rangeStart = -1;
+        var rangeEnd = -1;
+        var pendingZeroChunks = 0;
+
+        for (var chunkStart = 0; chunkStart < records; chunkStart += granularityRecords)
+        {
+            var chunkEnd = Math.Min(records, chunkStart + granularityRecords);
+
+            if (IsChunkActive(bitmap, chunkStart, chunkEnd))
+            {
+                if (rangeStart < 0)
+                {
+                    rangeStart = chunkStart;
+                }
+
+                rangeEnd = chunkEnd;
+                pendingZeroChunks = 0;
+            }
+            else if (rangeStart >= 0)
+            {
+                pendingZeroChunks++;
+
+                if (pendingZeroChunks > 1)
+                {
+                    EmitSpans(spans, rangeStart, rangeEnd, blockRecords, ref totalReadRecords, ref maxSpanRecords);
+                    rangeStart = -1;
+                    rangeEnd = -1;
+                    pendingZeroChunks = 0;
+                }
+            }
+        }
+
+        if (rangeStart >= 0)
+        {
+            EmitSpans(spans, rangeStart, rangeEnd, blockRecords, ref totalReadRecords, ref maxSpanRecords);
+        }
+
+        return spans;
+    }
+
+    private static bool IsChunkActive(ReadOnlySpan<byte> bitmap, int chunkStart, int chunkEnd)
+    {
+        var bitmapRecords = (long)bitmap.Length * 8L;
+
+        if (chunkEnd > bitmapRecords)
+        {
+            return true;
+        }
+
+        var bit = chunkStart;
+
+        while (bit + 64 <= chunkEnd)
+        {
+            if (BinaryPrimitives.ReadUInt64LittleEndian(bitmap[(bit >> 3)..]) != 0)
+            {
+                return true;
+            }
+
+            bit += 64;
+        }
+
+        while (bit < chunkEnd)
+        {
+            var byteIndex = bit >> 3;
+            var bitOffset = bit & 7;
+            var bitsInByte = Math.Min(8 - bitOffset, chunkEnd - bit);
+            var mask = ((1 << bitsInByte) - 1) << bitOffset;
+
+            if ((bitmap[byteIndex] & mask) != 0)
+            {
+                return true;
+            }
+
+            bit += bitsInByte;
+        }
+
+        return false;
+    }
+
+    private static void EmitSpans(
+        List<MftReadSpan> spans,
+        int rangeStart,
+        int rangeEnd,
+        int blockRecords,
+        ref int totalReadRecords,
+        ref int maxSpanRecords)
+    {
+        for (var start = rangeStart; start < rangeEnd; start += blockRecords)
+        {
+            var count = Math.Min(blockRecords, rangeEnd - start);
+            spans.Add(new(start, count));
+            totalReadRecords += count;
+
+            if (count > maxSpanRecords)
+            {
+                maxSpanRecords = count;
+            }
+        }
+    }
+
+    private static void ClearSkippedRanges(MftEntry[] entries, List<MftReadSpan> spans, int records)
+    {
+        var cursor = 0;
+
+        for (var i = 0; i < spans.Count; i++)
+        {
+            var span = spans[i];
+
+            if (span.StartRecord > cursor)
+            {
+                entries.AsSpan(cursor, span.StartRecord - cursor).Clear();
+            }
+
+            cursor = span.StartRecord + span.RecordCount;
+        }
+
+        if (cursor < records)
+        {
+            entries.AsSpan(cursor, records - cursor).Clear();
+        }
+    }
+
+    private static long AlignUp(long value, int alignment)
+    {
+        return (value + alignment - 1) / alignment * alignment;
     }
 
     private static MftSelfRuns ReadFirstExtent(Span<byte> attribute, char letter)
@@ -1194,7 +1775,7 @@ internal static class MftReader
     {
         var record = new byte[recordSize];
 
-        foreach (var extent in CollectExtents(list))
+        foreach (var extent in CollectExtents(list, MftLayout.AttributeData, minVcn: 1))
         {
             var covered = Clusters(runs);
 
@@ -1227,7 +1808,7 @@ internal static class MftReader
         }
     }
 
-    private static List<MftExtent> CollectExtents(byte[] list)
+    private static List<MftExtent> CollectExtents(byte[] list, uint targetType, long minVcn)
     {
         var extents = new List<MftExtent>();
         var position = 0;
@@ -1245,10 +1826,11 @@ internal static class MftReader
             var vcn = BinaryPrimitives.ReadInt64LittleEndian(list.AsSpan(position + 0x08));
             var reference = BinaryPrimitives.ReadUInt64LittleEndian(list.AsSpan(position + 0x10));
             var record = (long)(reference & MftLayout.ReferenceMask);
+            var sequence = (ushort)(reference >> MftLayout.ReferenceMaskBits);
 
-            if (type == MftLayout.AttributeData && list[position + 0x06] == 0 && vcn > 0 && record is > 0 and <= int.MaxValue)
+            if (type == targetType && list[position + 0x06] == 0 && vcn >= minVcn && record is > 0 and <= int.MaxValue)
             {
-                extents.Add(new(vcn, (int)record));
+                extents.Add(new(vcn, (int)record, sequence));
             }
 
             position += length;
@@ -1261,6 +1843,17 @@ internal static class MftReader
 
     private static List<MftRun> ReadExtentRuns(byte[] record, MftExtent extent, char letter)
     {
+        if (TryReadExtentRuns(record, MftLayout.AttributeData, extent.Vcn, out var runs))
+        {
+            return runs!;
+        }
+
+        throw new InvalidDataException($"Том {letter}: в записи-расширении $MFT {extent.Record:N0} нет $DATA с VCN {extent.Vcn:N0}");
+    }
+
+    private static bool TryReadExtentRuns(byte[] record, uint targetType, long expectedVcn, out List<MftRun>? runs)
+    {
+        runs = null;
         var position = (int)BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x14));
 
         while ((position + 8) <= record.Length)
@@ -1281,11 +1874,11 @@ internal static class MftReader
 
             var attribute = record.AsSpan(position, length);
 
-            if (type == MftLayout.AttributeData
+            if (type == targetType
                 && attribute[0x08] != 0
                 && attribute[0x09] == 0
                 && length >= NonResidentHeaderBytes
-                && BinaryPrimitives.ReadInt64LittleEndian(attribute[0x10..]) == extent.Vcn)
+                && BinaryPrimitives.ReadInt64LittleEndian(attribute[0x10..]) == expectedVcn)
             {
                 var runOffset = BinaryPrimitives.ReadUInt16LittleEndian(attribute[0x20..]);
 
@@ -1294,11 +1887,12 @@ internal static class MftReader
                     break;
                 }
 
-                var runs = MftLayout.DecodeRuns(attribute[runOffset..], out var truncated);
+                var decoded = MftLayout.DecodeRuns(attribute[runOffset..], out var truncated);
 
-                if (runs.Count > 0 && !truncated)
+                if (decoded.Count > 0 && !truncated)
                 {
-                    return runs;
+                    runs = decoded;
+                    return true;
                 }
 
                 break;
@@ -1307,7 +1901,7 @@ internal static class MftReader
             position += length;
         }
 
-        throw new InvalidDataException($"Том {letter}: в записи-расширении $MFT {extent.Record:N0} нет $DATA с VCN {extent.Vcn:N0}");
+        return false;
     }
 
     private static long Clusters(List<MftRun> runs)
@@ -1323,7 +1917,9 @@ internal static class MftReader
     }
 }
 
-internal readonly record struct MftExtent(long Vcn, int Record);
+internal readonly record struct MftReadSpan(int StartRecord, int RecordCount);
+
+internal readonly record struct MftExtent(long Vcn, int Record, ushort Sequence = 0);
 
 internal readonly record struct MftSelfRuns(List<MftRun> Runs, long Bytes);
 

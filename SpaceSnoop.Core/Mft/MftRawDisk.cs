@@ -330,6 +330,91 @@ internal static class MftRawDiskProbe
             noFlushVolume?.Dispose();
         }
 
+        return OpenPhysicalDrive(letter, volumeBoot, boot);
+    }
+
+    internal static bool TryOpenNoFlushDirect(
+        char letter,
+        out MftRawDiskAttempt attempt,
+        out byte[]? boot,
+        out MftAvailability availability)
+    {
+        attempt = default;
+        boot = null;
+
+        var noFlushVolume = MftFileVolume.TryOpenNoFlush(letter, out var openError);
+
+        if (noFlushVolume is null)
+        {
+            availability = openError == 5 ? MftAvailability.AccessDenied : MftAvailability.Failed;
+            return false;
+        }
+
+        MftFileVolume? ownedVolume = noFlushVolume;
+
+        try
+        {
+            var noFlushNtfs = new byte[96];
+            var hasNtfsData = ownedVolume.TryQueryNtfsVolumeData(noFlushNtfs, out var noFlushNtfsBytes);
+
+            var sector = new byte[MftRawDiskGuard.BootSectorBytes];
+            ownedVolume.ReadAt(0, sector);
+
+            if (!MftLayout.IsNtfs(sector))
+            {
+                availability = MftAvailability.NotNtfs;
+                return false;
+            }
+
+            boot = sector;
+            availability = MftAvailability.Available;
+
+            MftBootInfo bootInfo;
+
+            try
+            {
+                bootInfo = MftReader.ParseBoot(sector, letter);
+            }
+            catch (InvalidDataException exception)
+            {
+                attempt = MftRawDiskAttempt.Fail(exception.Message);
+                return true;
+            }
+
+            if (hasNtfsData
+                && MftRawDiskGuard.ValidateNtfsVolumeHeader(noFlushNtfs, noFlushNtfsBytes, bootInfo, out var noFlushValidLength, out _))
+            {
+                var resultVolume = ownedVolume;
+                ownedVolume = null;
+                attempt = MftRawDiskAttempt.Success(resultVolume, 0, noFlushValidLength);
+                return true;
+            }
+
+            ownedVolume.Dispose();
+            ownedVolume = null;
+            attempt = OpenPhysicalDrive(letter, sector, bootInfo);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            boot = null;
+            availability = MftAvailability.AccessDenied;
+            return false;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException)
+        {
+            boot = null;
+            availability = MftAvailability.Failed;
+            return false;
+        }
+        finally
+        {
+            ownedVolume?.Dispose();
+        }
+    }
+
+    internal static MftRawDiskAttempt OpenPhysicalDrive(char letter, ReadOnlySpan<byte> volumeBoot, MftBootInfo boot)
+    {
         using var metadataHandle = MftFileVolume.OpenHandle($@"\\.\{letter}:", 0u);
 
         if (metadataHandle.IsInvalid)

@@ -12,6 +12,17 @@ internal delegate bool MftUsnSourceOpener(
     out MftUsnErrorKind error,
     out int win32Error);
 
+internal delegate bool MftDirectNoFlushOpener(
+    char letter,
+    out MftRawDiskAttempt attempt,
+    out byte[]? boot,
+    out MftAvailability availability);
+
+internal delegate MftAvailability MftCheckedVolumeOpener(
+    char letter,
+    out IMftVolume? volume,
+    out byte[]? boot);
+
 public sealed class MftScanner
 {
     private const int MaterializeThreadCeiling = 8;
@@ -20,6 +31,9 @@ public sealed class MftScanner
 
     private readonly ILogger _log;
     private readonly MftUsnSourceOpener _usnSourceOpener;
+    private readonly MftDirectNoFlushOpener _directNoFlushOpener;
+    private readonly MftCheckedVolumeOpener _checkedVolumeOpener;
+    private readonly Func<byte[], MftRawDiskAttempt>? _rawDiskOpener;
     private readonly int _maxUsnDeltaRecords;
     private readonly Lock _usnCacheLock = new();
     private readonly List<CachedUsnSession> _usnCache = new(MaxCachedUsnVolumes);
@@ -33,10 +47,24 @@ public sealed class MftScanner
         ILogger<MftScanner>? logger,
         MftUsnSourceOpener? usnSourceOpener,
         int maxUsnDeltaRecords = MftUsnVolumeIndex.DefaultMaxDeltaRecords)
+        : this(logger, usnSourceOpener, maxUsnDeltaRecords, null, null, null)
+    {
+    }
+
+    internal MftScanner(
+        ILogger<MftScanner>? logger,
+        MftUsnSourceOpener? usnSourceOpener,
+        int maxUsnDeltaRecords,
+        MftDirectNoFlushOpener? directNoFlushOpener,
+        MftCheckedVolumeOpener? checkedVolumeOpener,
+        Func<byte[], MftRawDiskAttempt>? rawDiskOpener)
     {
         _log = logger ?? NullLogger<MftScanner>.Instance;
         _usnSourceOpener = usnSourceOpener ?? TryOpenNativeUsnSource;
         _maxUsnDeltaRecords = maxUsnDeltaRecords;
+        _directNoFlushOpener = directNoFlushOpener ?? MftRawDiskProbe.TryOpenNoFlushDirect;
+        _checkedVolumeOpener = checkedVolumeOpener ?? TryOpenNativeCheckedVolume;
+        _rawDiskOpener = rawDiskOpener;
     }
 
     public static MftAvailability Probe(string path)
@@ -104,7 +132,46 @@ public sealed class MftScanner
             return cachedResult!;
         }
 
-        using var volume = MftFileVolume.Open(letter);
+        if (mode == MftReadMode.RawDisk)
+        {
+            MftRawDiskAttempt directAttempt = default;
+
+            try
+            {
+                var hasDirect = _directNoFlushOpener(letter, out directAttempt, out var directBoot, out var directAvailability);
+
+                if (directAvailability == MftAvailability.NotNtfs)
+                {
+                    throw new InvalidDataException($"Том {letter}: не NTFS");
+                }
+
+                if (hasDirect && directBoot is not null)
+                {
+                    var attempt = directAttempt;
+                    directAttempt = default;
+                    return CalculateWithFallback(
+                        volume: null,
+                        directBoot,
+                        directory,
+                        letter,
+                        MftReader.ResolveThreads(letter),
+                        4 * 1024 * 1024,
+                        progress,
+                        mode,
+                        _rawDiskOpener,
+                        MftUsnLostMarksMode.Consume,
+                        cancel,
+                        prefetchedAttempt: attempt,
+                        fallbackVolumeFactory: () => OpenFallbackVolume(letter));
+                }
+            }
+            finally
+            {
+                directAttempt.Volume?.Dispose();
+            }
+        }
+
+        using var volume = OpenFallbackVolume(letter);
         return CalculateWithFallback(
             volume,
             prefetchedBoot: null,
@@ -114,9 +181,10 @@ public sealed class MftScanner
             4 * 1024 * 1024,
             progress,
             mode,
-            rawDiskOpener: null,
+            _rawDiskOpener,
             MftUsnLostMarksMode.Consume,
-            cancel);
+            cancel,
+            skipNoFlushProbe: mode == MftReadMode.RawDisk);
     }
 
     public MftScanResult? TryCalculate(
@@ -127,16 +195,60 @@ public sealed class MftScanner
         CancellationToken cancel = default,
         MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
-        var letterOnly = MftReader.VolumeLetter(directory.FullName);
+        availability = MftReader.CheckFixedVolume(directory.FullName, out var letter);
 
-        if (letterOnly is not null
-            && TryRefreshFromUsnCache(directory, letterOnly.Value, progress, cancel, lostMarksMode, out var cachedResult))
+        if (availability != MftAvailability.Available)
         {
-            availability = MftAvailability.Available;
+            return null;
+        }
+
+        if (TryRefreshFromUsnCache(directory, letter, progress, cancel, lostMarksMode, out var cachedResult))
+        {
             return cachedResult;
         }
 
-        availability = MftReader.TryOpenVolume(directory.FullName, out var letter, out var volume, out var boot);
+        if (mode == MftReadMode.RawDisk)
+        {
+            MftRawDiskAttempt directAttempt = default;
+
+            try
+            {
+                var hasDirect = _directNoFlushOpener(letter, out directAttempt, out var directBoot, out var directAvailability);
+
+                if (directAvailability == MftAvailability.NotNtfs)
+                {
+                    availability = MftAvailability.NotNtfs;
+                    return null;
+                }
+
+                if (hasDirect && directBoot is not null)
+                {
+                    availability = directAvailability;
+                    var attempt = directAttempt;
+                    directAttempt = default;
+                    return CalculateWithFallback(
+                        volume: null,
+                        directBoot,
+                        directory,
+                        letter,
+                        MftReader.ResolveThreads(letter),
+                        4 * 1024 * 1024,
+                        progress,
+                        mode,
+                        _rawDiskOpener,
+                        lostMarksMode,
+                        cancel,
+                        prefetchedAttempt: attempt,
+                        fallbackVolumeFactory: () => OpenFallbackVolume(letter));
+                }
+            }
+            finally
+            {
+                directAttempt.Volume?.Dispose();
+            }
+        }
+
+        availability = _checkedVolumeOpener(letter, out var volume, out var boot);
 
         if (availability != MftAvailability.Available || volume is null || boot is null)
         {
@@ -155,9 +267,10 @@ public sealed class MftScanner
                 4 * 1024 * 1024,
                 progress,
                 mode,
-                rawDiskOpener: null,
+                _rawDiskOpener,
                 lostMarksMode,
-                cancel);
+                cancel,
+                skipNoFlushProbe: mode == MftReadMode.RawDisk);
         }
     }
 
@@ -853,8 +966,36 @@ public sealed class MftScanner
         return store.GetOrCreateDirectoryFacade(rootIndex);
     }
 
+    internal MftScanResult CalculateWithDeferredVolume(
+        Func<IMftVolume> fallbackVolumeFactory,
+        byte[] prefetchedBoot,
+        DirectoryInfo directory,
+        char letter,
+        int threads,
+        int blockBytes,
+        ScanProgress? progress,
+        MftRawDiskAttempt prefetchedAttempt,
+        CancellationToken cancel = default,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
+    {
+        return CalculateWithFallback(
+            volume: null,
+            prefetchedBoot,
+            directory,
+            letter,
+            threads,
+            blockBytes,
+            progress,
+            MftReadMode.RawDisk,
+            rawDiskOpener: null,
+            lostMarksMode,
+            cancel,
+            prefetchedAttempt: prefetchedAttempt,
+            fallbackVolumeFactory: fallbackVolumeFactory);
+    }
+
     private MftScanResult CalculateWithFallback(
-        IMftVolume volume,
+        IMftVolume? volume,
         byte[]? prefetchedBoot,
         DirectoryInfo directory,
         char letter,
@@ -864,8 +1005,13 @@ public sealed class MftScanner
         MftReadMode mode,
         Func<byte[], MftRawDiskAttempt>? rawDiskOpener,
         MftUsnLostMarksMode lostMarksMode,
-        CancellationToken cancel)
+        CancellationToken cancel,
+        MftRawDiskAttempt? prefetchedAttempt = null,
+        Func<IMftVolume>? fallbackVolumeFactory = null,
+        bool skipNoFlushProbe = false)
     {
+        using var prefetchedVolume = prefetchedAttempt?.Volume;
+
         if (TryRefreshFromUsnCache(directory, letter, progress, cancel, lostMarksMode, out var cachedResult))
         {
             return cachedResult!;
@@ -897,15 +1043,41 @@ public sealed class MftScanner
             {
                 cancel.ThrowIfCancellationRequested();
 
-                if (prefetchedBoot is null)
-                {
-                    prefetchedBoot = new byte[MftRawDiskGuard.BootSectorBytes];
-                    volume.ReadAt(0, prefetchedBoot);
-                }
+                MftRawDiskAttempt attempt;
 
-                var attempt = rawDiskOpener is null
-                    ? MftRawDiskProbe.Open(letter, prefetchedBoot)
-                    : rawDiskOpener(prefetchedBoot);
+                if (prefetchedAttempt is { } pre)
+                {
+                    attempt = pre;
+                }
+                else
+                {
+                    if (prefetchedBoot is null)
+                    {
+                        prefetchedBoot = new byte[MftRawDiskGuard.BootSectorBytes];
+                        volume!.ReadAt(0, prefetchedBoot);
+                    }
+
+                    if (rawDiskOpener is not null)
+                    {
+                        attempt = rawDiskOpener(prefetchedBoot);
+                    }
+                    else if (skipNoFlushProbe)
+                    {
+                        try
+                        {
+                            var bootInfo = MftReader.ParseBoot(prefetchedBoot, letter);
+                            attempt = MftRawDiskProbe.OpenPhysicalDrive(letter, prefetchedBoot, bootInfo);
+                        }
+                        catch (InvalidDataException exception)
+                        {
+                            attempt = MftRawDiskAttempt.Fail(exception.Message);
+                        }
+                    }
+                    else
+                    {
+                        attempt = MftRawDiskProbe.Open(letter, prefetchedBoot);
+                    }
+                }
 
                 if (attempt.Volume is null)
                 {
@@ -915,9 +1087,11 @@ public sealed class MftScanner
                 }
                 else
                 {
+                    var ownedAttemptVolume = prefetchedAttempt is null ? attempt.Volume : null;
+
                     try
                     {
-                        using (attempt.Volume)
+                        using (ownedAttemptVolume)
                         {
                             table = MftReader.Read(
                                 attempt.Volume,
@@ -951,7 +1125,18 @@ public sealed class MftScanner
                 }
             }
 
-            table ??= MftReader.Read(volume, letter, threads, blockBytes, progress, prefetchedBoot, partitionExtentLength: null, cancel);
+            if (table is null)
+            {
+                if (volume is not null)
+                {
+                    table = MftReader.Read(volume, letter, threads, blockBytes, progress, prefetchedBoot, partitionExtentLength: null, cancel);
+                }
+                else
+                {
+                    using var fallbackVolume = fallbackVolumeFactory!();
+                    table = MftReader.Read(fallbackVolume, letter, threads, blockBytes, progress, prefetchedBoot, partitionExtentLength: null, cancel);
+                }
+            }
 
             progress?.Announce($"Разбор связей тома {letter}:");
 
@@ -1050,6 +1235,36 @@ public sealed class MftScanner
         {
             usnSource?.Dispose();
         }
+    }
+
+    private IMftVolume OpenFallbackVolume(char letter)
+    {
+        if (_checkedVolumeOpener == TryOpenNativeCheckedVolume)
+        {
+            return MftFileVolume.Open(letter);
+        }
+
+        var availability = _checkedVolumeOpener(letter, out var volume, out _);
+
+        if (availability == MftAvailability.Available && volume is not null)
+        {
+            return volume;
+        }
+
+        volume?.Dispose();
+        throw availability switch
+        {
+            MftAvailability.AccessDenied => new UnauthorizedAccessException($"Чтение $MFT тома {letter}: требует прав администратора"),
+            MftAvailability.NotNtfs => new InvalidDataException($"Том {letter}: не NTFS"),
+            _ => new IOException($"Не удалось открыть том {letter}:"),
+        };
+    }
+
+    private static MftAvailability TryOpenNativeCheckedVolume(char letter, out IMftVolume? volume, out byte[]? boot)
+    {
+        var availability = MftReader.TryOpenCheckedVolume(letter, out var fileVolume, out boot);
+        volume = fileVolume;
+        return availability;
     }
 
     private static bool TryOpenNativeUsnSource(

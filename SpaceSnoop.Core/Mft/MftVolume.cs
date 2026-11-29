@@ -172,11 +172,18 @@ internal sealed class MftFileVolume : IMftVolume
 
     internal static MftFileVolume? TryOpenNoFlush(char letter)
     {
+        return TryOpenNoFlush(letter, out _);
+    }
+
+    internal static MftFileVolume? TryOpenNoFlush(char letter, out int openWin32Error)
+    {
+        openWin32Error = 0;
         var path = $@"\\.\{letter}:";
         var handle = OpenHandle(path, NoBuffering | Overlapped);
 
         if (handle.IsInvalid)
         {
+            openWin32Error = Marshal.GetLastWin32Error();
             handle.Dispose();
             return null;
         }
@@ -423,7 +430,7 @@ internal sealed class MftFileVolume : IMftVolume
         {
             var overlapped = new NativeOverlapped
             {
-                EventHandle = eventHandle,
+                EventHandle = (IntPtr)((nint)eventHandle | 1),
             };
 
             if (DeviceIoControl(
