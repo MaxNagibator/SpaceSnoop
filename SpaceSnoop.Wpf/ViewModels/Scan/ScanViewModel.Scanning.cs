@@ -122,7 +122,10 @@ public sealed partial class ScanViewModel
 
             var willUseMft = Preferences.MftEnabled
                 && (!Preferences.MftRootOnly || ScanRunner.IsVolumeRoot(directory));
-            var waitForMftFrame = willUseMft && !Preferences.MftRawDisk;
+            var waitForMftFrame = ShouldWaitForMftFrame(
+                willUseMft,
+                Preferences.MftRawDisk,
+                willUseMft && _runner.HasUsnCacheFor(directory.FullName));
 
             var customVolumeEstimate = ScanProgressViewModel.HasCustomVolumeUsedReader;
             var flushTask = lastDriveChanged
@@ -205,6 +208,12 @@ public sealed partial class ScanViewModel
             });
 
             _logger.ScanPhases((long)elapsed.TotalMilliseconds, (long)applied.Elapsed.TotalMilliseconds);
+
+            if (resultApplied)
+            {
+                ScheduleDriveLabelsReload();
+            }
+
             return true;
         }
         catch (OperationCanceledException)
@@ -246,6 +255,11 @@ public sealed partial class ScanViewModel
 
             await measurement;
         }
+    }
+
+    internal static bool ShouldWaitForMftFrame(bool willUseMft, bool rawDisk, bool hasUsnCache)
+    {
+        return willUseMft && !rawDisk && !hasUsnCache;
     }
 
     private static async Task<DriveCapacity?> ReadCapacityAsync(string path, CancellationToken token)

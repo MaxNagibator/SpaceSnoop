@@ -11,6 +11,7 @@ public sealed class DriveCatalog
 
     private readonly ILogger _logger;
     private readonly ISettingsStore? _settings;
+    private readonly Func<string[]?> _readDriveNames;
     private string? _selectedPath;
 
     public ObservableCollection<DriveItem> Items { get; } = [];
@@ -33,9 +34,15 @@ public sealed class DriveCatalog
     }
 
     public DriveCatalog(ILogger logger, ISettingsStore? settings = null)
+        : this(logger, settings, readDriveNames: null)
+    {
+    }
+
+    internal DriveCatalog(ILogger logger, ISettingsStore? settings, Func<string[]?>? readDriveNames)
     {
         _logger = logger;
         _settings = settings;
+        _readDriveNames = readDriveNames ?? DefaultReadDriveNames;
 
         SyncVolumes(null);
         LoadRecentTargets();
@@ -85,13 +92,32 @@ public sealed class DriveCatalog
     internal void ReloadLabels(string? selectedPath)
     {
         SyncVolumes(selectedPath);
+        InvalidateAndLoadLabels();
+    }
 
-        foreach (var drive in Items)
+    internal async Task ReloadLabelsAsync(string? selectedPath, IUiDispatcher dispatcher, Func<bool>? shouldApply = null)
+    {
+        var names = await Task.Run(TryReadDriveNames).ConfigureAwait(false);
+
+        if (shouldApply?.Invoke() == false)
         {
-            drive.Invalidate();
+            return;
         }
 
-        LoadDriveLabels();
+        dispatcher.Invoke(() =>
+        {
+            if (shouldApply?.Invoke() == false)
+            {
+                return;
+            }
+
+            if (names is not null)
+            {
+                ApplyVolumeNames(names, selectedPath);
+            }
+
+            InvalidateAndLoadLabels();
+        });
     }
 
     internal void RefreshVolume(string rootPath)
@@ -138,21 +164,46 @@ public sealed class DriveCatalog
         return _selectedPath is not null && ScanTreeEditor.SamePath(path, _selectedPath);
     }
 
+    private void InvalidateAndLoadLabels()
+    {
+        foreach (var drive in Items)
+        {
+            drive.Invalidate();
+        }
+
+        LoadDriveLabels();
+    }
+
     private void SyncVolumes(string? selectedPath)
     {
-        string[] names;
+        if (TryReadDriveNames() is not { } names)
+        {
+            return;
+        }
 
+        ApplyVolumeNames(names, selectedPath);
+    }
+
+    private string[]? TryReadDriveNames()
+    {
         try
         {
-            names = DriveInfo.GetDrives().Select(drive => drive.Name).ToArray();
+            return _readDriveNames();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
             _logger.DriveSizesFailed(exception);
-
-            return;
+            return null;
         }
+    }
 
+    private static string[] DefaultReadDriveNames()
+    {
+        return DriveInfo.GetDrives().Select(drive => drive.Name).ToArray();
+    }
+
+    private void ApplyVolumeNames(string[] names, string? selectedPath)
+    {
         foreach (var name in names.Where(name => !HasDrive(name)))
         {
             AddDrive(name);

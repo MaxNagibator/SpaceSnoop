@@ -126,8 +126,15 @@ public partial class ScanView : UserControl, IView<ScanViewModel>
 
         try
         {
-            IsCompact = false;
-            UpdateLayout();
+            if (IsCompact)
+            {
+                IsCompact = false;
+                UpdateLayout();
+            }
+            else if (!structure.IsMeasureValid || !structure.IsArrangeValid)
+            {
+                UpdateLayout();
+            }
 
             if (structure.TreeRowCapacity() < MinTreeRows)
             {

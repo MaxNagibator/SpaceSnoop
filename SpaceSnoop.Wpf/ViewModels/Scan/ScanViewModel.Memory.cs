@@ -4,21 +4,6 @@ using System.Security;
 
 namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
-internal enum ScanMemoryAction
-{
-    None = 0,
-    Compact = 1,
-    ReclaimMft = 2,
-}
-
-internal enum ScanMemoryReturnOutcome
-{
-    None = 0,
-    Skipped = 1,
-    Cancelled = 2,
-    Completed = 3,
-}
-
 public sealed partial class ScanViewModel
 {
     private bool _isPreparing;
@@ -171,27 +156,40 @@ public sealed partial class ScanViewModel
         return candidates.Length > 0;
     }
 
+    internal static bool ShouldCollectBeforeScan(long releasedNodes, bool hasUsnCache)
+    {
+        return !hasUsnCache && releasedNodes >= AppDefaults.ScanMemoryReturnMinNodes;
+    }
+
     private bool ReleaseBeforeScan(DirectoryInfo directory)
     {
-        if (!ReleasePreviousResult(directory))
+        if (!ReleasePreviousResult(directory, out var releasedNodes))
         {
             return false;
         }
 
-        if (_runner.HasUsnCacheFor(directory.FullName))
+        if (!ShouldCollectBeforeScan(releasedNodes, _runner.HasUsnCacheFor(directory.FullName)))
         {
             return true;
         }
 
-        var collect = Stopwatch.StartNew();
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, false, false);
-        _logger.ScanPreviousReleased(directory.FullName, collect.ElapsedMilliseconds);
+        var path = directory.FullName;
+        _ = Task.Run(
+            () =>
+            {
+                var collect = Stopwatch.StartNew();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, false, false);
+                _logger.ScanPreviousReleased(path, collect.ElapsedMilliseconds);
+            },
+            CancellationToken.None);
 
         return true;
     }
 
-    private bool ReleasePreviousResult(DirectoryInfo directory)
+    private bool ReleasePreviousResult(DirectoryInfo directory, out long releasedNodes)
     {
+        releasedNodes = 0;
+
         if (!Preferences.ReleaseBeforeRescan)
         {
             return false;
@@ -212,9 +210,14 @@ public sealed partial class ScanViewModel
 
         for (var i = 0; i < released.Count; i++)
         {
-            if (released[i].Space is DirectorySpace removedDir && removedDir.Store is not null)
+            if (released[i].Space is DirectorySpace removedDir)
             {
-                ScanTreeEditor.RestoreUnownedMarksInStore(Roots, removedDir);
+                releasedNodes += (long)removedDir.TotalFileCount + removedDir.TotalDirectoryCount;
+
+                if (removedDir.Store is not null)
+                {
+                    ScanTreeEditor.RestoreUnownedMarksInStore(Roots, removedDir);
+                }
             }
         }
 
@@ -461,44 +464,5 @@ public sealed partial class ScanViewModel
         }
 
         return ScanMemoryReturnOutcome.Completed;
-    }
-
-    private sealed class DeferredMemoryReturn
-    {
-        private readonly Lock _gate = new();
-        private readonly CancellationTokenSource _cts = new();
-        private bool _disposed;
-
-        public DeferredMemoryReturn()
-        {
-            Token = _cts.Token;
-        }
-
-        public CancellationToken Token { get; }
-
-        public void Cancel()
-        {
-            lock (_gate)
-            {
-                if (!_disposed)
-                {
-                    _cts.Cancel();
-                }
-            }
-        }
-
-        public void Release()
-        {
-            lock (_gate)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _disposed = true;
-                _cts.Dispose();
-            }
-        }
     }
 }

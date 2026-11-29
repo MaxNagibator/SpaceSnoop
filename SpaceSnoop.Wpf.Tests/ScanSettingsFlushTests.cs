@@ -151,9 +151,10 @@ public class ScanSettingsFlushTests
         }
     }
 
-    private static Task SettleDriveLabelsAsync(ScanViewModel scan)
+    private static async Task SettleDriveLabelsAsync(ScanViewModel scan)
     {
-        return Task.WhenAll(scan.Drives.Items.Select(static drive => drive.LoadAsync()));
+        await scan.PendingDriveLabelsReload;
+        await Task.WhenAll(scan.Drives.Items.Select(static drive => drive.LoadAsync()));
     }
 
     private sealed class SpySettings : ISettingsStore

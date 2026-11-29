@@ -250,6 +250,79 @@ public class DriveItemTests
     }
 
     [Test]
+    public async Task Асинхронное_обновление_меток_перечисляет_тома_вне_UI_потока_и_не_возвращается_в_контекст()
+    {
+        var callerThreadId = Environment.CurrentManagedThreadId;
+        var root = Path.GetPathRoot(Path.GetTempPath())!;
+        var observeReloadThread = false;
+        var enumerationThreadId = 0;
+
+        var catalog = new DriveCatalog(
+            NullLogger.Instance,
+            settings: null,
+            readDriveNames: () =>
+            {
+                if (observeReloadThread)
+                {
+                    Volatile.Write(ref enumerationThreadId, Environment.CurrentManagedThreadId);
+                }
+
+                return [root];
+            });
+        var dispatcher = new FakeUiDispatcher();
+        var context = new CountingSynchronizationContext();
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(context);
+
+        Task reloadTask;
+
+        try
+        {
+            observeReloadThread = true;
+            reloadTask = catalog.ReloadLabelsAsync(catalog.FallbackPath, dispatcher);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        await reloadTask;
+
+        await Task.WhenAll(catalog.Items.Select(static item => item.LoadAsync()));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(catalog.Volumes, Is.Not.Empty);
+            Assert.That(enumerationThreadId, Is.GreaterThan(0).And.Not.EqualTo(callerThreadId));
+            Assert.That(context.Posts, Is.Zero);
+        }
+    }
+
+    [Test]
+    public async Task Асинхронное_обновление_меток_обновляет_известные_тома_при_null_от_перечисления()
+    {
+        var root = Path.GetPathRoot(Path.GetTempPath())!;
+        string[]? currentNames = [root];
+        var catalog = new DriveCatalog(NullLogger.Instance, settings: null, readDriveNames: () => currentNames);
+        var dispatcher = new FakeUiDispatcher();
+
+        await Task.WhenAll(catalog.Items.Select(static item => item.LoadAsync()));
+        var initialLoadTask = catalog.Volumes[0].LoadAsync();
+
+        currentNames = null;
+        await catalog.ReloadLabelsAsync(catalog.FallbackPath, dispatcher);
+        var reloadedTask = catalog.Volumes[0].LoadAsync();
+        await Task.WhenAll(catalog.Items.Select(static item => item.LoadAsync()));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(catalog.Volumes, Has.Count.EqualTo(1));
+            Assert.That(catalog.Volumes[0].Path, Is.EqualTo(root));
+            Assert.That(reloadedTask, Is.Not.SameAs(initialLoadTask));
+        }
+    }
+
+    [Test]
     public void Повторное_добавление_недавнего_поднимает_его_наверх_без_дубликата()
     {
         var catalog = new DriveCatalog(NullLogger.Instance);

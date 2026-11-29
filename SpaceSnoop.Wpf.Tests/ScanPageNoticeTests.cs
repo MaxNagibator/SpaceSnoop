@@ -346,6 +346,7 @@ public class ScanPageNoticeTests
 
     private async Task SettleDriveLabelsAsync()
     {
+        await _scan.PendingDriveLabelsReload;
         await Task.WhenAll(_scan.Drives.Items.Select(static drive => drive.LoadAsync()));
     }
 

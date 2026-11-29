@@ -71,9 +71,16 @@ public sealed partial class ScanViewModel : IScanAutomation
         return ScanAsync(path, cancellationToken);
     }
 
+    private int _driveLabelsVersion;
+
+    internal Task PendingDriveLabelsReload { get; private set; } = Task.CompletedTask;
+
     internal void ApplyScanResult(DirectorySpace result, TimeSpan elapsed, PerformanceTraversal? traversal, ScanNotes notes)
     {
-        ApplyScanResultCore(result, elapsed, traversal, notes, DriveCapacity.TryRead(result.AbsolutePath));
+        if (ApplyScanResultCore(result, elapsed, traversal, notes, DriveCapacity.TryRead(result.AbsolutePath)))
+        {
+            ScheduleDriveLabelsReload();
+        }
     }
 
     internal void ApplyScanResult(
@@ -83,7 +90,20 @@ public sealed partial class ScanViewModel : IScanAutomation
         ScanNotes notes,
         DriveCapacity? driveCapacity)
     {
-        ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity);
+        if (ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity))
+        {
+            ScheduleDriveLabelsReload();
+        }
+    }
+
+    private void ScheduleDriveLabelsReload()
+    {
+        var selected = SelectedDrive;
+        var version = Interlocked.Increment(ref _driveLabelsVersion);
+        PendingDriveLabelsReload = Drives.ReloadLabelsAsync(
+            selected,
+            _uiDispatcher,
+            () => Volatile.Read(ref _driveLabelsVersion) == version);
     }
 
     private bool ApplyScanResultCore(
@@ -171,8 +191,6 @@ public sealed partial class ScanViewModel : IScanAutomation
         Duplicates.Clear();
 
         Marks.RecountMarkedAfterScan(node, transferred);
-
-        Drives.ReloadLabels(SelectedDrive);
 
         _logger.ScanCompleted(
             result.AbsolutePath,
@@ -325,7 +343,13 @@ public sealed partial class ScanViewModel : IScanAutomation
         ScanNotes notes,
         DriveCapacity? driveCapacity)
     {
-        return ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity);
+        if (!ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity))
+        {
+            return false;
+        }
+
+        ScheduleDriveLabelsReload();
+        return true;
     }
 
     Task IScanAutomation.ReturnScanMemoryAsync(DirectorySpace result, bool usedMft, Action<string> reportPhase, CancellationToken cancellationToken)

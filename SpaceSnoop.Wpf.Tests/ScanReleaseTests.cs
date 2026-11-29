@@ -8,6 +8,7 @@ using SpaceSnoop.Core.Domain;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
 using SpaceSnoop.Wpf.Diagnostics;
+using SpaceSnoop.Wpf.Mcp;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -659,8 +660,64 @@ public class ScanReleaseTests
         }
     }
 
+    [TestCase(true, false, false, true)]
+    [TestCase(true, false, true, false)]
+    [TestCase(true, true, false, false)]
+    [TestCase(true, true, true, false)]
+    [TestCase(false, false, false, false)]
+    [TestCase(false, false, true, false)]
+    public void Ожидание_кадра_для_MFT_пропускается_при_USN_кэше_и_RawDisk(
+        bool willUseMft,
+        bool rawDisk,
+        bool hasUsnCache,
+        bool expected)
+    {
+        Assert.That(ScanViewModel.ShouldWaitForMftFrame(willUseMft, rawDisk, hasUsnCache), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Освобождение_малого_дерева_перед_сканом_не_вызывает_сборку_мусора()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ScanViewModel.ShouldCollectBeforeScan(AppDefaults.ScanMemoryReturnMinNodes - 1, hasUsnCache: false), Is.False);
+            Assert.That(ScanViewModel.ShouldCollectBeforeScan(AppDefaults.ScanMemoryReturnMinNodes, hasUsnCache: false), Is.True);
+            Assert.That(ScanViewModel.ShouldCollectBeforeScan(AppDefaults.ScanMemoryReturnMinNodes, hasUsnCache: true), Is.False);
+        }
+
+        var target = Arrange("target");
+        _scan.Preferences.ReleaseBeforeRescan = true;
+
+        ((IScanAutomation)_scan).ReleaseBeforeScan(target.AbsolutePath);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_scan.Roots, Is.Empty);
+            Assert.That(_scan.HasResult, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Применение_результата_скана_откладывает_обновление_томов_и_сохраняет_выбор()
+    {
+        var target = Arrange("target");
+        _scan.SelectedDrive = target.AbsolutePath;
+        var fresh = Tree(target.AbsolutePath, "branch");
+
+        _scan.ApplyScanResult(fresh, TimeSpan.FromSeconds(1), null, ScanNotes.ForTraversal(1));
+        await SettleDriveLabelsAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_scan.HasResult, Is.True);
+            Assert.That(_scan.SelectedDrive, Is.EqualTo(target.AbsolutePath));
+            Assert.That(_scan.Drives.Volumes, Is.Not.Empty);
+        }
+    }
+
     private async Task SettleDriveLabelsAsync()
     {
+        await _scan.PendingDriveLabelsReload;
         await Task.WhenAll(_scan.Drives.Items.Select(static drive => drive.LoadAsync()));
     }
 
