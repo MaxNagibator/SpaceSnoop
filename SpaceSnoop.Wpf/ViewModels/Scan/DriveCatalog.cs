@@ -1,15 +1,17 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Security;
+using System.Text.Json;
 
 namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed class DriveCatalog
 {
-    // TODO: недавние каталоги живут только текущую сессию, персист заводить при запросе «помнить цели между запусками»
     private const int RecentLimit = 8;
 
     private readonly ILogger _logger;
+    private readonly ISettingsStore? _settings;
+    private readonly Func<string[]?> _readDriveNames;
     private string? _selectedPath;
 
     public ObservableCollection<DriveItem> Items { get; } = [];
@@ -31,11 +33,19 @@ public sealed class DriveCatalog
         }
     }
 
-    public DriveCatalog(ILogger logger)
+    public DriveCatalog(ILogger logger, ISettingsStore? settings = null)
+        : this(logger, settings, readDriveNames: null)
+    {
+    }
+
+    internal DriveCatalog(ILogger logger, ISettingsStore? settings, Func<string[]?>? readDriveNames)
     {
         _logger = logger;
+        _settings = settings;
+        _readDriveNames = readDriveNames ?? DefaultReadDriveNames;
 
         SyncVolumes(null);
+        LoadRecentTargets();
     }
 
     internal void Select(string? path)
@@ -50,43 +60,7 @@ public sealed class DriveCatalog
 
     internal void AddDrive(string path)
     {
-        var item = new DriveItem(path)
-        {
-            IsSelected = IsSelectedPath(path),
-        };
-
-        if (!item.IsDirectory)
-        {
-            Items.Add(item);
-            Volumes.Add(item);
-
-            return;
-        }
-
-        var known = RecentDirectories.FirstOrDefault(recent => ScanTreeEditor.SamePath(recent.Path, path));
-
-        if (known is not null)
-        {
-            var index = RecentDirectories.IndexOf(known);
-
-            if (index > 0)
-            {
-                RecentDirectories.Move(index, 0);
-            }
-
-            return;
-        }
-
-        Items.Add(item);
-        RecentDirectories.Insert(0, item);
-
-        while (RecentDirectories.Count > RecentLimit)
-        {
-            var evicted = RecentDirectories[^1];
-
-            RecentDirectories.RemoveAt(RecentDirectories.Count - 1);
-            Items.Remove(evicted);
-        }
+        AddDriveCore(path, persist: true);
     }
 
     internal bool RemoveDrive(string path)
@@ -99,8 +73,13 @@ public sealed class DriveCatalog
         }
 
         Items.Remove(item);
-        RecentDirectories.Remove(item);
+        var removedRecent = RecentDirectories.Remove(item);
         Volumes.Remove(item);
+
+        if (removedRecent)
+        {
+            PersistRecentTargets();
+        }
 
         return true;
     }
@@ -113,13 +92,32 @@ public sealed class DriveCatalog
     internal void ReloadLabels(string? selectedPath)
     {
         SyncVolumes(selectedPath);
+        InvalidateAndLoadLabels();
+    }
 
-        foreach (var drive in Items)
+    internal async Task ReloadLabelsAsync(string? selectedPath, IUiDispatcher dispatcher, Func<bool>? shouldApply = null)
+    {
+        var names = await Task.Run(TryReadDriveNames).ConfigureAwait(false);
+
+        if (shouldApply?.Invoke() == false)
         {
-            drive.Invalidate();
+            return;
         }
 
-        LoadDriveLabels();
+        dispatcher.Invoke(() =>
+        {
+            if (shouldApply?.Invoke() == false)
+            {
+                return;
+            }
+
+            if (names is not null)
+            {
+                ApplyVolumeNames(names, selectedPath);
+            }
+
+            InvalidateAndLoadLabels();
+        });
     }
 
     internal void RefreshVolume(string rootPath)
@@ -166,21 +164,46 @@ public sealed class DriveCatalog
         return _selectedPath is not null && ScanTreeEditor.SamePath(path, _selectedPath);
     }
 
+    private void InvalidateAndLoadLabels()
+    {
+        foreach (var drive in Items)
+        {
+            drive.Invalidate();
+        }
+
+        LoadDriveLabels();
+    }
+
     private void SyncVolumes(string? selectedPath)
     {
-        string[] names;
+        if (TryReadDriveNames() is not { } names)
+        {
+            return;
+        }
 
+        ApplyVolumeNames(names, selectedPath);
+    }
+
+    private string[]? TryReadDriveNames()
+    {
         try
         {
-            names = DriveInfo.GetDrives().Select(drive => drive.Name).ToArray();
+            return _readDriveNames();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
             _logger.DriveSizesFailed(exception);
-
-            return;
+            return null;
         }
+    }
 
+    private static string[] DefaultReadDriveNames()
+    {
+        return DriveInfo.GetDrives().Select(drive => drive.Name).ToArray();
+    }
+
+    private void ApplyVolumeNames(string[] names, string? selectedPath)
+    {
         foreach (var name in names.Where(name => !HasDrive(name)))
         {
             AddDrive(name);
@@ -196,5 +219,129 @@ public sealed class DriveCatalog
             Items.Remove(volume);
             Volumes.Remove(volume);
         }
+    }
+
+    private void AddDriveCore(string path, bool persist)
+    {
+        if (string.IsNullOrWhiteSpace(path) || UncPath.IsIncompleteUnc(path))
+        {
+            return;
+        }
+
+        var item = new DriveItem(path)
+        {
+            IsSelected = IsSelectedPath(path),
+        };
+
+        if (!item.IsDirectory)
+        {
+            if (HasDrive(path))
+            {
+                return;
+            }
+
+            Items.Add(item);
+            Volumes.Add(item);
+
+            return;
+        }
+
+        var known = RecentDirectories.FirstOrDefault(recent => ScanTreeEditor.SamePath(recent.Path, path));
+
+        if (known is not null)
+        {
+            var index = RecentDirectories.IndexOf(known);
+
+            if (index > 0)
+            {
+                RecentDirectories.Move(index, 0);
+
+                if (persist)
+                {
+                    PersistRecentTargets();
+                }
+            }
+
+            return;
+        }
+
+        Items.Add(item);
+        RecentDirectories.Insert(0, item);
+
+        while (RecentDirectories.Count > RecentLimit)
+        {
+            var evicted = RecentDirectories[^1];
+
+            RecentDirectories.RemoveAt(RecentDirectories.Count - 1);
+            Items.Remove(evicted);
+        }
+
+        if (UncPath.IsUnc(path))
+        {
+            NetworkDiscovery.Remember(path);
+        }
+
+        if (persist)
+        {
+            PersistRecentTargets();
+        }
+    }
+
+    private void LoadRecentTargets()
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        var json = _settings.GetStringValue(SettingsKeys.ScanRecentTargets);
+
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return;
+        }
+
+        string[]? saved;
+
+        try
+        {
+            saved = JsonSerializer.Deserialize<string[]>(json);
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+
+        if (saved is not { Length: > 0 })
+        {
+            return;
+        }
+
+        var candidates = saved
+            .Where(static path => !string.IsNullOrWhiteSpace(path) && !UncPath.IsIncompleteUnc(path))
+            .Select(static path => path.Trim())
+            .Take(RecentLimit)
+            .ToArray();
+
+        for (var i = candidates.Length - 1; i >= 0; i--)
+        {
+            var target = candidates[i];
+
+            if (!HasDrive(target))
+            {
+                AddDriveCore(target, persist: false);
+            }
+        }
+    }
+
+    private void PersistRecentTargets()
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        var paths = RecentDirectories.Select(static item => item.Path).ToArray();
+        _settings.SetValue(SettingsKeys.ScanRecentTargets, JsonSerializer.Serialize(paths));
     }
 }

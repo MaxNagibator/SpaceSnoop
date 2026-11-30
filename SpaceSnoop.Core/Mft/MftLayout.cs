@@ -13,6 +13,7 @@ internal static class MftLayout
     public const uint AttributeList = 0x20;
     public const uint AttributeFileName = 0x30;
     public const uint AttributeData = 0x80;
+    public const uint AttributeBitmap = 0xB0;
     public const uint AttributeReparsePoint = 0xC0;
     public const uint AttributeEnd = 0xFFFFFFFF;
 
@@ -35,6 +36,11 @@ internal static class MftLayout
     public static bool SameGeneration(ushort sequence, ushort reference)
     {
         return sequence == 0 || reference == 0 || sequence == reference;
+    }
+
+    public static ulong MakeFrn(int recordNumber, ushort sequence)
+    {
+        return ((ulong)sequence << ReferenceMaskBits) | (uint)recordNumber;
     }
 
     public static bool ApplyFixup(Span<byte> record, int bytesPerSector)

@@ -10,6 +10,6 @@ public sealed partial class ScanViewModel
         ScanProgress progress,
         CancellationToken token)
     {
-        return Task.Run(() => _runner.Run(directory, parallelism, progress, token), token);
+        return Task.Run(() => _runner.Run(directory, parallelism, progress, token, MftUsnLostMarksMode.Peek), token);
     }
 }

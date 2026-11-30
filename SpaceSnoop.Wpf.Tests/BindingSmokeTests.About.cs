@@ -1,4 +1,6 @@
 ﻿using KeepShell.Bootstrap;
+using KeepShell.Updates;
+using KeepShell.Updates.Wpf;
 using Microsoft.Extensions.DependencyInjection;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Gallery;
@@ -6,7 +8,6 @@ using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Settings;
 using SpaceSnoop.Wpf.Views;
 using SpaceSnoop.Wpf.Views.About;
-using SpaceSnoop.Wpf.Views.Dialogs;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -29,12 +30,19 @@ public partial class BindingSmokeTests
             _window.Height = height;
             preferences.FontScale = fontScale;
 
-            var updateDialog = ReleaseChangelog.BuildUpdateDialog(
+            var candidate = new UpdateCandidate(
+                new Version(99, 9, 0),
                 "v99.9.0",
-                "SpaceSnoop-v99.9.0.exe",
+                new UpdateVariant(UpdateKind.SingleFile, "x64", false, 10, "SpaceSnoop-v99.9.0.exe", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 1024),
                 "https://github.com/x/y/releases/download/v99.9.0/SpaceSnoop-v99.9.0.exe",
-                GalleryFixtures.Changelog(),
-                string.Empty);
+                "https://github.com/x/y/releases/tag/v99.9.0",
+                string.Empty,
+                GalleryFixtures.Changelog());
+
+            var updateDialog = UpdateDetailsDialogViewModel.ForCandidate(
+                candidate,
+                new Version(2, 8, 93),
+                UpdateDeliveryMode.SingleFileSwap);
 
             Assert.That(_shell.TryNavigate(SectionKey.About), Is.True, "Страница «О программе» не открылась.");
             Settle();
@@ -49,7 +57,7 @@ public partial class BindingSmokeTests
             _ = _shell.Modal.ShowAsync(updateDialog);
             Settle();
 
-            var modalView = Descendant<ConfirmDialogView>(_window);
+            var modalView = Descendant<UpdateDetailsDialogView>(_window);
             Assert.That(modalView, Is.Not.Null, "Модальное окно обновления не открылось в ModalHost.");
 
             var choiceCaptions = Descendants<Button>(modalView!).Where(static b => b.IsVisible).Select(static b => b.Content).ToArray();
@@ -65,7 +73,7 @@ public partial class BindingSmokeTests
             {
                 Assert.That(scrollViewers, Has.Length.EqualTo(1), "На странице «О программе» остался вложенный ScrollViewer.");
                 Assert.That(changelogCard, Is.Not.Null);
-                Assert.That(choiceCaptions, Is.EqualTo(["Не сейчас", "Открыть на GitHub", "Скачать"]));
+                Assert.That(choiceCaptions, Is.EqualTo(["Не сейчас", "Открыть на GitHub", "Обновить"]));
                 Assert.That(_shell.CurrentSectionKey, Is.EqualTo(SectionKey.Cleanup));
                 Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
             }

@@ -1,13 +1,17 @@
 ﻿using KeepShell.Bootstrap;
 using KeepShell.Services;
 using KeepShell.Testing;
+using KeepShell.Updates;
+using KeepShell.Updates.Wpf;
 using KeepShell.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 using SpaceSnoop.Wpf.ViewModels.Settings;
+using SpaceSnoop.Wpf.ViewModels.Sync;
 
 namespace SpaceSnoop.Wpf.Tests;
 
@@ -60,7 +64,7 @@ public class FirstRunTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.True);
-            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.UpdateCheckOnStartup, true), Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.False);
             Assert.That(card.IsVisible, Is.True);
         }
     }
@@ -315,9 +319,31 @@ public class FirstRunTests
     [TestCase(true, false, true, TestName = "Проверка обновлений на старте идёт, когда карточка закрыта")]
     [TestCase(true, true, false, TestName = "Проверка обновлений на старте ждёт закрытия карточки первого запуска")]
     [TestCase(false, false, false, TestName = "Выключенная проверка обновлений на старте не идёт")]
-    public void Проверка_обновлений_на_старте(bool checkOnStartup, bool welcomePending, bool expected)
+    public async Task Проверка_обновлений_на_старте(bool checkOnStartup, bool welcomePending, bool expected)
     {
-        Assert.That(AppUpdateViewModel.ChecksOnStartup(checkOnStartup, welcomePending), Is.EqualTo(expected));
+        ISettingsStore settings = new MemorySettings();
+        settings.SetBool(SettingsKeys.WelcomePending, welcomePending);
+        settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, checkOnStartup);
+
+        var options = UpdateSetup.CreateOptions();
+        var updateSettings = new SettingsStoreUpdateSettings(settings, options, UpdateSetup.SettingsKeys);
+        var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, @"C:\app\SpaceSnoop.exe", "x64");
+        var source = new CountingReleaseSource();
+        var coordinator = new UpdateCoordinator(
+            new UpdateChecker(source, env, options.Check),
+            new SingleFileSwapInstaller(new UpdateDownloader(source), env),
+            updateSettings,
+            env);
+        using var service = new UpdateBackgroundService(
+            coordinator,
+            env,
+            updateSettings,
+            settings,
+            NullLogger<UpdateBackgroundService>.Instance);
+
+        await service.RunIterationAsync(CancellationToken.None);
+
+        Assert.That(source.Calls > 0, Is.EqualTo(expected));
     }
 
     [Test]
@@ -366,6 +392,99 @@ public class FirstRunTests
         Assert.That(AdminStartupPrompt.Decide(isElevated, welcomePending, mode, elevationRefused), Is.EqualTo(expected));
     }
 
+    [Test]
+    public void Выбор_стратегии_удаления_в_карточке_синхронизируется_с_настройками_и_игнорирует_сброс_в_null()
+    {
+        var settings = PendingSettings();
+        var operations = new OperationPreferences(settings);
+        var card = Card(settings, true, () => Task.FromResult(false), operations);
+        var changed = new List<string?>();
+        card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.That(card.SelectedDeleteModeOption.Value, Is.EqualTo(DeleteMode.RecycleBin));
+
+        card.SelectedDeleteModeOption = card.DeleteModeOptions.First(static option => option.Value == DeleteMode.Permanent);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(operations.DeleteMode, Is.EqualTo(DeleteMode.Permanent));
+            Assert.That(((ISettingsStore)settings).GetEnum(SettingsKeys.DeleteMode, DeleteMode.RecycleBin), Is.EqualTo(DeleteMode.Permanent));
+        }
+
+        changed.Clear();
+        card.SelectedDeleteModeOption = null!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(operations.DeleteMode, Is.EqualTo(DeleteMode.Permanent));
+            Assert.That(card.SelectedDeleteModeOption.Value, Is.EqualTo(DeleteMode.Permanent));
+            Assert.That(changed, Does.Contain(nameof(FirstRunViewModel.SelectedDeleteModeOption)));
+        }
+
+        changed.Clear();
+        operations.DeleteMode = DeleteMode.RecycleBin;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(card.SelectedDeleteModeOption.Value, Is.EqualTo(DeleteMode.RecycleBin));
+            Assert.That(changed, Does.Contain(nameof(FirstRunViewModel.SelectedDeleteModeOption)));
+        }
+    }
+
+    [Test]
+    public void Пропуск_карточки_возвращает_исходные_настройки_и_снимает_отметку()
+    {
+        var settings = PendingSettings();
+        var operations = new OperationPreferences(settings);
+        var card = Card(settings, true, () => Task.FromResult(false), operations);
+
+        var initialFastScan = card.FastScan;
+        var initialDeleteMode = card.SelectedDeleteModeOption.Value;
+        var initialUpdates = card.CheckUpdates;
+
+        card.FastScan = !initialFastScan;
+        card.SelectedDeleteModeOption = card.DeleteModeOptions.First(static option => option.Value == DeleteMode.Permanent);
+        card.CheckUpdates = !initialUpdates;
+
+        card.SkipCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(card.IsVisible, Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.WelcomePending, true), Is.False);
+            Assert.That(card.FastScan, Is.EqualTo(initialFastScan));
+            Assert.That(card.SelectedDeleteModeOption.Value, Is.EqualTo(initialDeleteMode));
+            Assert.That(operations.DeleteMode, Is.EqualTo(initialDeleteMode));
+            Assert.That(card.CheckUpdates, Is.EqualTo(initialUpdates));
+            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.EqualTo(initialFastScan));
+            Assert.That(((ISettingsStore)settings).GetEnum(SettingsKeys.DeleteMode, DeleteMode.RecycleBin), Is.EqualTo(initialDeleteMode));
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.EqualTo(initialUpdates));
+        }
+    }
+
+    [Test]
+    public void Готово_в_карточке_сохраняет_выбранные_настройки_и_снимает_отметку()
+    {
+        var settings = PendingSettings();
+        var operations = new OperationPreferences(settings);
+        var card = Card(settings, true, () => Task.FromResult(false), operations);
+
+        card.FastScan = true;
+        card.SelectedDeleteModeOption = card.DeleteModeOptions.First(static option => option.Value == DeleteMode.Permanent);
+        card.CheckUpdates = false;
+
+        card.DismissCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(card.IsVisible, Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.WelcomePending, true), Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.True);
+            Assert.That(((ISettingsStore)settings).GetEnum(SettingsKeys.DeleteMode, DeleteMode.RecycleBin), Is.EqualTo(DeleteMode.Permanent));
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.False);
+        }
+    }
+
     private static MemorySettings PendingSettings()
     {
         var settings = new MemorySettings();
@@ -374,8 +493,34 @@ public class FirstRunTests
         return settings;
     }
 
-    private static FirstRunViewModel Card(ISettingsStore settings, bool isElevated, Func<Task<bool>> restart)
+    private static FirstRunViewModel Card(
+        ISettingsStore settings,
+        bool isElevated,
+        Func<Task<bool>> restart,
+        OperationPreferences? operations = null)
     {
-        return new(settings, new(settings), new(settings), new(settings), isElevated, restart);
+        var updateSettings = new SettingsStoreUpdateSettings(settings, UpdateSetup.CreateOptions(), UpdateSetup.SettingsKeys);
+        return new(settings, new(settings), operations ?? new(settings), new(settings), updateSettings, isElevated, restart);
+    }
+
+    private sealed class CountingReleaseSource : IReleaseSource
+    {
+        public int Calls { get; private set; }
+
+        public Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<ReleaseInfo?>(null);
+        }
+
+        public Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<ReleaseInfo>>([]);
+        }
+
+        public Task<string?> DownloadTextAsync(string url, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task DownloadFileAsync(string url, string destinationPath, IProgress<int>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

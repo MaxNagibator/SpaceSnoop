@@ -1,4 +1,7 @@
-﻿namespace SpaceSnoop.Wpf.ViewModels.Settings;
+﻿using KeepShell.Updates;
+using KeepShell.Updates.Wpf;
+
+namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
 public static class SettingsResetCatalog
 {
@@ -9,20 +12,23 @@ public static class SettingsResetCatalog
         ShellPreferences shell,
         ScanPreferences scan,
         OperationPreferences operations,
-        UpdatePreferences update,
+        UpdateSettingsSectionViewModel updater,
         McpPreferences mcp,
         AgentPreferences agent,
         ISettingsStore settings,
-        Action<SettingsResetField> onFieldReset)
+        Action<SettingsResetField> onFieldReset,
+        UpdateSettingsKeys? updateKeys = null)
     {
         ArgumentNullException.ThrowIfNull(theme);
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(update);
+        ArgumentNullException.ThrowIfNull(updater);
         ArgumentNullException.ThrowIfNull(mcp);
         ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(settings);
+
+        updateKeys ??= UpdateSetup.SettingsKeys;
 
         SettingsResetField Field(string key, string label, string defaultText, Func<bool> isDefault, Action apply)
         {
@@ -129,6 +135,12 @@ public static class SettingsResetCatalog
                         () => scan.MftRootOnly == AppDefaults.ScanMftRootOnlyDefault,
                         () => scan.MftRootOnly = AppDefaults.ScanMftRootOnlyDefault),
                     Field(
+                        SettingsKeys.ScanMftRawDisk,
+                        "чтение физического диска напрямую",
+                        Flag(AppDefaults.ScanMftRawDiskDefault),
+                        () => scan.MftRawDisk == AppDefaults.ScanMftRawDiskDefault,
+                        () => scan.MftRawDisk = AppDefaults.ScanMftRawDiskDefault),
+                    Field(
                         SettingsKeys.ScanReleaseBeforeRescan,
                         "освобождение прежнего результата",
                         Flag(AppDefaults.ScanReleaseBeforeRescanDefault),
@@ -233,17 +245,29 @@ public static class SettingsResetCatalog
                 "Вернуть раздел к заводским значениям. Репозиторий обновлений останется как есть – это введённая вами строка; заводское значение подставит кнопка под полем.",
                 [
                     Field(
-                        SettingsKeys.UpdateCheckOnStartup,
-                        "проверка обновлений при запуске",
-                        Flag(AppDefaults.UpdateCheckOnStartupDefault),
-                        () => update.CheckOnStartup == AppDefaults.UpdateCheckOnStartupDefault,
-                        () => update.CheckOnStartup = AppDefaults.UpdateCheckOnStartupDefault),
+                        updateKeys.AutomaticCheckEnabled,
+                        "автоматическая проверка обновлений",
+                        Flag(AppDefaults.UpdateAutomaticCheckDefault),
+                        () => updater.AutomaticCheckEnabled == AppDefaults.UpdateAutomaticCheckDefault,
+                        () => updater.AutomaticCheckEnabled = AppDefaults.UpdateAutomaticCheckDefault),
                     Field(
-                        SettingsKeys.UpdateAutoDownload,
-                        "автоматическое скачивание",
-                        Flag(AppDefaults.UpdateAutoDownloadDefault),
-                        () => update.AutoDownload == AppDefaults.UpdateAutoDownloadDefault,
-                        () => update.AutoDownload = AppDefaults.UpdateAutoDownloadDefault),
+                        updateKeys.CheckIntervalHours,
+                        "интервал проверки (ч)",
+                        $"{AppDefaults.UpdateCheckIntervalHoursDefault}",
+                        () => Math.Abs(updater.CheckIntervalHours - AppDefaults.UpdateCheckIntervalHoursDefault) < ScaleTolerance,
+                        () => updater.CheckIntervalHours = AppDefaults.UpdateCheckIntervalHoursDefault),
+                    Field(
+                        updateKeys.ApplyMode,
+                        "автоматическая загрузка",
+                        Flag(AppDefaults.UpdateApplyModeDefault == UpdateApplyMode.Automatic),
+                        () => updater.ApplyMode == AppDefaults.UpdateApplyModeDefault,
+                        () => updater.AutoInstall = AppDefaults.UpdateApplyModeDefault == UpdateApplyMode.Automatic),
+                    Field(
+                        updateKeys.AllowFrameworkDependentUpdate,
+                        "обновление сборки без встроенного .NET",
+                        Flag(AppDefaults.UpdateAllowFrameworkDependentDefault),
+                        () => updater.AllowFrameworkDependentUpdate == AppDefaults.UpdateAllowFrameworkDependentDefault,
+                        () => updater.AllowFrameworkDependentUpdate = AppDefaults.UpdateAllowFrameworkDependentDefault),
                 ],
                 ["репозиторий обновлений"]),
 

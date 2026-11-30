@@ -30,9 +30,15 @@
             <TextBlock Style="{StaticResource Form.Hint}"
                        Text="Откуда брать релизы, формат owner/repo." />
             <TextBox Style="{StaticResource TextBox.Form}"
-                     Text="{Binding Update.Repository, UpdateSourceTrigger=LostFocus}"
+                     Text="{Binding Updater.RepositoryOverride, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     keepshell:PlaceholderBehavior.Placeholder="{Binding Updater.DefaultRepository}"
+                     AutomationProperties.Name="Репозиторий обновлений"
                      FontFamily="{DynamicResource Font.Mono}"
                      Margin="0,10,0,0" />
+            <TextBlock Style="{StaticResource Form.Hint}"
+                       Text="{Binding Updater.RepositoryHintText}"
+                       keepshell:SeverityBrushBehavior.Foreground="{Binding Updater.RepositoryHintSeverity}"
+                       Margin="0,6,0,0" />
 
             <ItemsControl ItemsSource="{Binding UpdateRepositoryPresets}"
                           Margin="0,8,0,0">
@@ -45,7 +51,7 @@
                     <DataTemplate>
                         <Button Style="{StaticResource Button.Secondary}"
                                 Content="{Binding}"
-                                Command="{Binding DataContext.SetUpdateRepositoryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                Command="{Binding DataContext.Updater.SetRepositoryPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"
                                 ToolTip="Подставить этот репозиторий"
                                 Padding="10,4"
@@ -60,55 +66,134 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Проверять обновления при запуске"
-                          IsChecked="{Binding Update.CheckOnStartup, Mode=TwoWay}"
+                <CheckBox Content="Проверять обновления автоматически"
+                          IsChecked="{Binding Updater.AutomaticCheckEnabled, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.update.check]}"
+                        DataContext="{Binding ResetFields[updates.auto_check]}"
                         Command="{Binding ResetCommand}"
                         ToolTip="{Binding Hint}"
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
 
-            <Grid Margin="0,14,0,0">
+            <keepshell:SettingRowPanel Margin="0,16,0,0"
+                                      IsEnabled="{Binding Updater.AutomaticCheckEnabled}">
+                <StackPanel>
+                    <TextBlock Text="Интервал проверки"
+                               Style="{StaticResource Form.Label}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource Form.Hint}"
+                               Margin="0,2,0,0"
+                               Text="Как часто искать новые выпуски (в часах)." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center">
+                    <Slider Minimum="1"
+                            Maximum="168"
+                            Value="{Binding Updater.CheckIntervalHours, Mode=TwoWay}"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Width="{StaticResource Setting.SliderWidth}"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Интервал проверки обновлений" />
+                    <TextBlock Text="{Binding Updater.CheckIntervalHours, StringFormat={}{0:N0} ч}"
+                               Style="{StaticResource Form.Value}" />
+                </StackPanel>
+                <Button Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[updates.check_interval_hours]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </keepshell:SettingRowPanel>
+
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Автоматически скачивать новую версию рядом с программой"
-                          IsChecked="{Binding Update.AutoDownload, Mode=TwoWay}"
+                <CheckBox Content="Загружать автоматически и устанавливать при выходе"
+                          IsChecked="{Binding Updater.AutoInstall, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.update.auto_download]}"
+                        DataContext="{Binding ResetFields[updates.apply_mode]}"
                         Command="{Binding ResetCommand}"
                         ToolTip="{Binding Hint}"
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Файл не запускается – установка остаётся за вами." />
+                       Text="Новая версия скачивается в фоне и применяется после закрытия окна." />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что именно скачивается">
+                      Header="Как работает установка">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Скачивается ассет той же редакции, что и запущенная программа (exe или portable), в её папку. Проверка идёт по релизам указанного выше репозитория на GitHub." />
+                           Text="Программа скачивает сборку той же редакции, проверяет контрольную сумму и подменяет файл при следующем выходе." />
             </Expander>
+
+            <Grid Margin="0,14,0,0"
+                  Visibility="{Binding Updater.IsFrameworkDependentBuild, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="Обновлять сборку без встроенного .NET"
+                          IsChecked="{Binding Updater.AllowFrameworkDependentUpdate, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[updates.allow_framework_dependent]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Form.CheckHint}"
+                       Text="Разрешает автообновление, если сборка использует установленный в системе .NET Desktop Runtime."
+                       Visibility="{Binding Updater.IsFrameworkDependentBuild, Converter={StaticResource BoolToVisibility}}" />
+
+            <TextBlock Text="{Binding Updater.CurrentVersionText}"
+                       Style="{StaticResource Form.Hint}"
+                       Margin="0,16,0,0" />
+
+            <TextBlock Text="{Binding Updater.StatusText}"
+                       Style="{StaticResource Form.Hint}"
+                       keepshell:SeverityBrushBehavior.Foreground="{Binding Updater.StatusSeverity}"
+                       Margin="0,6,0,0"
+                       Visibility="{Binding Updater.HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+            <Grid Margin="0,10,0,0"
+                  Visibility="{Binding Updater.IsDownloading, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar Value="{Binding Updater.Progress, Mode=OneWay}"
+                             Maximum="100"
+                             Height="6"
+                             VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource Button.Secondary}"
+                        Content="Отменить"
+                        Command="{Binding Updater.CancelDownloadCommand}"
+                        Margin="10,0,0,0" />
+            </Grid>
 
             <WrapPanel Margin="0,16,0,-8">
                 <Button Style="{StaticResource Button.Secondary}"
                         Content="Проверить сейчас"
                         Command="{Binding Updater.CheckNowCommand}"
+                        IsEnabled="{Binding Updater.CanCheckNow}"
                         Margin="0,0,10,8" />
                 <Button Style="{StaticResource Button.Primary}"
                         Content="{Binding Updater.ActionText}"
-                        Command="{Binding Updater.ShowDetailsCommand}"
-                        Margin="0,0,12,8"
-                        Visibility="{Binding Updater.HasPendingUpdate, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding Updater.CheckStatus}"
-                           Style="{StaticResource Form.Hint}"
-                           Margin="0,0,0,8"
-                           VerticalAlignment="Center"
-                           Visibility="{Binding Updater.HasCheckStatus, Converter={StaticResource BoolToVisibility}}" />
+                        Command="{Binding Updater.InstallUpdateCommand}"
+                        Margin="0,0,10,8"
+                        Visibility="{Binding Updater.HasAction, Converter={StaticResource BoolToVisibility}}" />
+                <Button Style="{StaticResource Button.Secondary}"
+                        Content="Сбросить пропуск"
+                        Command="{Binding Updater.ResetSkippedCommand}"
+                        Margin="0,0,10,8"
+                        Visibility="{Binding Updater.HasSkippedVersion, Converter={StaticResource BoolToVisibility}}" />
             </WrapPanel>
         </StackPanel>
     </HeaderedContentControl>

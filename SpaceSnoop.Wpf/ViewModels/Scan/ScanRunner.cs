@@ -8,12 +8,19 @@ public sealed class ScanRunner(
     ScanPreferences preferences,
     ILogger<ScanRunner> logger)
 {
-    public ScanOutcome Run(DirectoryInfo directory, int parallelism, ScanProgress progress, CancellationToken cancel)
+    public ScanOutcome Run(
+        DirectoryInfo directory,
+        int parallelism,
+        ScanProgress progress,
+        CancellationToken cancel,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
-        if (preferences.MftEnabled && !DiskSpaceCalculator.IsReparsePoint(directory) && TryReadMft(directory, progress, cancel) is { } outcome)
+        if (preferences.MftEnabled && !DiskSpaceCalculator.IsReparsePoint(directory) && TryReadMft(directory, progress, cancel, lostMarksMode) is { } outcome)
         {
             return outcome;
         }
+
+        progress.NotifyVolumeReady();
 
         var root = parallelism > 1
             ? calculator.CalculateMultithreaded(directory, parallelism, progress, cancel)
@@ -27,7 +34,28 @@ public sealed class ScanRunner(
         return directory.Parent is null;
     }
 
-    private ScanOutcome? TryReadMft(DirectoryInfo directory, ScanProgress progress, CancellationToken cancel)
+    internal static int AcknowledgeUsnResult(ScanNotes notes)
+    {
+        return notes.UsnLostMarksReceipt.HasTarget
+            ? notes.UsnLostMarksReceipt.Acknowledge()
+            : notes.UsnLostMarks;
+    }
+
+    internal bool HasUsnCacheFor(string path)
+    {
+        return mftScanner.HasUsnCacheFor(path);
+    }
+
+    internal void InvalidateUsnCache(string? path = null)
+    {
+        mftScanner.InvalidateUsnCache(path);
+    }
+
+    internal ScanOutcome? TryReadMft(
+        DirectoryInfo directory,
+        ScanProgress progress,
+        CancellationToken cancel,
+        MftUsnLostMarksMode lostMarksMode = MftUsnLostMarksMode.Consume)
     {
         if (preferences.MftRootOnly && !IsVolumeRoot(directory))
         {
@@ -35,17 +63,22 @@ public sealed class ScanRunner(
             return null;
         }
 
-        var availability = MftScanner.Probe(directory.FullName);
-
-        if (availability != MftAvailability.Available)
-        {
-            logger.MftUnavailable(directory.FullName, availability);
-            return null;
-        }
+        var mode = preferences.MftRawDisk ? MftReadMode.RawDisk : MftReadMode.Volume;
 
         try
         {
-            var scan = mftScanner.Calculate(directory, progress, cancel);
+            var scan = mftScanner.TryCalculate(directory, progress, out var availability, mode, cancel, lostMarksMode);
+
+            if (scan is null)
+            {
+                logger.MftUnavailable(directory.FullName, availability);
+                return null;
+            }
+
+            if (scan.FallbackReason is not null)
+            {
+                AppLog.MftRawDiskFallback(logger, directory.FullName, scan.FallbackReason);
+            }
 
             if (!scan.IsComplete)
             {
@@ -67,7 +100,10 @@ public sealed class ScanRunner(
                     scan.DroppedObjects,
                     scan.DroppedBytes,
                     scan.UnknownSizeFiles,
-                    scan.PartialRecords));
+                    scan.PartialRecords,
+                    scan.UsedUsn,
+                    scan.UsnLostMarks,
+                    scan.UsnLostMarksReceipt));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -87,7 +123,10 @@ public readonly record struct ScanNotes(
     long DroppedObjects,
     long DroppedBytes,
     long UnknownSizeFiles,
-    long PartialRecords)
+    long PartialRecords,
+    bool UsedUsn = false,
+    int UsnLostMarks = 0,
+    MftUsnLostMarksReceipt UsnLostMarksReceipt = default)
 {
     public bool HasDrops => DroppedObjects > 0 || UnknownSizeFiles > 0 || PartialRecords > 0;
 

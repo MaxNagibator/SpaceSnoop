@@ -107,6 +107,11 @@
                                 <Setter Property="Foreground"
                                         Value="{DynamicResource State.SuccessText}" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}"
+                                         Value="{x:Static overview:OverviewRunStatus.Cancelled}">
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource State.WarningText}" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding SyncHadErrors}"
                                          Value="True">
                                 <Setter Property="Foreground"

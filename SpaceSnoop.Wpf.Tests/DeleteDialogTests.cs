@@ -1,6 +1,7 @@
 ﻿using KeepShell.Testing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using SpaceSnoop.Core;
 using SpaceSnoop.Core.Domain;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
@@ -887,6 +888,170 @@ public class DeleteDialogTests
             Assert.That(dialog.StartCommand.CanExecute(null), Is.False);
             Assert.That(dialog.ExcludeCommand.CanExecute(null), Is.False);
             Assert.That(closeResult, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Смешанное_удаление_учитывает_в_освобождено_только_безвозвратно_удалённое()
+    {
+        var previousChunk = DeleteOperationDiagnostics.RecycleChunk;
+        var previousSingle = DeleteOperationDiagnostics.RecycleSingle;
+
+        var recycledDir = Path.Combine(_root, "recycled");
+        var permanentDir = Path.Combine(_root, "permanent");
+        Directory.CreateDirectory(recycledDir);
+        Directory.CreateDirectory(permanentDir);
+
+        var recycledFile = Path.Combine(recycledDir, "r1.bin");
+        var permOkFile = Path.Combine(permanentDir, "p1.bin");
+        var permFailFile = Path.Combine(permanentDir, "p2.bin");
+        await File.WriteAllBytesAsync(recycledFile, new byte[410]);
+        await File.WriteAllBytesAsync(permOkFile, new byte[75]);
+        await File.WriteAllBytesAsync(permFailFile, new byte[95]);
+
+        DeleteOperationDiagnostics.RecycleChunk = paths =>
+        {
+            foreach (var path in paths)
+            {
+                File.Delete(path);
+            }
+        };
+        DeleteOperationDiagnostics.RecycleSingle = File.Delete;
+
+        try
+        {
+            var rootSpace = new DirectorySpace(_root, null, DateTime.Now, DateTime.Now);
+            var recDirSpace = new DirectorySpace("recycled", rootSpace, DateTime.Now, DateTime.Now);
+            var permDirSpace = new DirectorySpace("permanent", rootSpace, DateTime.Now, DateTime.Now);
+            var recSpace = recDirSpace.AddFile(new FileInfo(recycledFile));
+            var permOkSpace = permDirSpace.AddFile(new FileInfo(permOkFile));
+            var permFailSpace = permDirSpace.AddFile(new FileInfo(permFailFile));
+            rootSpace.Add(recDirSpace);
+            rootSpace.Add(permDirSpace);
+
+            HashSet<SpaceBase> withoutRecycleBin = [permOkSpace, permFailSpace];
+
+            var spy = new DeleteLogSpy();
+            using var fullMonitor = TestDiagnostics.Monitor();
+            var fullDialog = new DeleteProgressDialogViewModel(
+                [recSpace, permOkSpace],
+                permanent: false,
+                fullMonitor,
+                new(fullMonitor),
+                new(new MemorySettings()),
+                new FakeUiDispatcher(),
+                spy,
+                withoutRecycleBin: withoutRecycleBin);
+
+            await fullDialog.StartCommand.ExecuteAsync(null);
+            var finishedLog = spy.Entries.Single(entry => entry.Event == 1103);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(fullDialog.FreedCaption, Is.EqualTo("Освобождено"));
+                Assert.That(fullDialog.FreedText, Is.EqualTo(SizeFormatter.Format(75)));
+                Assert.That(fullDialog.StatusText, Is.EqualTo($"Готово. В корзину: 1 из 1, безвозвратно: 1 из 1. Освобождено: {SizeFormatter.Format(75)}."));
+                Assert.That(finishedLog.Fields.GetValueOrDefault("FreedText"), Is.EqualTo(SizeFormatter.Format(75)));
+            }
+
+            // Повторное создание с частичным отказом: в корзину 1 (новая копия), безвозвратно 1 удалён и 1 заблокирован.
+            await File.WriteAllBytesAsync(recycledFile, new byte[410]);
+            await File.WriteAllBytesAsync(permOkFile, new byte[75]);
+            using var lockStream = new FileStream(permFailFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            using var partialMonitor = TestDiagnostics.Monitor();
+            var partialDialog = new DeleteProgressDialogViewModel(
+                [recSpace, permOkSpace, permFailSpace],
+                permanent: false,
+                partialMonitor,
+                new(partialMonitor),
+                new(new MemorySettings()),
+                new FakeUiDispatcher(),
+                NullLogger.Instance,
+                withoutRecycleBin: withoutRecycleBin);
+
+            await partialDialog.StartCommand.ExecuteAsync(null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(partialDialog.HasErrors, Is.True);
+                Assert.That(partialDialog.FreedText, Is.EqualTo(SizeFormatter.Format(75)));
+                Assert.That(partialDialog.StatusText, Is.EqualTo($"Завершено с ошибками. В корзину: 1 из 1, безвозвратно: 1 из 2. Освобождено: {SizeFormatter.Format(75)}. Ошибок: 1."));
+            }
+        }
+        finally
+        {
+            DeleteOperationDiagnostics.RecycleChunk = previousChunk;
+            DeleteOperationDiagnostics.RecycleSingle = previousSingle;
+        }
+    }
+
+    [Test]
+    public async Task Отмена_смешанного_удаления_после_корзины_показывает_ноль_освобождено()
+    {
+        var previousChunk = DeleteOperationDiagnostics.RecycleChunk;
+        var previousSingle = DeleteOperationDiagnostics.RecycleSingle;
+
+        var recycledDir = Path.Combine(_root, "cancel-recycled");
+        var permanentDir = Path.Combine(_root, "cancel-permanent");
+        Directory.CreateDirectory(recycledDir);
+        Directory.CreateDirectory(permanentDir);
+
+        var recycledFile = Path.Combine(recycledDir, "r1.bin");
+        var permFile = Path.Combine(permanentDir, "p1.bin");
+        await File.WriteAllBytesAsync(recycledFile, new byte[320]);
+        await File.WriteAllBytesAsync(permFile, new byte[88]);
+
+        DeleteProgressDialogViewModel? started = null;
+        DeleteOperationDiagnostics.RecycleChunk = paths =>
+        {
+            foreach (var path in paths)
+            {
+                File.Delete(path);
+            }
+
+            started!.RequestStop();
+        };
+        DeleteOperationDiagnostics.RecycleSingle = File.Delete;
+
+        try
+        {
+            var rootSpace = new DirectorySpace(_root, null, DateTime.Now, DateTime.Now);
+            var recDirSpace = new DirectorySpace("cancel-recycled", rootSpace, DateTime.Now, DateTime.Now);
+            var permDirSpace = new DirectorySpace("cancel-permanent", rootSpace, DateTime.Now, DateTime.Now);
+            var recSpace = recDirSpace.AddFile(new FileInfo(recycledFile));
+            var permSpace = permDirSpace.AddFile(new FileInfo(permFile));
+            rootSpace.Add(recDirSpace);
+            rootSpace.Add(permDirSpace);
+
+            using var monitor = TestDiagnostics.Monitor();
+            var dialog = new DeleteProgressDialogViewModel(
+                [recSpace, permSpace],
+                permanent: false,
+                monitor,
+                new(monitor),
+                new(new MemorySettings()),
+                new FakeUiDispatcher(),
+                NullLogger.Instance,
+                withoutRecycleBin: new HashSet<SpaceBase> { permSpace });
+
+            started = dialog;
+            await dialog.StartCommand.ExecuteAsync(null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dialog.CancelRequested, Is.True);
+                Assert.That(File.Exists(recycledFile), Is.False);
+                Assert.That(File.Exists(permFile), Is.True);
+                Assert.That(dialog.FreedCaption, Is.EqualTo("Освобождено"));
+                Assert.That(dialog.FreedText, Is.EqualTo(SizeFormatter.Format(0)));
+                Assert.That(dialog.StatusText, Is.EqualTo($"Отменено. В корзину: 1 из 1, безвозвратно: 0 из 1. Освобождено: {SizeFormatter.Format(0)}."));
+            }
+        }
+        finally
+        {
+            DeleteOperationDiagnostics.RecycleChunk = previousChunk;
+            DeleteOperationDiagnostics.RecycleSingle = previousSingle;
         }
     }
 

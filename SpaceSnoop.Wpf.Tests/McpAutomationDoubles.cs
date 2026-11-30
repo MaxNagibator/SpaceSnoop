@@ -14,6 +14,8 @@ internal sealed class ScanAutomationDouble : IScanAutomation
 {
     public Func<bool> ScanningProbe { get; set; } = static () => false;
 
+    public Action<DirectorySpace, ScanNotes>? OnApply { get; set; }
+
     public string SelectedDrive { get; set; } = string.Empty;
 
     public string ResultPath { get; set; } = string.Empty;
@@ -98,7 +100,7 @@ internal sealed class ScanAutomationDouble : IScanAutomation
         return targets.Count;
     }
 
-    public void SelectPathForAutomation(string path)
+    public void SelectPathForAutomation(string path, bool remember = true)
     {
         SelectCalls++;
     }
@@ -115,6 +117,7 @@ internal sealed class ScanAutomationDouble : IScanAutomation
         AppliedTraversal = traversal;
         AppliedNotes = notes;
         AppliedExtraNameBytes = notes.ExtraNameBytes;
+        OnApply?.Invoke(result, notes);
     }
 
     public Task ScanFromAutomationAsync(string path, CancellationToken cancellationToken)
@@ -123,7 +126,7 @@ internal sealed class ScanAutomationDouble : IScanAutomation
         return Task.CompletedTask;
     }
 
-    public Task ReturnScanMemoryAsync(DirectorySpace result, Action<string> reportPhase, CancellationToken cancellationToken)
+    public Task ReturnScanMemoryAsync(DirectorySpace result, bool usedMft, Action<string> reportPhase, CancellationToken cancellationToken)
     {
         return Task.CompletedTask;
     }
@@ -182,6 +185,8 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
 
     public bool HasPendingConflicts { get; set; }
 
+    public bool HasPermanentNetworkDelete { get; set; }
+
     public int IdenticalCount { get; set; }
 
     public int LeftOnlyCount { get; set; }
@@ -200,6 +205,8 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
 
     public SyncRunResult? RunResult { get; set; }
 
+    public Action? OnSync { get; set; }
+
     public Exception? SyncException { get; set; }
 
     public int CompareCalls { get; private set; }
@@ -216,6 +223,12 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
         return PlanBuilder;
     }
 
+    public Task<bool> HasPermanentNetworkDeleteAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(HasPermanentNetworkDelete);
+    }
+
     public Task CompareFromAutomationAsync(CancellationToken cancellationToken)
     {
         CompareCalls++;
@@ -225,6 +238,7 @@ internal sealed class SyncAutomationDouble : ISyncAutomation
     public Task<SyncRunResult?> SyncFromAutomationAsync(CancellationToken cancellationToken)
     {
         SyncCalls++;
+        OnSync?.Invoke();
 
         if (SyncException is { } exception)
         {

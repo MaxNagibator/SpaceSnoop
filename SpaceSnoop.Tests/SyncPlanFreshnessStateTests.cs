@@ -75,6 +75,28 @@ public class SyncPlanFreshnessStateTests
             Assert.That(state.RefusalMessage, Does.Contain("исполнен частично"));
             Assert.That(state.RefusalMessage, Does.Contain($"ошибок: {errors}, расхождений проверки: {mismatches}"));
             Assert.That(state.RefusalMessage, Does.Contain("выполните сравнение заново"));
+
+            if (cancelled)
+            {
+                Assert.That(state.RefusalMessage, Does.Contain("отменён"));
+            }
+        }
+    }
+
+    [Test]
+    public void AfterSync_ReportMarkedCancelledWithFlagFalse_IsPartiallyApplied()
+    {
+        var report = new SyncReport();
+        report.MarkCancelled();
+
+        var state = default(SyncPlanFreshnessState).AfterComparison().AfterSync(report, false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.PartiallyApplied));
+            Assert.That(state.Cancelled, Is.True);
+            Assert.That(state.IsExecutable, Is.False);
+            Assert.That(state.RefusalMessage, Does.Contain("отменён"));
         }
     }
 

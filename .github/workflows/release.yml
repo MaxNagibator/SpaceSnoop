@@ -202,12 +202,64 @@ jobs:
           cd dist
           sha256sum -- *.exe *.zip > SHA256SUMS.txt
 
+      - name: Build update manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          cd dist
+
+          add_variant() {
+            local asset="$1" self_contained="$2" runtime_major="$3"
+            if [[ ! -f "$asset" ]]; then
+              echo "Отсутствует обязательный артефакт для update-manifest.json: $asset" >&2
+              exit 1
+            fi
+            local size
+            size=$(wc -c < "$asset" | tr -d '[:space:]')
+            if [[ ! "$size" =~ ^[0-9]+$ || "$size" -le 0 ]]; then
+              echo "Нулевой или некорректный размер артефакта $asset: $size" >&2
+              exit 1
+            fi
+            local sha256
+            sha256=$(awk -v target="$asset" '{ name = $2; sub(/^\*/, "", name); if (name == target) { print $1; exit } }' SHA256SUMS.txt)
+            if [[ ! "$sha256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+              echo "Некорректный или отсутствующий SHA-256 в SHA256SUMS.txt для $asset: «$sha256»" >&2
+              exit 1
+            fi
+            jq -n \
+              --arg kind "SingleFile" \
+              --arg arch "x64" \
+              --argjson selfContained "$self_contained" \
+              --argjson runtimeMajor "$runtime_major" \
+              --arg asset "$asset" \
+              --arg sha256 "$sha256" \
+              --argjson size "$size" \
+              '{
+                kind: $kind,
+                arch: $arch,
+                selfContained: $selfContained,
+                runtimeMajor: $runtimeMajor,
+                asset: $asset,
+                sha256: $sha256,
+                size: $size
+              }'
+          }
+
+          {
+            add_variant "SpaceSnoop-v${VERSION}.exe" false 10
+            add_variant "SpaceSnoop-v${VERSION}-portable.zip" true 10
+            add_variant "SpaceSnoop-Net11-v${VERSION}.exe" false 11
+            add_variant "SpaceSnoop-Net11-v${VERSION}-portable.zip" true 11
+          } | jq -s --arg version "$VERSION" '{ version: $version, variants: . }' > update-manifest.json
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/*.exe
             dist/*.zip
+            dist/update-manifest.json
 
       - name: Render release body
         shell: bash

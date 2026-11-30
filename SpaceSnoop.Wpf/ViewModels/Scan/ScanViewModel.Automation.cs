@@ -48,12 +48,17 @@ public sealed partial class ScanViewModel : IScanAutomation
         };
     }
 
-    internal void SelectPathForAutomation(string path)
+    internal void SelectPathForAutomation(string path, bool remember = true)
     {
-        if (!Drives.HasDrive(path))
+        if (remember)
         {
+            var known = Drives.HasDrive(path);
             Drives.AddDrive(path);
-            Drives.LoadDriveLabels();
+
+            if (!known)
+            {
+                Drives.LoadDriveLabels();
+            }
         }
 
         SelectedDrive = path;
@@ -61,33 +66,131 @@ public sealed partial class ScanViewModel : IScanAutomation
 
     internal Task ScanFromAutomationAsync(string path, CancellationToken cancellationToken)
     {
-        SelectPathForAutomation(path);
+        SelectPathForAutomation(path, remember: false);
 
         return ScanAsync(path, cancellationToken);
     }
 
+    private int _driveLabelsVersion;
+
+    internal Task PendingDriveLabelsReload { get; private set; } = Task.CompletedTask;
+
     internal void ApplyScanResult(DirectorySpace result, TimeSpan elapsed, PerformanceTraversal? traversal, ScanNotes notes)
     {
-        _scanVersion++;
-        var previous = ScanTreeEditor.RemoveRoot(Roots, result.AbsolutePath);
-        var (transferred, lost) = ScanTreeEditor.TransferMarks(previous, result, Marks.HasMarked);
+        if (ApplyScanResultCore(result, elapsed, traversal, notes, DriveCapacity.TryRead(result.AbsolutePath)))
+        {
+            ScheduleDriveLabelsReload();
+        }
+    }
 
-        var node = _nodeFactory.CreateRoot(result, Sort.State);
+    internal void ApplyScanResult(
+        DirectorySpace result,
+        TimeSpan elapsed,
+        PerformanceTraversal? traversal,
+        ScanNotes notes,
+        DriveCapacity? driveCapacity)
+    {
+        if (ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity))
+        {
+            ScheduleDriveLabelsReload();
+        }
+    }
+
+    private void ScheduleDriveLabelsReload()
+    {
+        var selected = SelectedDrive;
+        var version = Interlocked.Increment(ref _driveLabelsVersion);
+        PendingDriveLabelsReload = Drives.ReloadLabelsAsync(
+            selected,
+            _uiDispatcher,
+            () => Volatile.Read(ref _driveLabelsVersion) == version);
+    }
+
+    private bool ApplyScanResultCore(
+        DirectorySpace result,
+        TimeSpan elapsed,
+        PerformanceTraversal? traversal,
+        ScanNotes notes,
+        DriveCapacity? driveCapacity)
+    {
+        var incomingSeq = result.Store?.SnapshotSequence ?? 0;
+
+        if (incomingSeq > 0 && ScanTreeEditor.HasNewerRootInStore(Roots, result.AbsolutePath, incomingSeq))
+        {
+            return false;
+        }
+
+        Interlocked.Increment(ref _scanVersion);
+        CancelPendingMemoryReturn();
+        var usnLostMarks = notes.UsedUsn ? ScanRunner.AcknowledgeUsnResult(notes) : notes.UsnLostMarks;
+        var previous = ScanTreeEditor.RemoveRoot(Roots, result.AbsolutePath);
+
+        for (var i = 0; i < previous.Count; i++)
+        {
+            if (previous[i].Space is DirectorySpace prevDir
+                && !ReferenceEquals(prevDir.Store, result.Store)
+                && previous[i].UsnLedgerSlot is { } prevSlot)
+            {
+                usnLostMarks += prevSlot.Ledger.ConsumeUnacknowledged(prevSlot.DirIndex, prevSlot.SlotGeneration);
+            }
+        }
+
+        var preserveExistingFreshMarks = ScanTreeEditor.HasRemainingAncestorOrSameOwnerInStore(Roots, result);
+        var excludedDescendants = preserveExistingFreshMarks
+            ? null
+            : ScanTreeEditor.CollectRemainingDescendantDirIndicesInStore(Roots, result);
+        var (transferred, lost) = ScanTreeEditor.TransferMarks(
+            previous,
+            result,
+            Marks.HasMarked,
+            usnLostMarks,
+            notes.UsnLostMarksReceipt,
+            preserveExistingFreshMarks,
+            excludedDescendants);
+
+        foreach (var prevRoot in previous)
+        {
+            if (prevRoot.Space is DirectorySpace prevDir
+                && !ReferenceEquals(prevDir, result)
+                && prevDir.Store is not null
+                && !ReferenceEquals(prevDir.Store, result.Store))
+            {
+                ScanTreeEditor.RestoreUnownedMarksInStore(Roots, prevDir);
+            }
+        }
+
+        var node = _nodeFactory.CreateRoot(result, Sort.State, driveCapacity);
         node.IsExpanded = true;
 
+        if (result.Store?.UsnLostMarksLedger is { } ledger && result.DirIndex >= 0)
+        {
+            var slotGeneration = ledger.GetSlotGeneration(result.DirIndex);
+
+            if (slotGeneration > 0)
+            {
+                node.UsnLedgerSlot = (ledger, result.DirIndex, slotGeneration);
+            }
+        }
+
         Roots.Insert(0, node);
-        Treemap.SetRoot(node);
+
+        if (ViewMode == ScanViewMode.Treemap)
+        {
+            Treemap.SetRoot(node);
+        }
+        else
+        {
+            Treemap.Reset();
+        }
 
         LastScanElapsed = elapsed;
         LastScanParallelism = Math.Max(1, notes.Parallelism);
-        LastScanNotes = notes;
+        LastScanNotes = notes with { UsnLostMarks = usnLostMarks, UsnLostMarksReceipt = default };
         _performance.ReportRun(Summary.Apply(result, elapsed, traversal, node.Drive, notes));
         HasResult = true;
         Duplicates.Clear();
 
         Marks.RecountMarkedAfterScan(node, transferred);
-
-        Drives.ReloadLabels(SelectedDrive);
 
         _logger.ScanCompleted(
             result.AbsolutePath,
@@ -113,6 +216,8 @@ public sealed partial class ScanViewModel : IScanAutomation
         {
             _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
         }
+
+        return true;
     }
 
     internal SpaceBase? FindForAutomation(string path)
@@ -206,9 +311,9 @@ public sealed partial class ScanViewModel : IScanAutomation
         return MarkForAutomation(targets, mark);
     }
 
-    void IScanAutomation.SelectPathForAutomation(string path)
+    void IScanAutomation.SelectPathForAutomation(string path, bool remember)
     {
-        SelectPathForAutomation(path);
+        SelectPathForAutomation(path, remember);
     }
 
     void IScanAutomation.ReleaseBeforeScan(string path)
@@ -221,9 +326,35 @@ public sealed partial class ScanViewModel : IScanAutomation
         ApplyScanResult(result, elapsed, traversal, notes);
     }
 
-    Task IScanAutomation.ReturnScanMemoryAsync(DirectorySpace result, Action<string> reportPhase, CancellationToken cancellationToken)
+    void IScanAutomation.ApplyScanResult(
+        DirectorySpace result,
+        TimeSpan elapsed,
+        PerformanceTraversal? traversal,
+        ScanNotes notes,
+        DriveCapacity? driveCapacity)
     {
-        return ReturnScanMemoryAsync(result, reportPhase, cancellationToken);
+        ApplyScanResult(result, elapsed, traversal, notes, driveCapacity);
+    }
+
+    bool IScanAutomation.TryApplyScanResult(
+        DirectorySpace result,
+        TimeSpan elapsed,
+        PerformanceTraversal? traversal,
+        ScanNotes notes,
+        DriveCapacity? driveCapacity)
+    {
+        if (!ApplyScanResultCore(result, elapsed, traversal, notes, driveCapacity))
+        {
+            return false;
+        }
+
+        ScheduleDriveLabelsReload();
+        return true;
+    }
+
+    Task IScanAutomation.ReturnScanMemoryAsync(DirectorySpace result, bool usedMft, Action<string> reportPhase, CancellationToken cancellationToken)
+    {
+        return ReturnScanMemoryAsync(result, usedMft, reportPhase, cancellationToken);
     }
 
     Task IScanAutomation.ScanFromAutomationAsync(string path, CancellationToken cancellationToken)

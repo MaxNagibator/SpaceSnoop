@@ -1036,6 +1036,42 @@ public class SyncEngineTests
         }
     }
 
+    [Test]
+    public void Execute_CancelledAfterLastFile_MarksReportCancelled()
+    {
+        File.WriteAllText(Path.Combine(_leftDir, "a.txt"), "data");
+
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress(update =>
+        {
+            if (update.Completed >= 1)
+            {
+                cts.Cancel();
+            }
+        });
+
+        var report = new SyncEngine(NullLogger<SyncEngine>.Instance).Execute(OneCopyToRight("a.txt"), cts.Token, progress);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Cancelled, Is.True);
+            Assert.That(report.CopiedCount, Is.EqualTo(1));
+            Assert.That(report.Applied, Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void Verify_CancelledWithEmptyApplied_LeavesReportUnverified()
+    {
+        var report = new SyncReport();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        new SyncEngine(NullLogger<SyncEngine>.Instance).Verify(report, _leftDir, _rightDir, cts.Token);
+
+        Assert.That(report.Verified, Is.False);
+    }
+
     private ComparisonResult OneCopyToRight(string relativePath)
     {
         var root = new DirectoryComparison("root", "");

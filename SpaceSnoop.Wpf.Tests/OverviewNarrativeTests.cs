@@ -11,14 +11,17 @@ public class OverviewNarrativeTests
         var synced = Row(OverviewRunStatus.Synced);
         var failed = Row(OverviewRunStatus.Error);
         var skipped = Row(OverviewRunStatus.Skipped);
+        var cancelled = Row(OverviewRunStatus.Cancelled);
+        var cancelledWithErrors = Row(OverviewRunStatus.Cancelled);
+        cancelledWithErrors.SyncErrors = 1;
 
-        var tally = OverviewNarrative.TallySync([synced, failed, skipped], 2);
+        var tally = OverviewNarrative.TallySync([synced, failed, skipped, cancelled, cancelledWithErrors], 2);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(tally.Synced, Is.EqualTo(1));
-            Assert.That(tally.Failed, Is.EqualTo(1));
-            Assert.That(tally.Skipped, Is.EqualTo(3));
+            Assert.That(tally.Failed, Is.EqualTo(2));
+            Assert.That(tally.Skipped, Is.EqualTo(4));
         }
     }
 

@@ -14,12 +14,17 @@
     <DisableMicrosoftExtensionsLoggingSourceGenerator>true</DisableMicrosoftExtensionsLoggingSourceGenerator>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <KeepShellBuildStamp>true</KeepShellBuildStamp>
+    <GitHubRepository>MaxNagibator/SpaceSnoop</GitHubRepository>
+    <KeepShellUpdateKind Condition="'$(PublishSingleFile)' == 'true'">SingleFile</KeepShellUpdateKind>
     <PortableBuild Condition="'$(PortableBuild)' == ''">false</PortableBuild>
     <!-- Self-contained single-file WPF requires IncludeAllContentForSelfExtract for C++/CLI DirectWriteForwarder.dll -->
     <NoWarn>$(NoWarn);NETSDK1244</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="GitHubRepository" Value="$(GitHubRepository)" />
+    <AssemblyMetadata Condition="'$(KeepShellUpdateKind)' != ''" Include="KeepShellUpdateKind" Value="$(KeepShellUpdateKind)" />
+    <AssemblyMetadata Condition="'$(SelfContained)' != ''" Include="KeepShellSelfContained" Value="$(SelfContained)" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>PortableBuild</_Parameter1>
       <_Parameter2>$(PortableBuild)</_Parameter2>
@@ -34,14 +39,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpaceSnoop.Core\SpaceSnoop.Core.csproj" />
-    <PackageReference Include="KeepShell" Version="0.1.277-themes.3" />
-    <PackageReference Include="KeepShell.Agents" Version="0.1.272" />
-    <PackageReference Include="KeepShell.Automation" Version="0.1.272" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(IncludeExtraThemes)' != 'false'">
-    <PackageReference Include="KeepShell.Themes.Tarkov" Version="0.1.277-themes.3" />
-    <PackageReference Include="KeepShell.Themes.Sublime" Version="0.1.277-themes.3" />
+    <PackageReference Include="KeepShell" Version="0.1.346" />
+    <PackageReference Include="KeepShell.Agents" Version="0.1.346" />
+    <PackageReference Include="KeepShell.Automation" Version="0.1.346" />
+    <PackageReference Include="KeepShell.Updates" Version="0.1.346" />
+    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.346" />
   </ItemGroup>
 
   <ItemGroup>

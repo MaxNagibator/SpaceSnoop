@@ -1,8 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using SpaceSnoop.Core.Domain;
 using System.Collections.Concurrent;
 using System.IO.Enumeration;
+using System.Numerics;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Security;
 
 namespace SpaceSnoop.Core;
@@ -46,22 +49,26 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
     {
         ThrowIfLink(directory);
 
-        var root = CreateRoot(directory);
+        var store = new ScanTreeStore(1, singleWriter: true);
+        var writer = new FileSlabWriter(store);
+        var root = CreateRoot(directory, store);
         var children = new List<ScanChild>();
-        var files = new List<FileSpace>();
+        var files = new List<FileEntry>();
         var skips = new SkipJournal();
 
-        ReadDirectory(ToEnumerationPath(directory.FullName), root, progress, skips, cancel, children, files);
+        ReadDirectory(ToEnumerationPath(directory.FullName), root, store, writer, default, progress, skips, cancel, children, files);
         progress?.SetTopLevelTotal(children.Count);
 
         foreach (var child in children)
         {
-            ScanRecursive(child, files, progress, skips, cancel);
+            ScanRecursive(child, store, writer, files, progress, skips, cancel);
             progress?.CompleteTopLevel();
         }
 
+        store.Freeze();
         root.AggregateTotals();
         root.FixAbsolutePath(directory);
+        store.StampSnapshotSequence();
         return root;
     }
 
@@ -109,14 +116,45 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
     /// <exception cref="ScanRootLinkException">Корень – ссылка на каталог (junction, symlink): её цель не обходится.</exception>
     public DirectorySpace CalculateMultithreaded(DirectoryInfo directory, int maxDegreeOfParallelism, ScanProgress? progress, CancellationToken cancel = default)
     {
+        return CalculateMultithreaded(directory, maxDegreeOfParallelism, progress, TaskScheduler.Default, cancel);
+    }
+
+    internal DirectorySpace CalculateMultithreaded(
+        DirectoryInfo directory,
+        int maxDegreeOfParallelism,
+        ScanProgress? progress,
+        TaskScheduler workerScheduler,
+        CancellationToken cancel = default)
+    {
+        var degree = Math.Max(1, maxDegreeOfParallelism);
+
+        if (degree == 1)
+        {
+            return Calculate(directory, progress, cancel);
+        }
+
         ThrowIfLink(directory);
 
-        var root = CreateRoot(directory);
+        var shardCount = Math.Min(64, (int)BitOperations.RoundUpToPowerOf2((uint)degree));
+        var store = new ScanTreeStore(shardCount);
+        var writer = new FileSlabWriter(store);
+        var root = CreateRoot(directory, store);
+        var children = new List<ScanChild>();
+        var files = new List<FileEntry>();
+        var skips = new SkipJournal();
 
-        ScanParallel(ToEnumerationPath(directory.FullName), root, Math.Max(1, maxDegreeOfParallelism), progress, cancel);
+        ReadDirectory(ToEnumerationPath(directory.FullName), root, store, writer, default, progress, skips, cancel, children, files);
+        progress?.SetTopLevelTotal(children.Count);
 
+        if (children.Count > 0)
+        {
+            ScanParallel(children, store, writer, files, degree, progress, skips, workerScheduler, cancel);
+        }
+
+        store.Freeze();
         root.AggregateTotals();
         root.FixAbsolutePath(directory);
+        store.StampSnapshotSequence();
         return root;
     }
 
@@ -130,7 +168,14 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
     /// <returns>Текст отказа для человека или <c>null</c>, если каталог можно сканировать.</returns>
     public static string? DescribeRootRefusal(DirectoryInfo directory)
     {
-        if (!IsReparsePoint(directory, out var path))
+        var path = Path.TrimEndingDirectorySeparator(directory.FullName);
+
+        if (UncPath.IsShareRoot(path))
+        {
+            return null;
+        }
+
+        if (!IsReparsePoint(directory, out _))
         {
             return null;
         }
@@ -208,23 +253,15 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         throw new ScanRootLinkException(directory.FullName, refusal);
     }
 
-    private static DirectorySpace CreateRoot(DirectoryInfo directory)
-    {
-        return new(directory.Name, null, directory.CreationTime, directory.LastAccessTime);
-    }
-
-    private static FileSystemEnumerable<ScanEntry> Enumerate(string path)
+    private static DirectorySpace CreateRoot(DirectoryInfo directory, ScanTreeStore store)
     {
         return new(
-            path,
-            static (ref entry) => new(
-                entry.FileName.ToString(),
-                entry.Length,
-                entry.CreationTimeUtc.LocalDateTime,
-                entry.LastAccessTimeUtc.LocalDateTime,
-                entry.Attributes,
-                entry.IsDirectory),
-            Enumeration);
+            store,
+            store.Names.Intern(directory.Name),
+            null,
+            TimestampEncoding.FromDateTime(directory.CreationTime),
+            TimestampEncoding.FromDateTime(directory.LastAccessTime),
+            0);
     }
 
     private static bool IsTraversalError(Exception exception)
@@ -232,88 +269,98 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         return exception is IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException;
     }
 
-    private void ScanRecursive(ScanChild item, List<FileSpace> files, ScanProgress? progress, SkipJournal skips, CancellationToken cancel)
+    private void ScanRecursive(
+        ScanChild item,
+        ScanTreeStore store,
+        FileSlabWriter writer,
+        List<FileEntry> files,
+        ScanProgress? progress,
+        SkipJournal skips,
+        CancellationToken cancel)
     {
         var children = new List<ScanChild>();
 
-        ReadDirectory(item.Path, item.Node, progress, skips, cancel, children, files);
+        ReadDirectory(item.Path, item.Node, store, writer, default, progress, skips, cancel, children, files);
 
         foreach (var child in children)
         {
-            ScanRecursive(child, files, progress, skips, cancel);
+            ScanRecursive(child, store, writer, files, progress, skips, cancel);
         }
     }
 
-    private void ScanParallel(string rootPath, DirectorySpace root, int degree, ScanProgress? progress, CancellationToken cancel)
+    private void ScanParallel(
+        List<ScanChild> topLevelChildren,
+        ScanTreeStore store,
+        FileSlabWriter writer,
+        List<FileEntry> files,
+        int degree,
+        ScanProgress? progress,
+        SkipJournal skips,
+        TaskScheduler workerScheduler,
+        CancellationToken cancel)
     {
-        using var run = new ScanRun(cancel);
-        run.Queue.Add(new(rootPath, root), cancel);
+        using var run = new ScanRun(degree, skips, workerScheduler, cancel);
+        run.EnqueueInitial(topLevelChildren);
+        topLevelChildren.Clear();
 
-        var threads = new Thread?[degree];
+        var initialBackgroundWorkers = Math.Min(degree, run.PendingCount) - 1;
+        run.SpawnBackgroundWorkers(initialBackgroundWorkers, () => BackgroundWork(run, store, progress));
 
-        try
-        {
-            for (var index = 0; index < degree; index++)
-            {
-                var thread = new Thread(() => Work(run, progress, cancel))
-                {
-                    IsBackground = true,
-                    Name = "SpaceSnoop scan",
-                };
-
-                thread.Start();
-                threads[index] = thread;
-            }
-        }
-        catch (Exception exception)
-        {
-            run.Fail(exception);
-        }
-        finally
-        {
-            foreach (var thread in threads)
-            {
-                thread?.Join();
-            }
-        }
-
+        DrainLoop(run, store, writer, default, progress, topLevelChildren, files);
+        run.WaitAndFinish();
         run.Failure?.Throw();
     }
 
-    private void Work(ScanRun run, ScanProgress? progress, CancellationToken cancel)
+    private void BackgroundWork(ScanRun run, ScanTreeStore store, ScanProgress? progress)
     {
-        var children = new List<ScanChild>();
-        var files = new List<FileSpace>();
+        if (!run.TryBeginBackgroundWorker())
+        {
+            return;
+        }
 
         try
         {
-            foreach (var item in run.Queue.GetConsumingEnumerable(run.Token))
+            DrainLoop(run, store, null, default, progress, [], []);
+        }
+        finally
+        {
+            run.FinishBackgroundWorker();
+        }
+    }
+
+    private void DrainLoop(
+        ScanRun run,
+        ScanTreeStore store,
+        FileSlabWriter? writer,
+        LocalNameCache nameCache,
+        ScanProgress? progress,
+        List<ScanChild> children,
+        List<FileEntry> files)
+    {
+        try
+        {
+            while (run.TryDequeueOrExit(out var item))
             {
+                writer ??= new(store);
+
+                if (!nameCache.IsCreated)
+                {
+                    nameCache = LocalNameCache.Create();
+                }
+
                 children.Clear();
-                ReadDirectory(item.Path, item.Node, progress, run.Skips, cancel, children, files);
+                ReadDirectory(item.Path, item.Node, store, writer, nameCache, progress, run.Skips, run.Token, children, files);
 
                 run.Expect(children.Count);
+                item.Branch!.Expect(children.Count);
 
-                if (item.Branch is null)
+                if (children.Count > 0)
                 {
-                    progress?.SetTopLevelTotal(children.Count);
-                }
-                else
-                {
-                    item.Branch.Expect(children.Count);
+                    run.EnqueueChildren(children, item.Branch);
+                    run.MaybeSpawnWorkers(() => BackgroundWork(run, store, progress));
                 }
 
-                foreach (var child in children)
-                {
-                    run.Queue.Add(
-                        child with
-                        {
-                            Branch = item.Branch ?? new ScanBranch(),
-                        },
-                        run.Token);
-                }
-
-                if (item.Branch is { } branch && branch.Complete())
+                if (item.Branch.Complete())
                 {
                     progress?.CompleteTopLevel();
                 }
@@ -324,49 +371,37 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         catch (Exception exception)
         {
             run.Fail(exception);
+            run.ExitWorkerOnFailure();
         }
     }
 
     private void ReadDirectory(
         string path,
         DirectorySpace node,
+        ScanTreeStore store,
+        FileSlabWriter writer,
+        LocalNameCache nameCache,
         ScanProgress? progress,
         SkipJournal skips,
         CancellationToken cancel,
         List<ScanChild> children,
-        List<FileSpace> files)
+        List<FileEntry> files)
     {
         cancel.ThrowIfCancellationRequested();
         progress?.EnterDirectory(path);
 
         var first = children.Count;
         files.Clear();
+        long ownSize;
+        DirectoryScanEnumerator? enumerator = null;
 
         try
         {
-            foreach (var entry in Enumerate(path))
+            enumerator = new(path, node, store, nameCache, _log, cancel, children, files);
+
+            while (enumerator.MoveNext())
             {
-                cancel.ThrowIfCancellationRequested();
-
-                if (entry.IsReparsePoint)
-                {
-                    var linkPath = Path.Join(path, entry.Name);
-
-                    if (ReparsePoint.IsLink(linkPath, entry.IsDirectory))
-                    {
-                        _log.ScanReparsePointSkipped(FromEnumerationPath(linkPath));
-                        continue;
-                    }
-                }
-
-                if (!entry.IsDirectory)
-                {
-                    files.Add(FileSpace.Create(entry, node));
-                    continue;
-                }
-
-                var child = new DirectorySpace(entry.Name, node, entry.CreationTime, entry.LastAccessTime);
-                children.Add(new(Path.Join(path, entry.Name), child));
+                _ = enumerator.Current;
             }
         }
         catch (Exception exception) when (IsTraversalError(exception))
@@ -383,6 +418,11 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
             node.Error();
             progress?.FailDirectory();
         }
+        finally
+        {
+            ownSize = enumerator?.OwnSize ?? 0L;
+            enumerator?.Dispose();
+        }
 
         var subDirectories = children.Count == first ? [] : new DirectorySpace[children.Count - first];
 
@@ -391,8 +431,96 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
             subDirectories[i] = children[first + i].Node;
         }
 
-        node.SetScanned(files, subDirectories);
+        writer.WriteFiles(CollectionsMarshal.AsSpan(files), out var fileStart);
+        node.SetScanned(store, fileStart, files.Count, ownSize, subDirectories);
         progress?.AddFiles(files.Count, node.Size);
+    }
+
+    private sealed class DirectoryScanEnumerator : FileSystemEnumerator<byte>
+    {
+        private readonly string _path;
+        private readonly DirectorySpace _node;
+        private readonly ScanTreeStore _store;
+        private readonly LocalNameCache _nameCache;
+        private readonly ILogger _log;
+        private readonly CancellationToken _cancel;
+        private readonly List<ScanChild> _children;
+        private readonly List<FileEntry> _files;
+
+        public long OwnSize { get; private set; }
+
+        public DirectoryScanEnumerator(
+            string path,
+            DirectorySpace node,
+            ScanTreeStore store,
+            LocalNameCache nameCache,
+            ILogger log,
+            CancellationToken cancel,
+            List<ScanChild> children,
+            List<FileEntry> files)
+            : base(path, Enumeration)
+        {
+            _path = path;
+            _node = node;
+            _store = store;
+            _nameCache = nameCache;
+            _log = log;
+            _cancel = cancel;
+            _children = children;
+            _files = files;
+        }
+
+        protected override bool ShouldIncludeEntry(ref FileSystemEntry entry)
+        {
+            _cancel.ThrowIfCancellationRequested();
+
+            if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                var linkPath = Path.Join(_path, entry.FileName);
+
+                if (ReparsePoint.IsLink(linkPath, entry.IsDirectory))
+                {
+                    _log.ScanReparsePointSkipped(FromEnumerationPath(linkPath));
+                    return false;
+                }
+            }
+
+            TimestampEncoding.FromDateTimeOffsets(
+                entry.CreationTimeUtc,
+                entry.LastAccessTimeUtc,
+                out var creationRaw,
+                out var lastAccessRaw,
+                out var flags);
+
+            var nameId = _nameCache.IsCreated
+                ? _nameCache.Intern(_store.Names, entry.FileName)
+                : _store.Names.Intern(entry.FileName);
+
+            if (!entry.IsDirectory)
+            {
+                _files.Add(
+                    new()
+                    {
+                        Size = entry.Length,
+                        CreationRaw = creationRaw,
+                        LastAccessRaw = lastAccessRaw,
+                        NameId = nameId,
+                        State = SpaceState.Added,
+                        Flags = flags,
+                    });
+                OwnSize += entry.Length;
+                return false;
+            }
+
+            var child = new DirectorySpace(_store, nameId, _node, creationRaw, lastAccessRaw, flags);
+            _children.Add(new(Path.Join(_path, entry.FileName), child));
+            return false;
+        }
+
+        protected override byte TransformEntry(ref FileSystemEntry entry)
+        {
+            return 0;
+        }
     }
 
     private readonly record struct ScanChild(string Path, DirectorySpace Node, ScanBranch? Branch = null);
@@ -428,20 +556,185 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
     private sealed class ScanRun : IDisposable
     {
         private readonly CancellationTokenSource _stop;
-        private int _pending = 1;
+        private readonly TaskScheduler _scheduler;
+        private readonly Lock _workerLock = new();
+        private readonly ManualResetEventSlim _allStartedDone = new(true);
+        private readonly ConcurrentQueue<ScanChild> _queue = new();
+        private readonly int _degree;
+        private int _pending;
+        private int _activeWorkers = 1;
+        private int _startedBackgroundWorkers;
+        private bool _finished;
         private ExceptionDispatchInfo? _failure;
 
-        public BlockingCollection<ScanChild> Queue { get; } = new(new ConcurrentQueue<ScanChild>());
-
-        public SkipJournal Skips { get; } = new();
+        public SkipJournal Skips { get; }
 
         public CancellationToken Token => _stop.Token;
 
         public ExceptionDispatchInfo? Failure => _failure;
 
-        public ScanRun(CancellationToken cancel)
+        public int PendingCount => Volatile.Read(ref _pending);
+
+        public ScanRun(int degree, SkipJournal skips, TaskScheduler scheduler, CancellationToken cancel)
         {
+            _degree = degree;
+            Skips = skips;
+            _scheduler = scheduler;
             _stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        }
+
+        public void EnqueueInitial(List<ScanChild> topLevelChildren)
+        {
+            Volatile.Write(ref _pending, topLevelChildren.Count);
+
+            foreach (var child in topLevelChildren)
+            {
+                _queue.Enqueue(child with { Branch = new ScanBranch() });
+            }
+        }
+
+        public void EnqueueChildren(List<ScanChild> children, ScanBranch branch)
+        {
+            foreach (var child in children)
+            {
+                _queue.Enqueue(child with { Branch = branch });
+            }
+        }
+
+        public void SpawnBackgroundWorkers(int count, Action workerEntry)
+        {
+            if (count <= 0 || _stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            lock (_workerLock)
+            {
+                if (!_finished && !_stop.IsCancellationRequested)
+                {
+                    SpawnWorkersLocked(count, workerEntry);
+                }
+            }
+        }
+
+        public void MaybeSpawnWorkers(Action workerEntry)
+        {
+            if (Volatile.Read(ref _finished) || _stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var target = Math.Min(_degree, Volatile.Read(ref _pending));
+
+            if (Volatile.Read(ref _activeWorkers) >= target)
+            {
+                return;
+            }
+
+            lock (_workerLock)
+            {
+                if (_finished || _stop.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                target = Math.Min(_degree, Volatile.Read(ref _pending));
+                var toSpawn = target - _activeWorkers;
+
+                if (toSpawn > 0)
+                {
+                    SpawnWorkersLocked(toSpawn, workerEntry);
+                }
+            }
+        }
+
+        public bool TryBeginBackgroundWorker()
+        {
+            lock (_workerLock)
+            {
+                if (_finished)
+                {
+                    return false;
+                }
+
+                if (_stop.IsCancellationRequested)
+                {
+                    _activeWorkers--;
+                    return false;
+                }
+
+                if (_startedBackgroundWorkers == 0)
+                {
+                    _allStartedDone.Reset();
+                }
+
+                _startedBackgroundWorkers++;
+                return true;
+            }
+        }
+
+        public bool TryDequeueOrExit(out ScanChild item)
+        {
+            while (true)
+            {
+                _stop.Token.ThrowIfCancellationRequested();
+
+                if (_queue.TryDequeue(out item))
+                {
+                    return true;
+                }
+
+                lock (_workerLock)
+                {
+                    _stop.Token.ThrowIfCancellationRequested();
+
+                    if (!_queue.IsEmpty)
+                    {
+                        continue;
+                    }
+
+                    _activeWorkers--;
+                    return false;
+                }
+            }
+        }
+
+        public void ExitWorkerOnFailure()
+        {
+            lock (_workerLock)
+            {
+                _activeWorkers--;
+            }
+        }
+
+        public void FinishBackgroundWorker()
+        {
+            lock (_workerLock)
+            {
+                _startedBackgroundWorkers--;
+
+                if (_startedBackgroundWorkers == 0)
+                {
+                    _allStartedDone.Set();
+                }
+            }
+        }
+
+        public void WaitAndFinish()
+        {
+            while (true)
+            {
+                _allStartedDone.Wait(CancellationToken.None);
+
+                lock (_workerLock)
+                {
+                    if (_startedBackgroundWorkers == 0)
+                    {
+                        Volatile.Write(ref _finished, true);
+                        return;
+                    }
+                }
+            }
         }
 
         public void Expect(int count)
@@ -454,10 +747,7 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
 
         public void Complete()
         {
-            if (Interlocked.Decrement(ref _pending) == 0)
-            {
-                Queue.CompleteAdding();
-            }
+            Interlocked.Decrement(ref _pending);
         }
 
         public void Fail(Exception exception)
@@ -469,7 +759,25 @@ public class DiskSpaceCalculator(ILogger<DiskSpaceCalculator>? logger = null)
         public void Dispose()
         {
             _stop.Dispose();
-            Queue.Dispose();
+            _allStartedDone.Dispose();
+        }
+
+        private void SpawnWorkersLocked(int count, Action workerEntry)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                _activeWorkers++;
+
+                try
+                {
+                    _ = Task.Factory.StartNew(workerEntry, CancellationToken.None, TaskCreationOptions.DenyChildAttach, _scheduler);
+                }
+                catch
+                {
+                    _activeWorkers--;
+                    throw;
+                }
+            }
         }
     }
 }

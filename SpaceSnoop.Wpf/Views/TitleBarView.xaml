@@ -15,12 +15,22 @@
     <Border Background="{DynamicResource Bg.Surface}"
             BorderBrush="{DynamicResource Border.Subtle}"
             BorderThickness="0,0,0,1"
+            ClipToBounds="True"
             keepshell:TitleBarBehavior.IsWindowChrome="True">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
+            <keepshell:ThemeChromeHost Part="TitleBarBackdrop"
+                                       Grid.ColumnSpan="2" />
+
+            <keepshell:ThemeChromeHost Part="TitleBarOrnament"
+                                       Grid.Column="0"
+                                       Margin="0,0,18,0"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Top" />
 
             <Grid Grid.Column="0"
                   Margin="14,0">
@@ -140,19 +150,19 @@
                         Padding="2,1"
                         Margin="0,4,12,4"
                         VerticalAlignment="Center"
-                        Visibility="{Binding AppUpdate.HasPendingUpdate, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                        Visibility="{Binding AppUpdate.IsPillVisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center">
                         <Button Style="{StaticResource Theme.SegmentButton}"
-                                Command="{Binding AppUpdate.ShowDetailsCommand}"
+                                Command="{Binding AppUpdate.PrimaryActionCommand}"
                                 Padding="5,4,4,4"
                                 MinHeight="24"
                                 VerticalAlignment="Center"
-                                ToolTip="Открыть окно установки обновления"
+                                ToolTip="{Binding AppUpdate.PillTooltip}"
                                 AutomationProperties.Name="Доступно обновление приложения">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Sparkles}"
+                                <iconPacks:PackIconLucide Kind="{Binding AppUpdate.Icon}"
                                                           Width="14"
                                                           Height="14"
                                                           Foreground="{DynamicResource Accent.Text}"
@@ -164,12 +174,13 @@
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource Theme.SegmentButton}"
-                                Command="{Binding AppUpdate.DismissCommand}"
+                                Command="{Binding AppUpdate.SkipCommand}"
                                 Padding="4,4"
                                 MinHeight="24"
                                 VerticalAlignment="Center"
                                 ToolTip="Скрыть для этой версии"
-                                AutomationProperties.Name="Скрыть уведомление об обновлении">
+                                AutomationProperties.Name="Скрыть уведомление об обновлении"
+                                Visibility="{Binding AppUpdate.CanSkip, Converter={StaticResource BoolToVisibility}}">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
                                                       Width="12"
                                                       Height="12"
