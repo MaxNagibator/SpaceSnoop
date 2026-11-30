@@ -16,8 +16,8 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
     private readonly IApplicationLifetime _lifetime;
     private readonly ILogger<UpdateSettingsSectionViewModel> _logger;
     private readonly Lock _installLock = new();
-    private readonly CancellationTokenSource _closeCts = new();
 
+    private CancellationTokenSource? _installCts;
     private Task<bool>? _activeInstallTask;
     private bool _isInstalling;
     private bool _isClosePending;

@@ -52,7 +52,8 @@ public sealed class ThemeUpdateStartup : IDisposable
             provider.GetRequiredService<IShellLauncher>(),
             provider.GetRequiredService<IDialogService>(),
             provider.GetRequiredService<IApplicationLifetime>(),
-            hasPendingAppUpdate: () => provider.GetRequiredService<IUpdateCoordinator>().Pending is not null);
+            hasPendingAppUpdate: () => provider.GetRequiredService<IUpdateCoordinator>().Pending is not null,
+            requestFallbackRestart: App.RequestRestartOnExit);
 
     internal static async Task<bool> RestartApplicationAsync(
         Func<Task<bool>> requestCloseAsync,
@@ -61,7 +62,8 @@ public sealed class ThemeUpdateStartup : IDisposable
         IDialogService dialogs,
         IApplicationLifetime lifetime,
         Func<string?>? resolveExecutable = null,
-        Func<bool>? hasPendingAppUpdate = null)
+        Func<bool>? hasPendingAppUpdate = null,
+        Action? requestFallbackRestart = null)
     {
         if (!await requestCloseAsync())
         {
@@ -72,6 +74,7 @@ public sealed class ThemeUpdateStartup : IDisposable
 
         if (hasPendingAppUpdate?.Invoke() == true)
         {
+            requestFallbackRestart?.Invoke();
             settings.Close();
             lifetime.Shutdown();
             return true;

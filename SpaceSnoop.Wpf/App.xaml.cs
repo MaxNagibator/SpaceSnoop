@@ -13,6 +13,7 @@ namespace SpaceSnoop.Wpf;
 public partial class App : Application
 {
     private static volatile bool _skipUpdateApply;
+    private static volatile bool _restartOnExit;
 
     private ServiceProvider? _services;
     private KeepShellLogging? _logging;
@@ -23,9 +24,20 @@ public partial class App : Application
         _skipUpdateApply = true;
     }
 
+    internal static void RequestRestartOnExit()
+    {
+        _restartOnExit = true;
+    }
+
+    internal static bool ShouldLaunchFallbackRestart(bool restartRequested, bool updateApplied, bool skipUpdateApply)
+    {
+        return restartRequested && !updateApplied && !skipUpdateApply;
+    }
+
     private static void ResetUpdateOnExit()
     {
         _skipUpdateApply = false;
+        _restartOnExit = false;
     }
 
     internal static ServiceProvider ConfigureServices(ISettingsStore settings, KeepShellLogging logging)
@@ -370,9 +382,11 @@ public partial class App : Application
 
         _services?.Dispose();
 
-        if (!_skipUpdateApply)
+        var updateApplied = !_skipUpdateApply && ApplyPendingUpdate();
+
+        if (ShouldLaunchFallbackRestart(_restartOnExit, updateApplied, _skipUpdateApply))
         {
-            ApplyPendingUpdate();
+            LaunchFallbackRestart();
         }
 
         _logging?.Dispose();
@@ -419,13 +433,13 @@ public partial class App : Application
         }
     }
 
-    private void ApplyPendingUpdate()
+    private bool ApplyPendingUpdate()
     {
         var executablePath = Environment.ProcessPath;
 
         if (string.IsNullOrEmpty(executablePath) || _logging is null)
         {
-            return;
+            return false;
         }
 
         try
@@ -434,10 +448,10 @@ public partial class App : Application
 
             if (environment.Kind == UpdateKind.None)
             {
-                return;
+                return false;
             }
 
-            UpdateApplier.TryApplyPending(
+            return UpdateApplier.TryApplyPending(
                 environment.StagingDirectory,
                 executablePath,
                 environment.CurrentVersion,
@@ -447,6 +461,31 @@ public partial class App : Application
         catch (Exception ex)
         {
             _logging.CreateLogger<App>().UpdateApplyFailed(ex);
+            return false;
+        }
+    }
+
+    private void LaunchFallbackRestart()
+    {
+        var executablePath = Environment.ProcessPath;
+
+        if (string.IsNullOrEmpty(executablePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var startInfo = new ProcessStartInfo(executablePath)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(executablePath) ?? string.Empty,
+            };
+            using var process = Process.Start(startInfo);
+        }
+        catch (Exception ex)
+        {
+            _logging?.CreateLogger<App>().UpdateFallbackRestartFailed(ex);
         }
     }
 

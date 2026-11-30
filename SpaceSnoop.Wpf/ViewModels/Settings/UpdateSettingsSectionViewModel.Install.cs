@@ -9,21 +9,28 @@ public sealed partial class UpdateSettingsSectionViewModel
 {
     public void RequestCancelDownload()
     {
+        CancellationTokenSource? cts;
+
         lock (_installLock)
         {
             if (_disposed)
             {
                 return;
             }
+
+            cts = _installCts;
         }
 
-        try
+        if (cts is not null)
         {
-            _closeCts.Cancel();
-        }
-        catch (ObjectDisposedException exception)
-        {
-            _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён");
+            try
+            {
+                cts.Cancel();
+            }
+            catch (ObjectDisposedException exception)
+            {
+                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён");
+            }
         }
 
         if (Coordinator.Stage == UpdateStage.Downloading)
@@ -34,6 +41,7 @@ public sealed partial class UpdateSettingsSectionViewModel
 
     public async Task CancelInstallAsync(CancellationToken cancellationToken = default)
     {
+        CancellationTokenSource? cts;
         Task? active;
 
         lock (_installLock)
@@ -43,17 +51,20 @@ public sealed partial class UpdateSettingsSectionViewModel
                 return;
             }
 
+            cts = _installCts;
             active = _activeInstallTask;
         }
 
-        try
+        if (cts is not null)
         {
-            await _closeCts.CancelAsync().ConfigureAwait(false);
-        }
-        catch (ObjectDisposedException exception)
-        {
-            _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён перед отменой");
-            return;
+            try
+            {
+                await cts.CancelAsync().ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException exception)
+            {
+                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён перед отменой");
+            }
         }
 
         await Coordinator.CancelPendingDownloadsAsync(cancellationToken).ConfigureAwait(false);
@@ -70,7 +81,7 @@ public sealed partial class UpdateSettingsSectionViewModel
         {
             _settingsStore.Changed -= OnSettingsStoreChanged;
 
-            bool canDisposeCts;
+            CancellationTokenSource? cts;
 
             lock (_installLock)
             {
@@ -81,21 +92,19 @@ public sealed partial class UpdateSettingsSectionViewModel
                 }
 
                 _disposed = true;
-                canDisposeCts = _activeInstallTask is null;
+                cts = _installCts;
             }
 
-            try
+            if (cts is not null)
             {
-                _closeCts.Cancel();
-            }
-            catch (ObjectDisposedException exception)
-            {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён при освобождении модели");
-            }
-
-            if (canDisposeCts)
-            {
-                _closeCts.Dispose();
+                try
+                {
+                    cts.Cancel();
+                }
+                catch (ObjectDisposedException exception)
+                {
+                    _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён при освобождении модели");
+                }
             }
         }
 
@@ -180,16 +189,17 @@ public sealed partial class UpdateSettingsSectionViewModel
 
     private async Task DownloadAndApplyAsync()
     {
-        CancellationToken token;
+        using var installCts = new CancellationTokenSource();
+        var token = installCts.Token;
 
         lock (_installLock)
         {
-            if (_disposed || _closeCts.IsCancellationRequested)
+            if (_disposed)
             {
                 return;
             }
 
-            token = _closeCts.Token;
+            _installCts = installCts;
         }
 
         _isInstalling = true;
@@ -251,21 +261,17 @@ public sealed partial class UpdateSettingsSectionViewModel
         }
         finally
         {
-            bool disposeCts;
-
             lock (_installLock)
             {
+                if (ReferenceEquals(_installCts, installCts))
+                {
+                    _installCts = null;
+                }
+
                 if (ReferenceEquals(_activeInstallTask, downloadTask))
                 {
                     _activeInstallTask = null;
                 }
-
-                disposeCts = _disposed && _activeInstallTask is null;
-            }
-
-            if (disposeCts)
-            {
-                _closeCts.Dispose();
             }
         }
     }

@@ -349,6 +349,20 @@ public sealed class ThemeUpdateStartupTests
         var shell = new TrackingShellLauncher(events) { Succeeds = true };
         var dialogs = new NoopDialogs();
         var lifetime = new FakeApplicationLifetime();
+        var fallbackRequested = 0;
+
+        var declined = await ThemeUpdateStartup.RestartApplicationAsync(
+            () => Task.FromResult(false),
+            spy,
+            shell,
+            dialogs,
+            lifetime,
+            () => @"C:\Program Files\SpaceSnoop\SpaceSnoop.exe",
+            hasPendingAppUpdate: () => true,
+            requestFallbackRestart: () => fallbackRequested++);
+
+        Assert.That(declined, Is.False);
+        Assert.That(fallbackRequested, Is.Zero);
 
         var restarted = await ThemeUpdateStartup.RestartApplicationAsync(
             () => Task.FromResult(true),
@@ -357,11 +371,13 @@ public sealed class ThemeUpdateStartupTests
             dialogs,
             lifetime,
             () => @"C:\Program Files\SpaceSnoop\SpaceSnoop.exe",
-            hasPendingAppUpdate: () => true);
+            hasPendingAppUpdate: () => true,
+            requestFallbackRestart: () => fallbackRequested++);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(restarted, Is.True);
+            Assert.That(fallbackRequested, Is.EqualTo(1));
             Assert.That(dialogs.LastErrorMessage, Is.Null);
             Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             Assert.That(spy.FlushCalls, Is.EqualTo(1));

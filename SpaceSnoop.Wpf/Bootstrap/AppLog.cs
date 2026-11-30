@@ -433,6 +433,9 @@ internal static partial class AppLog
     [LoggerMessage(EventId = 1811, Level = LogLevel.Warning, Message = "Не удалось загрузить историю изменений")]
     public static partial void UpdateChangelogFailed(this ILogger logger, Exception exception);
 
+    [LoggerMessage(EventId = 1812, Level = LogLevel.Warning, Message = "Не удалось перезапустить приложение после отложенного обновления")]
+    public static partial void UpdateFallbackRestartFailed(this ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 1900, Level = LogLevel.Information, Message = "Пакетное сравнение начато: пар {Total}")]
     public static partial void OverviewCompareStarted(this ILogger logger, int total);
 

@@ -446,6 +446,156 @@ public class UpdateCheckTests
         }
     }
 
+    [Test]
+    public async Task Повторная_установка_работает_после_отмены_закрытия_и_прерванной_загрузки()
+    {
+        var tempDir = CreateTempDir();
+        try
+        {
+            var exePath = Path.Combine(tempDir, "SpaceSnoop.Wpf.exe");
+            await File.WriteAllBytesAsync(exePath, [1, 2]);
+
+            var payload = new byte[] { 5, 6, 7, 8 };
+            var sha256 = Convert.ToHexStringLower(SHA256.HashData(payload));
+            var manifestJson = $$"""
+                {
+                  "version": "9.9.0",
+                  "variants": [
+                    { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v9.9.0.exe", "sha256": "{{sha256}}", "size": {{payload.Length}} }
+                  ]
+                }
+                """;
+
+            var release = new ReleaseInfo(
+                "v9.9.0",
+                "https://github.com/MaxNagibator/SpaceSnoop/releases/tag/v9.9.0",
+                string.Empty,
+                false,
+                false,
+                [
+                    new("SpaceSnoop-v9.9.0.exe", "https://example.test/990", payload.Length),
+                    new(ReleaseManifest.AssetName, "https://example.test/manifest", manifestJson.Length),
+                ],
+                "SpaceSnoop 9.9.0",
+                DateTimeOffset.UtcNow);
+
+            var source = new FakeReleaseSource([release], manifestJson, payload)
+            {
+                WaitOnDownload = true,
+            };
+
+            var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, exePath, "x64");
+            ISettingsStore store = new MemorySettings();
+            var options = UpdateSetup.CreateOptions();
+            var keys = UpdateSetup.SettingsKeys;
+            var updateSettings = new SettingsStoreUpdateSettings(store, options, keys);
+            var coordinator = new UpdateCoordinator(
+                new UpdateChecker(source, env, options.Check),
+                new SingleFileSwapInstaller(new UpdateDownloader(source), env),
+                updateSettings,
+                env);
+
+            var lifetime = new FakeApplicationLifetime();
+            using var section = new UpdateSettingsSectionViewModel(
+                updateSettings,
+                coordinator,
+                options,
+                env,
+                store,
+                keys,
+                new NoopDialogs(show: vm =>
+                {
+                    if (vm is UpdateDetailsDialogViewModel details)
+                    {
+                        details.ChoosePrimaryCommand.Execute(null);
+                    }
+
+                    return true;
+                }),
+                new FakeUiDispatcher(),
+                new FakeShellLauncher(),
+                lifetime,
+                NullLogger<UpdateSettingsSectionViewModel>.Instance);
+
+            section.RequestCancelDownload();
+            await section.CancelInstallAsync();
+
+            await coordinator.CheckAsync(manual: true, CancellationToken.None);
+
+            var firstInstall = section.InstallUpdateCommand.ExecuteAsync(null);
+            await source.DownloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await section.CancelInstallAsync();
+            await firstInstall;
+
+            Assert.That(coordinator.Pending, Is.Null);
+            Assert.That(lifetime.ShutdownCalls, Is.Zero);
+
+            source.WaitOnDownload = false;
+            await section.InstallUpdateCommand.ExecuteAsync(null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(coordinator.Pending, Is.Not.Null);
+                Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
+                Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
+            }
+        }
+        finally
+        {
+            TryDeleteDir(tempDir);
+        }
+    }
+
+    [TestCase(true, true, false, false, TestName = "Применённое обновление само перезапустило приложение – запасной запуск не нужен")]
+    [TestCase(true, false, false, true, TestName = "Запрошенный перезапуск при неприменённом обновлении запускает запасной процесс")]
+    [TestCase(false, false, false, false, TestName = "Обычный выход без запроса перезапуска не запускает новый процесс")]
+    [TestCase(true, false, true, false, TestName = "Флаг пропуска при выходе блокирует и запасной запуск")]
+    public void Запасной_перезапуск_при_выходе_срабатывает_только_после_запроса_и_при_неприменённом_обновлении(
+        bool restartRequested,
+        bool updateApplied,
+        bool skipUpdateApply,
+        bool expected)
+    {
+        Assert.That(App.ShouldLaunchFallbackRestart(restartRequested, updateApplied, skipUpdateApply), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Фоновая_проверка_стартует_сразу_после_закрытия_карточки_первого_запуска()
+    {
+        ISettingsStore store = new MemorySettings();
+        store.SetBool(SettingsKeys.WelcomePending, true);
+        var options = UpdateSetup.CreateOptions();
+        var updateSettings = new SettingsStoreUpdateSettings(store, options, UpdateSetup.SettingsKeys);
+        var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, @"C:\app\SpaceSnoop.Wpf.exe", "x64");
+        var source = new FakeReleaseSource([], "{}");
+        var coordinator = new UpdateCoordinator(
+            new UpdateChecker(source, env, options.Check),
+            new SingleFileSwapInstaller(new UpdateDownloader(source), env),
+            updateSettings,
+            env);
+
+        using var service = new UpdateBackgroundService(
+            coordinator,
+            env,
+            updateSettings,
+            store,
+            NullLogger<UpdateBackgroundService>.Instance,
+            TimeProvider.System,
+            TimeSpan.Zero);
+
+        service.Start();
+        await Task.Delay(50);
+
+        Assert.That(source.CheckCalls, Is.Zero);
+
+        store.SetBool(SettingsKeys.WelcomePending, false);
+        await source.CheckEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(source.CheckCalls, Is.EqualTo(1));
+
+        await service.StopAsync();
+    }
+
     private static string CreateTempDir()
     {
         var path = Path.Combine(Path.GetTempPath(), "spacesnoop-updates-test-" + Guid.NewGuid().ToString("N"));
@@ -473,17 +623,25 @@ public class UpdateCheckTests
         string manifestJson,
         byte[]? payload = null) : IReleaseSource
     {
-        public bool WaitOnDownload { get; init; }
+        public bool WaitOnDownload { get; set; }
+
+        public int CheckCalls { get; private set; }
+
+        public TaskCompletionSource CheckEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource DownloadEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
         {
+            CheckCalls++;
+            CheckEntered.TrySetResult();
             return Task.FromResult(releases.FirstOrDefault());
         }
 
         public Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
         {
+            CheckCalls++;
+            CheckEntered.TrySetResult();
             return Task.FromResult(releases);
         }
 

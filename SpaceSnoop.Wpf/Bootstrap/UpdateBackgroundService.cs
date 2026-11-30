@@ -153,6 +153,11 @@ public sealed class UpdateBackgroundService : IDisposable
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                if (_store.GetBool(Storage.SettingsKeys.WelcomePending))
+                {
+                    await WaitForWelcomeDismissedAsync(cancellationToken).ConfigureAwait(false);
+                }
+
                 await RunIterationAsync(cancellationToken).ConfigureAwait(false);
 
                 var interval = UpdateSchedule.ClampInterval(_settings.CheckInterval, UpdateOptions.DefaultCheckInterval);
@@ -166,6 +171,45 @@ public sealed class UpdateBackgroundService : IDisposable
         catch (Exception exception)
         {
             _logger.LogError(exception, "Фоновая проверка обновлений остановлена из-за ошибки");
+        }
+    }
+
+    private async Task WaitForWelcomeDismissedAsync(CancellationToken cancellationToken)
+    {
+        if (!_store.GetBool(Storage.SettingsKeys.WelcomePending))
+        {
+            return;
+        }
+
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void OnChanged(object? sender, string key)
+        {
+            if (string.Equals(key, Storage.SettingsKeys.WelcomePending, StringComparison.Ordinal)
+                && !_store.GetBool(Storage.SettingsKeys.WelcomePending))
+            {
+                ready.TrySetResult();
+            }
+        }
+
+        _store.Changed += OnChanged;
+
+        try
+        {
+            if (!_store.GetBool(Storage.SettingsKeys.WelcomePending))
+            {
+                return;
+            }
+
+            using var registration = cancellationToken.Register(
+                static (state, token) => ((TaskCompletionSource)state!).TrySetCanceled(token),
+                ready);
+
+            await ready.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            _store.Changed -= OnChanged;
         }
     }
 }

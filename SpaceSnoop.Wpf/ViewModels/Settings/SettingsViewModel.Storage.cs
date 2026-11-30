@@ -97,6 +97,10 @@ public sealed partial class SettingsViewModel
                 return;
             }
         }
+        else
+        {
+            App.RequestRestartOnExit();
+        }
 
         _lifetime.Shutdown();
     }
