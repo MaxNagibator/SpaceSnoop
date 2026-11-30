@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using KeepShell.Updates;
+using System.ComponentModel;
 
 namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
@@ -7,7 +8,7 @@ public sealed partial class FirstRunViewModel : ObservableObject
     private readonly ISettingsStore _settings;
     private readonly ScanPreferences _scan;
     private readonly OperationPreferences _operations;
-    private readonly UpdatePreferences _updates;
+    private readonly IUpdateSettings _updates;
     private readonly Func<Task<bool>> _restart;
 
     private bool _initialFastScan;
@@ -57,8 +58,18 @@ public sealed partial class FirstRunViewModel : ObservableObject
 
     public bool CheckUpdates
     {
-        get => _updates.CheckOnStartup;
-        set => _updates.CheckOnStartup = value;
+        get => _updates.AutomaticCheckEnabled;
+        set
+        {
+            if (_updates.AutomaticCheckEnabled == value)
+            {
+                return;
+            }
+
+            _updates.AutomaticCheckEnabled = value;
+            _updates.Save();
+            OnPropertyChanged();
+        }
     }
 
     public FirstRunViewModel(
@@ -66,7 +77,7 @@ public sealed partial class FirstRunViewModel : ObservableObject
         ScanPreferences scan,
         OperationPreferences operations,
         ThemeSelectionViewModel theme,
-        UpdatePreferences updates,
+        IUpdateSettings updates,
         bool isElevated,
         Func<Task<bool>> restart)
     {
@@ -83,7 +94,7 @@ public sealed partial class FirstRunViewModel : ObservableObject
 
         scan.PropertyChanged += OnScanChanged;
         operations.PropertyChanged += OnOperationsChanged;
-        updates.PropertyChanged += OnUpdatesChanged;
+        settings.Changed += OnSettingsChanged;
     }
 
     internal void ShowForAutomation(bool isElevated)
@@ -114,9 +125,11 @@ public sealed partial class FirstRunViewModel : ObservableObject
             Theme.CurrentKey = _initialThemeKey;
         }
 
-        if (_updates.CheckOnStartup != _initialCheckUpdates)
+        if (_updates.AutomaticCheckEnabled != _initialCheckUpdates)
         {
-            _updates.CheckOnStartup = _initialCheckUpdates;
+            _updates.AutomaticCheckEnabled = _initialCheckUpdates;
+            _updates.Save();
+            OnPropertyChanged(nameof(CheckUpdates));
         }
 
         Complete();
@@ -148,7 +161,7 @@ public sealed partial class FirstRunViewModel : ObservableObject
         _initialFastScan = _scan.MftEnabled;
         _initialDeleteMode = _operations.DeleteMode;
         _initialThemeKey = Theme.CurrentKey;
-        _initialCheckUpdates = _updates.CheckOnStartup;
+        _initialCheckUpdates = _updates.AutomaticCheckEnabled;
     }
 
     private void Complete()
@@ -173,9 +186,9 @@ public sealed partial class FirstRunViewModel : ObservableObject
         }
     }
 
-    private void OnUpdatesChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnSettingsChanged(object? sender, string key)
     {
-        if (e.PropertyName == nameof(UpdatePreferences.CheckOnStartup))
+        if (string.Equals(key, UpdateSetup.SettingsKeys.AutomaticCheckEnabled, StringComparison.Ordinal))
         {
             OnPropertyChanged(nameof(CheckUpdates));
         }

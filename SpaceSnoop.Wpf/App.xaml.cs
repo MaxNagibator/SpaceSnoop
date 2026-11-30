@@ -1,5 +1,6 @@
 ﻿using KeepShell.Diagnostics;
 using KeepShell.Services;
+using KeepShell.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using SpaceSnoop.Wpf.Views;
@@ -11,9 +12,21 @@ namespace SpaceSnoop.Wpf;
 
 public partial class App : Application
 {
+    private static volatile bool _skipUpdateApply;
+
     private ServiceProvider? _services;
     private KeepShellLogging? _logging;
     private ISettingsStore? _settings;
+
+    internal static void SkipUpdateOnExit()
+    {
+        _skipUpdateApply = true;
+    }
+
+    private static void ResetUpdateOnExit()
+    {
+        _skipUpdateApply = false;
+    }
 
     internal static ServiceProvider ConfigureServices(ISettingsStore settings, KeepShellLogging logging)
     {
@@ -47,7 +60,7 @@ public partial class App : Application
         services.AddSingleton<ShellPreferences>();
         services.AddSingleton<OperationPreferences>();
         services.AddSingleton<ScanPreferences>();
-        services.AddSingleton<UpdatePreferences>();
+        services.AddSpaceSnoopUpdates(settings);
         services.AddSingleton<ThemeSelectionViewModel>();
         services.AddSingleton(AppThemes.Packages);
         services.AddSingleton(AppThemes.Catalog);
@@ -153,7 +166,6 @@ public partial class App : Application
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<SettingsViewModel>();
 
-        services.AddSingleton<AppUpdateViewModel>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -183,12 +195,14 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        ResetUpdateOnExit();
         var startedAt = Stopwatch.GetTimestamp();
 
         base.OnStartup(e);
 
         var syncIndex = Array.FindIndex(e.Args, static arg => string.Equals(arg, AppInfo.SyncArgument, StringComparison.OrdinalIgnoreCase));
         var galleryIndex = Array.FindIndex(e.Args, static arg => string.Equals(arg, AppInfo.GalleryArgument, StringComparison.OrdinalIgnoreCase));
+        var isFinalizeUpdate = e.Args.Any(static arg => string.Equals(arg, UpdateApplier.FinalizeArgument, StringComparison.OrdinalIgnoreCase));
 
         GalleryFixture? galleryFixture = null;
         string logsDirectory;
@@ -223,8 +237,14 @@ public partial class App : Application
             return;
         }
 
+        if (isFinalizeUpdate)
+        {
+            FinalizeUpdate();
+        }
+
         if (syncIndex >= 0)
         {
+            SkipUpdateOnExit();
             var profileId = (syncIndex + 1) < e.Args.Length ? e.Args[syncIndex + 1] : null;
             RunHeadlessSync(profileId);
             return;
@@ -232,6 +252,7 @@ public partial class App : Application
 
         if (galleryIndex >= 0)
         {
+            SkipUpdateOnExit();
             RunGallery(e.Args.Skip(galleryIndex + 1), galleryFixture);
             return;
         }
@@ -267,6 +288,7 @@ public partial class App : Application
 
                 if (AdminElevation.TryRestartAsAdmin())
                 {
+                    SkipUpdateOnExit();
                     Log.Information("Перезапуск с правами администратора по настройке запуска");
                     Shutdown();
                     return;
@@ -323,6 +345,7 @@ public partial class App : Application
 
             _ = Task.Run(() => ScheduleReconciler.Reconcile(settings, _logging.CreateLogger<ScheduleViewModel>()));
             _services.GetRequiredService<ThemeUpdateStartup>().Start();
+            _services.GetRequiredService<UpdateBackgroundService>().Start();
 
             splash.Dispose();
             splash = null;
@@ -338,15 +361,98 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_services is not null)
+        {
+            StopBackgroundUpdates(_services);
+        }
+
         _settings?.Close();
 
         _services?.Dispose();
+
+        if (!_skipUpdateApply)
+        {
+            ApplyPendingUpdate();
+        }
+
         _logging?.Dispose();
         base.OnExit(e);
     }
 
+    private void FinalizeUpdate()
+    {
+        var executablePath = Environment.ProcessPath;
+
+        if (string.IsNullOrEmpty(executablePath) || _logging is null)
+        {
+            return;
+        }
+
+        try
+        {
+            UpdateFinalizer.Run(
+                UpdateEnvironment.GetStagingDirectory(executablePath),
+                executablePath,
+                _logging.CreateLogger<App>());
+        }
+        catch (Exception ex)
+        {
+            _logging.CreateLogger<App>().UpdateFinalizeFailed(ex);
+        }
+    }
+
+    private void StopBackgroundUpdates(ServiceProvider services)
+    {
+        try
+        {
+            var background = services.GetService<UpdateBackgroundService>();
+
+            if (background is not null)
+            {
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                Task.Run(() => background.StopAsync(timeoutCts.Token)).GetAwaiter().GetResult();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logging?.CreateLogger<App>().UpdateBackgroundStopFailed(ex);
+        }
+    }
+
+    private void ApplyPendingUpdate()
+    {
+        var executablePath = Environment.ProcessPath;
+
+        if (string.IsNullOrEmpty(executablePath) || _logging is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var environment = UpdateEnvironment.FromEntryAssembly();
+
+            if (environment.Kind == UpdateKind.None)
+            {
+                return;
+            }
+
+            UpdateApplier.TryApplyPending(
+                environment.StagingDirectory,
+                executablePath,
+                environment.CurrentVersion,
+                new ProcessRelauncher(_logging.LoggerFactory.CreateLogger<ProcessRelauncher>()),
+                _logging.CreateLogger<App>());
+        }
+        catch (Exception ex)
+        {
+            _logging.CreateLogger<App>().UpdateApplyFailed(ex);
+        }
+    }
+
     private void ReportStartupFailure(Exception exception, string? logsDirectory)
     {
+        SkipUpdateOnExit();
         Log.Fatal(exception, $"{AppInfo.Name}.Wpf не смог запуститься");
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -464,7 +570,7 @@ public partial class App : Application
                 ISettingsStore settings = new SettingsStore(settingsPath);
                 _settings = settings;
                 SyncProfileStore.Save(settings, GalleryFixtures.Profiles(fixture));
-                settings.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
+                settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, false);
                 settings.SetDouble(SettingsKeys.FontScale, options.Arguments.FontScale);
 
                 ThemeManager.Apply(AppThemes.LightKey);

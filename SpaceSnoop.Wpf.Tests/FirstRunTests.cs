@@ -1,7 +1,10 @@
 ﻿using KeepShell.Bootstrap;
 using KeepShell.Services;
 using KeepShell.Testing;
+using KeepShell.Updates;
+using KeepShell.Updates.Wpf;
 using KeepShell.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
 using SpaceSnoop.Wpf.ViewModels;
@@ -61,7 +64,7 @@ public class FirstRunTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.True);
-            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.UpdateCheckOnStartup, true), Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.False);
             Assert.That(card.IsVisible, Is.True);
         }
     }
@@ -316,9 +319,31 @@ public class FirstRunTests
     [TestCase(true, false, true, TestName = "Проверка обновлений на старте идёт, когда карточка закрыта")]
     [TestCase(true, true, false, TestName = "Проверка обновлений на старте ждёт закрытия карточки первого запуска")]
     [TestCase(false, false, false, TestName = "Выключенная проверка обновлений на старте не идёт")]
-    public void Проверка_обновлений_на_старте(bool checkOnStartup, bool welcomePending, bool expected)
+    public async Task Проверка_обновлений_на_старте(bool checkOnStartup, bool welcomePending, bool expected)
     {
-        Assert.That(AppUpdateViewModel.ChecksOnStartup(checkOnStartup, welcomePending), Is.EqualTo(expected));
+        ISettingsStore settings = new MemorySettings();
+        settings.SetBool(SettingsKeys.WelcomePending, welcomePending);
+        settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, checkOnStartup);
+
+        var options = UpdateSetup.CreateOptions();
+        var updateSettings = new SettingsStoreUpdateSettings(settings, options, UpdateSetup.SettingsKeys);
+        var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, @"C:\app\SpaceSnoop.exe", "x64");
+        var source = new CountingReleaseSource();
+        var coordinator = new UpdateCoordinator(
+            new UpdateChecker(source, env, options.Check),
+            new SingleFileSwapInstaller(new UpdateDownloader(source), env),
+            updateSettings,
+            env);
+        using var service = new UpdateBackgroundService(
+            coordinator,
+            env,
+            updateSettings,
+            settings,
+            NullLogger<UpdateBackgroundService>.Instance);
+
+        await service.RunIterationAsync(CancellationToken.None);
+
+        Assert.That(source.Calls > 0, Is.EqualTo(expected));
     }
 
     [Test]
@@ -433,7 +458,7 @@ public class FirstRunTests
             Assert.That(card.CheckUpdates, Is.EqualTo(initialUpdates));
             Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.EqualTo(initialFastScan));
             Assert.That(((ISettingsStore)settings).GetEnum(SettingsKeys.DeleteMode, DeleteMode.RecycleBin), Is.EqualTo(initialDeleteMode));
-            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.UpdateCheckOnStartup, true), Is.EqualTo(initialUpdates));
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.EqualTo(initialUpdates));
         }
     }
 
@@ -456,7 +481,7 @@ public class FirstRunTests
             Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.WelcomePending, true), Is.False);
             Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.ScanMftEnabled), Is.True);
             Assert.That(((ISettingsStore)settings).GetEnum(SettingsKeys.DeleteMode, DeleteMode.RecycleBin), Is.EqualTo(DeleteMode.Permanent));
-            Assert.That(((ISettingsStore)settings).GetBool(SettingsKeys.UpdateCheckOnStartup, true), Is.False);
+            Assert.That(((ISettingsStore)settings).GetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, true), Is.False);
         }
     }
 
@@ -474,6 +499,28 @@ public class FirstRunTests
         Func<Task<bool>> restart,
         OperationPreferences? operations = null)
     {
-        return new(settings, new(settings), operations ?? new(settings), new(settings), new(settings), isElevated, restart);
+        var updateSettings = new SettingsStoreUpdateSettings(settings, UpdateSetup.CreateOptions(), UpdateSetup.SettingsKeys);
+        return new(settings, new(settings), operations ?? new(settings), new(settings), updateSettings, isElevated, restart);
+    }
+
+    private sealed class CountingReleaseSource : IReleaseSource
+    {
+        public int Calls { get; private set; }
+
+        public Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<ReleaseInfo?>(null);
+        }
+
+        public Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<ReleaseInfo>>([]);
+        }
+
+        public Task<string?> DownloadTextAsync(string url, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task DownloadFileAsync(string url, string destinationPath, IProgress<int>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

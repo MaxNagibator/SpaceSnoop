@@ -12,7 +12,7 @@ public partial class AboutView : UserControl, IView<AboutViewModel>
     {
         if (DataContext is AboutViewModel viewModel)
         {
-            viewModel.Updater.LoadChangelogCommand.Execute(null);
+            viewModel.LoadChangelogCommand.Execute(null);
         }
     }
 }

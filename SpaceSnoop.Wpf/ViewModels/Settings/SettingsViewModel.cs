@@ -50,9 +50,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
 
     public ScanPreferences Scan { get; }
 
-    public UpdatePreferences Update { get; }
-
-    public AppUpdateViewModel Updater { get; }
+    public UpdateSettingsSectionViewModel Updater { get; }
 
     public McpPreferences Mcp { get; }
 
@@ -221,8 +219,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         ShellPreferences shell,
         OperationPreferences operations,
         ScanPreferences scan,
-        UpdatePreferences update,
-        AppUpdateViewModel updater,
+        UpdateSettingsSectionViewModel updater,
         McpPreferences mcp,
         McpServerController mcpServer,
         AgentPreferences agent,
@@ -244,7 +241,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         Shell = shell;
         Operations = operations;
         Scan = scan;
-        Update = update;
         Updater = updater;
         Mcp = mcp;
         McpServer = mcpServer;
@@ -261,7 +257,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
             shell,
             scan,
             operations,
-            update,
+            updater,
             mcp,
             agent,
             settings,
@@ -278,7 +274,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         Shell.PropertyChanged += OnPreferencesPropertyChanged;
         Scan.PropertyChanged += OnPreferencesPropertyChanged;
         Operations.PropertyChanged += OnPreferencesPropertyChanged;
-        Update.PropertyChanged += OnPreferencesPropertyChanged;
+        Updater.PropertyChanged += OnPreferencesPropertyChanged;
         Agent.PropertyChanged += OnPreferencesPropertyChanged;
 
         Sections.Restore(settings.GetStringValue(SettingsKeys.SettingsSection));
@@ -335,7 +331,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
                 "update",
                 "Обновления",
                 PackIconLucideKind.Download,
-                "репозиторий обновлений проверять обновления при запуске проверка автоматически автоматическое скачивать новую версию рядом с программой скачивание изменения github релизы changelog"),
+                "репозиторий обновлений проверять обновления автоматически автоматическая проверка проверки интервал ч часов загружать загрузка и устанавливать при выходе обновление обновлять сборку сборки без встроенного .net net github релизы сбросить пропуск"),
             new SettingsSection(
                 "storage",
                 "Файлы и хранение",
@@ -389,12 +385,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         OnPropertyChanged(nameof(AgentModelHint));
         OnPropertyChanged(nameof(AgentConsentLabel));
         OnPropertyChanged(nameof(AgentConsentHint));
-    }
-
-    [RelayCommand]
-    private void SetUpdateRepository(string repository)
-    {
-        Update.Repository = repository;
     }
 
     [RelayCommand]

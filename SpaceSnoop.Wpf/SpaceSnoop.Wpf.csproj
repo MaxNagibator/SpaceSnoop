@@ -14,12 +14,17 @@
     <DisableMicrosoftExtensionsLoggingSourceGenerator>true</DisableMicrosoftExtensionsLoggingSourceGenerator>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <KeepShellBuildStamp>true</KeepShellBuildStamp>
+    <GitHubRepository>MaxNagibator/SpaceSnoop</GitHubRepository>
+    <KeepShellUpdateKind Condition="'$(PublishSingleFile)' == 'true'">SingleFile</KeepShellUpdateKind>
     <PortableBuild Condition="'$(PortableBuild)' == ''">false</PortableBuild>
     <!-- Self-contained single-file WPF requires IncludeAllContentForSelfExtract for C++/CLI DirectWriteForwarder.dll -->
     <NoWarn>$(NoWarn);NETSDK1244</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="GitHubRepository" Value="$(GitHubRepository)" />
+    <AssemblyMetadata Condition="'$(KeepShellUpdateKind)' != ''" Include="KeepShellUpdateKind" Value="$(KeepShellUpdateKind)" />
+    <AssemblyMetadata Condition="'$(SelfContained)' != ''" Include="KeepShellSelfContained" Value="$(SelfContained)" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>PortableBuild</_Parameter1>
       <_Parameter2>$(PortableBuild)</_Parameter2>

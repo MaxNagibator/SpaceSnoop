@@ -86,13 +86,16 @@ public sealed partial class SettingsViewModel
         _settings.DiscardPending();
         _settings.Close();
 
-        var executable = Environment.ProcessPath;
-
-        if (string.IsNullOrEmpty(executable) || !_shell.Start(executable))
+        if (Updater.Pending is null)
         {
-            _dialogs.Error("Расположение данных", "Данные перенесены, но перезапустить программу не удалось – закройте и откройте её сами.");
+            var executable = Environment.ProcessPath;
 
-            return;
+            if (string.IsNullOrEmpty(executable) || !_shell.Start(executable))
+            {
+                _dialogs.Error("Расположение данных", "Данные перенесены, но перезапустить программу не удалось – закройте и откройте её сами.");
+
+                return;
+            }
         }
 
         _lifetime.Shutdown();

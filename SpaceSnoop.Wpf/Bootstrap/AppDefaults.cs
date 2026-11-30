@@ -1,4 +1,5 @@
 ﻿using KeepShell.Diagnostics;
+using KeepShell.Updates;
 using Serilog.Events;
 using System.IO.Compression;
 
@@ -162,9 +163,10 @@ public static class AppDefaults
     public const int DiagnosticsNameAttempts = 100;
 
     public const string UpdateRepositoryDefault = AppInfo.RepoSlug;
-    public const bool UpdateCheckOnStartupDefault = true;
-    public const bool UpdateAutoDownloadDefault = false;
-    public const long SelfContainedExeThreshold = 50_000_000;
+    public const bool UpdateAutomaticCheckDefault = true;
+    public const int UpdateCheckIntervalHoursDefault = 24;
+    public const UpdateApplyMode UpdateApplyModeDefault = UpdateApplyMode.Notify;
+    public const bool UpdateAllowFrameworkDependentDefault = true;
 
     public static readonly IReadOnlyDictionary<string, LogEventLevel> LogLevelOverrides = new Dictionary<string, LogEventLevel>
     {

@@ -35,6 +35,8 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     private readonly NavigationItem _syncItem;
 
+    private readonly UpdateSettingsSectionViewModel? _updateSettings;
+
     public bool IsNavigationLocked => _scan.IsExporting;
 
     public ToastHostViewModel Toasts { get; }
@@ -45,7 +47,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     public ShellPreferences Preferences { get; }
 
-    public AppUpdateViewModel AppUpdate { get; }
+    public UpdateBannerViewModel AppUpdate { get; }
 
     public bool IsElevated { get; } = AdminElevation.IsElevated;
 
@@ -70,16 +72,18 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         ModalHostViewModel modal,
         AgentPreferences agent,
         ShellPreferences preferences,
-        AppUpdateViewModel appUpdate,
+        UpdateBannerViewModel appUpdate,
         ToastHostViewModel toasts,
         PerformanceHudViewModel hud,
-        AppNavigator navigator)
+        AppNavigator navigator,
+        UpdateSettingsSectionViewModel? updateSettings = null)
         : base(modal)
     {
         _scan = scan;
         _cleanup = cleanup;
         _sync = sync;
         _chat = chat;
+        _updateSettings = updateSettings;
         Toasts = toasts;
         Hud = hud;
         Theme = theme;
@@ -135,8 +139,25 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         IsNavCollapsed = Preferences.NavCollapsed;
         Preferences.PropertyChanged += OnPreferencesChanged;
         Selected = ResolveStartupSection();
+    }
 
-        AppUpdate.Start();
+    public override bool RequestClose()
+    {
+        AppUpdate.CancelDownload();
+        _updateSettings?.RequestCancelDownload();
+        return base.RequestClose();
+    }
+
+    public override async Task<bool> RequestCloseAsync()
+    {
+        await AppUpdate.CancelInstallAsync();
+
+        if (_updateSettings is not null)
+        {
+            await _updateSettings.CancelInstallAsync();
+        }
+
+        return await base.RequestCloseAsync().ConfigureAwait(true);
     }
 
     public bool TryNavigate(string sectionKey)

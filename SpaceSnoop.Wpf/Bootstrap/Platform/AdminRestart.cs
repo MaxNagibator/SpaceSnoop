@@ -9,6 +9,7 @@ public static class AdminRestart
             return false;
         }
 
+        App.SkipUpdateOnExit();
         lifetime.Shutdown();
         return true;
     }

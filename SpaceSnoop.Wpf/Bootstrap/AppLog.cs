@@ -421,6 +421,18 @@ internal static partial class AppLog
     [LoggerMessage(EventId = 1807, Level = LogLevel.Warning, Message = "Не удалось перезапустить приложение после обновления тем")]
     public static partial void ThemeUpdateRestartFailed(this ILogger logger, Exception exception);
 
+    [LoggerMessage(EventId = 1808, Level = LogLevel.Warning, Message = "Не удалось завершить очистку после обновления")]
+    public static partial void UpdateFinalizeFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1809, Level = LogLevel.Warning, Message = "Не удалось применить отложенное обновление при выходе")]
+    public static partial void UpdateApplyFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1810, Level = LogLevel.Warning, Message = "Не удалось остановить фоновый сервис обновлений при выходе")]
+    public static partial void UpdateBackgroundStopFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1811, Level = LogLevel.Warning, Message = "Не удалось загрузить историю изменений")]
+    public static partial void UpdateChangelogFailed(this ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 1900, Level = LogLevel.Information, Message = "Пакетное сравнение начато: пар {Total}")]
     public static partial void OverviewCompareStarted(this ILogger logger, int total);
 

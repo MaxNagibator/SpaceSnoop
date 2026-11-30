@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using KeepShell.Updates;
+using System.IO;
 
 namespace SpaceSnoop.Wpf.Bootstrap.Gallery;
 
@@ -101,9 +102,9 @@ public static class GalleryFixtures
         ];
     }
 
-    public static IReadOnlyList<ReleaseNoteViewModel> Changelog()
+    public static IReadOnlyList<ReleaseChangelogEntry> Changelog()
     {
-        IReadOnlyList<ReleaseChangeGroupViewModel> groups =
+        IReadOnlyList<ReleaseChangeGroup> groups =
         [
             new(
                 "Сканирование и дерево",
@@ -121,6 +122,7 @@ public static class GalleryFixtures
         return
         [
             new(
+                $"v{AppInfo.Version}",
                 $"v{AppInfo.Version}",
                 "2026-11-09",
                 groups.SelectMany(static group => group.Items).ToList(),

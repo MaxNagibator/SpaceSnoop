@@ -1,4 +1,5 @@
 ﻿using KeepShell.Services;
+using KeepShell.Updates;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace SpaceSnoop.Wpf.Bootstrap;
@@ -50,7 +51,8 @@ public sealed class ThemeUpdateStartup : IDisposable
             provider.GetRequiredService<ISettingsStore>(),
             provider.GetRequiredService<IShellLauncher>(),
             provider.GetRequiredService<IDialogService>(),
-            provider.GetRequiredService<IApplicationLifetime>());
+            provider.GetRequiredService<IApplicationLifetime>(),
+            hasPendingAppUpdate: () => provider.GetRequiredService<IUpdateCoordinator>().Pending is not null);
 
     internal static async Task<bool> RestartApplicationAsync(
         Func<Task<bool>> requestCloseAsync,
@@ -58,7 +60,8 @@ public sealed class ThemeUpdateStartup : IDisposable
         IShellLauncher shell,
         IDialogService dialogs,
         IApplicationLifetime lifetime,
-        Func<string?>? resolveExecutable = null)
+        Func<string?>? resolveExecutable = null,
+        Func<bool>? hasPendingAppUpdate = null)
     {
         if (!await requestCloseAsync())
         {
@@ -66,6 +69,13 @@ public sealed class ThemeUpdateStartup : IDisposable
         }
 
         settings.Flush();
+
+        if (hasPendingAppUpdate?.Invoke() == true)
+        {
+            settings.Close();
+            lifetime.Shutdown();
+            return true;
+        }
 
         var executable = resolveExecutable is not null ? resolveExecutable() : Environment.ProcessPath;
 

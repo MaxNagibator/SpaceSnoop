@@ -54,10 +54,10 @@
 
             <WrapPanel Margin="0,16,0,-8">
                 <Button Style="{StaticResource Button.Primary}"
-                        Command="{Binding Updater.ShowDetailsCommand}"
+                        Command="{Binding Updater.InstallUpdateCommand}"
                         Margin="0,0,10,8"
-                        ToolTip="Посмотреть список изменений и скачать новую версию"
-                        Visibility="{Binding Updater.HasPendingUpdate, Converter={StaticResource BoolToVisibility}}">
+                        ToolTip="Посмотреть список изменений и установить новую версию"
+                        Visibility="{Binding Updater.HasAction, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Download}"
                                                   Width="15"
@@ -71,6 +71,7 @@
 
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding Updater.CheckNowCommand}"
+                        IsEnabled="{Binding Updater.CanCheckNow}"
                         Margin="0,0,10,8"
                         ToolTip="Проверить наличие новой версии на GitHub">
                     <StackPanel Orientation="Horizontal">
@@ -130,12 +131,12 @@
                 </Button>
             </WrapPanel>
 
-            <TextBlock Text="{Binding Updater.CheckStatus}"
+            <TextBlock Text="{Binding Updater.StatusText}"
                        Style="{StaticResource TextBlock.Subtle}"
                        Foreground="{DynamicResource Fg.Secondary}"
                        TextWrapping="Wrap"
                        Margin="0,10,0,0"
-                       Visibility="{Binding Updater.HasCheckStatus, Converter={StaticResource BoolToVisibility}}" />
+                       Visibility="{Binding Updater.HasStatus, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
     </Border>
 </UserControl>

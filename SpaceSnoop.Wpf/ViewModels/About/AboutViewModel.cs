@@ -1,24 +1,68 @@
 ﻿using KeepShell.Services;
+using KeepShell.Updates;
 using System.Runtime.InteropServices;
 using System.Text;
 
 namespace SpaceSnoop.Wpf.ViewModels.About;
 
-public sealed partial class AboutViewModel(
-    ErrorReportService errorReports,
-    AppUpdateViewModel updater,
-    IAppNavigator navigator,
-    ToastNotifier notifier,
-    IClipboardService clipboard,
-    IShellLauncher shell,
-    ILogger<AboutViewModel> logger)
-    : ObservableObject, IPageHeader
+public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDisposable
 {
     private static readonly BuildBadge Badge = BuildBadge.Build(
         BuildStamp.Read(Environment.ProcessPath, AppInfo.InformationalVersion),
         AppInfo.InformationalVersion,
         AppStorage.PortableDirectory,
         "отметки сборки рядом нет, поэтому коммит и дата неизвестны");
+
+    private readonly ErrorReportService _errorReports;
+    private readonly IUpdateCoordinator _coordinator;
+    private readonly IUpdateRepositoryProvider _repositoryProvider;
+    private readonly UpdateSettingsSectionViewModel _updater;
+    private readonly IAppNavigator _navigator;
+    private readonly ToastNotifier _notifier;
+    private readonly IClipboardService _clipboard;
+    private readonly IShellLauncher _shell;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly ILogger<AboutViewModel> _logger;
+
+    private bool _disposed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChangelog))]
+    private IReadOnlyList<ReleaseChangelogEntry> _changelogEntries = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChangelogStatus))]
+    private string _changelogStatus = string.Empty;
+
+    [ObservableProperty]
+    private bool _isChangelogLoading;
+
+    public AboutViewModel(
+        ErrorReportService errorReports,
+        IUpdateCoordinator coordinator,
+        IUpdateRepositoryProvider repositoryProvider,
+        UpdateSettingsSectionViewModel updater,
+        IAppNavigator navigator,
+        ToastNotifier notifier,
+        IClipboardService clipboard,
+        IShellLauncher shell,
+        IUiDispatcher dispatcher,
+        ILogger<AboutViewModel> logger)
+    {
+        _errorReports = errorReports;
+        _coordinator = coordinator;
+        _repositoryProvider = repositoryProvider;
+        _updater = updater;
+        _navigator = navigator;
+        _notifier = notifier;
+        _clipboard = clipboard;
+        _shell = shell;
+        _dispatcher = dispatcher;
+        _logger = logger;
+
+        _coordinator.Changed += OnCoordinatorChanged;
+        SyncChangelogFromCoordinator();
+    }
 
     public string AppName => AppInfo.Name;
 
@@ -28,7 +72,7 @@ public sealed partial class AboutViewModel(
 
     public string BuildInfoTooltip => Badge.Tooltip;
 
-    public string RepoSlug => AppInfo.RepoSlug;
+    public string RepoSlug => _repositoryProvider.Slug;
 
     public string Tagline => "Шнырь по твоим накопителям – покажет, где залёг весь хлам";
 
@@ -48,7 +92,44 @@ public sealed partial class AboutViewModel(
 
     public string PageDescription => "Что за шнырь, что у него под капотом и куда бежать, если что-то сломалось.";
 
-    public AppUpdateViewModel Updater => updater;
+    public UpdateSettingsSectionViewModel Updater => _updater;
+
+    public bool HasChangelog => ChangelogEntries.Count > 0;
+
+    public bool HasChangelogStatus => !string.IsNullOrWhiteSpace(ChangelogStatus);
+
+    public string RepositoryUrl => $"https://github.com/{RepoSlug}";
+
+    public string ReleasesUrl => $"https://github.com/{RepoSlug}/releases";
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _coordinator.Changed -= OnCoordinatorChanged;
+    }
+
+    internal void ApplyChangelogForAutomation(IReadOnlyList<ReleaseChangelogEntry> entries)
+    {
+        ChangelogEntries = entries;
+        ChangelogStatus = HasChangelog ? string.Empty : "Релизы не найдены";
+    }
+
+    [RelayCommand]
+    private Task LoadChangelogAsync()
+    {
+        return HasChangelog || IsChangelogLoading ? Task.CompletedTask : FetchChangelogAsync();
+    }
+
+    [RelayCommand]
+    private Task ReloadChangelogAsync()
+    {
+        return IsChangelogLoading ? Task.CompletedTask : FetchChangelogAsync();
+    }
 
     [RelayCommand]
     private void OpenSection(string? sectionKey)
@@ -58,22 +139,24 @@ public sealed partial class AboutViewModel(
             return;
         }
 
-        if (!navigator.TryNavigate(sectionKey) && string.Equals(sectionKey, SectionKey.Chat, StringComparison.OrdinalIgnoreCase))
+        if (!navigatorTryNavigate(sectionKey) && string.Equals(sectionKey, SectionKey.Chat, StringComparison.OrdinalIgnoreCase))
         {
-            navigator.TryNavigate(SectionKey.Settings);
+            _navigator.TryNavigate(SectionKey.Settings);
         }
+
+        bool navigatorTryNavigate(string key) => _navigator.TryNavigate(key);
     }
 
     [RelayCommand]
     private void OpenRepository()
     {
-        OpenUrl(updater.RepositoryUrl);
+        OpenUrl(RepositoryUrl);
     }
 
     [RelayCommand]
     private void OpenReleases()
     {
-        OpenUrl(updater.ReleasesUrl);
+        OpenUrl(ReleasesUrl);
     }
 
     [RelayCommand]
@@ -90,16 +173,16 @@ public sealed partial class AboutViewModel(
     {
         try
         {
-            var payload = errorReports.Build(null, "Отчёт из раздела «О программе»");
-            var copied = clipboard.TrySetText(payload.LogClipboard);
+            var payload = _errorReports.Build(null, "Отчёт из раздела «О программе»");
+            var copied = _clipboard.TrySetText(payload.LogClipboard);
 
-            if (!shell.Open(payload.IssueUrl))
+            if (!_shell.Open(payload.IssueUrl))
             {
-                notifier.Notify("Не удалось открыть форму отчёта в браузере.", StatusSeverity.Warning);
+                _notifier.Notify("Не удалось открыть форму отчёта в браузере.", StatusSeverity.Warning);
                 return;
             }
 
-            notifier.Notify(
+            _notifier.Notify(
                 copied
                     ? "Хвост журнала скопирован в буфер обмена – вставьте его в открывшуюся форму."
                     : "Форма отчёта открыта, но скопировать журнал в буфер обмена не удалось.",
@@ -107,8 +190,8 @@ public sealed partial class AboutViewModel(
         }
         catch (Exception ex)
         {
-            logger.ReportFormFailed(ex);
-            notifier.Notify("Не удалось подготовить отчёт об ошибке.", StatusSeverity.Error);
+            _logger.ReportFormFailed(ex);
+            _notifier.Notify("Не удалось подготовить отчёт об ошибке.", StatusSeverity.Error);
         }
     }
 
@@ -124,17 +207,59 @@ public sealed partial class AboutViewModel(
             .Append($"Права: {(IsElevated ? "Администратор" : "Обычный режим")}")
             .ToString();
 
-        if (clipboard.TrySetText(text))
+        if (_clipboard.TrySetText(text))
         {
-            notifier.Notify("Сведения об окружении скопированы в буфер обмена.", StatusSeverity.Success);
+            _notifier.Notify("Сведения об окружении скопированы в буфер обмена.", StatusSeverity.Success);
             return;
         }
 
-        notifier.Notify("Не удалось скопировать сведения об окружении в буфер обмена.", StatusSeverity.Warning);
+        _notifier.Notify("Не удалось скопировать сведения об окружении в буфер обмена.", StatusSeverity.Warning);
+    }
+
+    private async Task FetchChangelogAsync()
+    {
+        try
+        {
+            IsChangelogLoading = true;
+            ChangelogStatus = "Загружаем историю изменений…";
+
+            var entries = await _coordinator.LoadChangelogAsync(CancellationToken.None).ConfigureAwait(true);
+
+            ChangelogEntries = entries;
+            ChangelogStatus = HasChangelog ? string.Empty : "Релизы не найдены";
+        }
+        catch (UpdateException ex) when (ex.IsRateLimited)
+        {
+            ChangelogStatus = "GitHub временно ограничил запросы – историю изменений можно будет загрузить через час";
+            _logger.UpdateChangelogFailed(ex);
+        }
+        catch (Exception ex)
+        {
+            ChangelogStatus = "Не удалось загрузить историю изменений";
+            _logger.UpdateChangelogFailed(ex);
+        }
+        finally
+        {
+            IsChangelogLoading = false;
+        }
+    }
+
+    private void OnCoordinatorChanged(object? sender, EventArgs e)
+    {
+        _dispatcher.Invoke(SyncChangelogFromCoordinator);
+    }
+
+    private void SyncChangelogFromCoordinator()
+    {
+        if (_coordinator.Changelog.Count > 0)
+        {
+            ChangelogEntries = _coordinator.Changelog;
+            ChangelogStatus = string.Empty;
+        }
     }
 
     private void OpenUrl(string url)
     {
-        shell.Open(url);
+        _shell.Open(url);
     }
 }

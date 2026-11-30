@@ -59,7 +59,7 @@ public sealed class ThemeUpdateStartupTests
         AppThemes.Register(typeof(App).Assembly);
 
         ISettingsStore settings = new MemorySettings();
-        settings.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
+        settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, false);
 
         var tempDir = CreateTempDir();
         try
@@ -338,6 +338,35 @@ public sealed class ThemeUpdateStartupTests
             Assert.That(spy.FlushCalls, Is.EqualTo(1));
             Assert.That(spy.CloseCalls, Is.EqualTo(1));
             Assert.That(events.ToArray(), Is.EqualTo(new[] { "flush", "start", "close" }));
+        }
+    }
+
+    [Test]
+    public async Task При_отложенном_обновлении_приложения_перезапуск_не_запускает_второй_процесс()
+    {
+        var events = new ConcurrentQueue<string>();
+        var spy = new SpySettingsStore(new MemorySettings(), events);
+        var shell = new TrackingShellLauncher(events) { Succeeds = true };
+        var dialogs = new NoopDialogs();
+        var lifetime = new FakeApplicationLifetime();
+
+        var restarted = await ThemeUpdateStartup.RestartApplicationAsync(
+            () => Task.FromResult(true),
+            spy,
+            shell,
+            dialogs,
+            lifetime,
+            () => @"C:\Program Files\SpaceSnoop\SpaceSnoop.exe",
+            hasPendingAppUpdate: () => true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(restarted, Is.True);
+            Assert.That(dialogs.LastErrorMessage, Is.Null);
+            Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
+            Assert.That(spy.FlushCalls, Is.EqualTo(1));
+            Assert.That(spy.CloseCalls, Is.EqualTo(1));
+            Assert.That(events.ToArray(), Is.EqualTo(new[] { "flush", "close" }));
         }
     }
 

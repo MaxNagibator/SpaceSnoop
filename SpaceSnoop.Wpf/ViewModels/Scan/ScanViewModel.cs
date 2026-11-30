@@ -1,5 +1,6 @@
 ﻿using KeepShell.Services;
 using MahApps.Metro.IconPacks;
+using KeepShell.Updates;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
@@ -159,7 +160,7 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
         IAppNavigator navigator,
         IApplicationLifetime lifetime,
         ThemeSelectionViewModel theme,
-        UpdatePreferences updates,
+        IUpdateSettings updates,
         NetworkDriveRestore? networkDrives = null)
     {
         _navigator = navigator;

@@ -1,7 +1,10 @@
 ﻿using KeepShell.Bootstrap;
 using KeepShell.Testing;
+using KeepShell.Updates;
+using KeepShell.Updates.Wpf;
 using KeepShell.ViewModels;
 using MahApps.Metro.IconPacks;
+using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Wpf.Agent;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
@@ -175,18 +178,26 @@ public class SettingsResetTests
             "update",
             store =>
             {
-                store.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
-                store.SetBool(SettingsKeys.UpdateAutoDownload, true);
+                var keys = UpdateSetup.SettingsKeys;
+                store.SetBool(keys.AutomaticCheckEnabled, false);
+                store.SetDouble(keys.CheckIntervalHours, 12);
+                store.SetEnum(keys.ApplyMode, UpdateApplyMode.Automatic);
+                store.SetBool(keys.AllowFrameworkDependentUpdate, false);
             },
             (bench, store) =>
             {
-                var update = bench.Update;
+                var updater = bench.Updater;
+                var keys = UpdateSetup.SettingsKeys;
 
-                Assert.That(update.CheckOnStartup, Is.EqualTo(AppDefaults.UpdateCheckOnStartupDefault));
-                Assert.That(update.AutoDownload, Is.EqualTo(AppDefaults.UpdateAutoDownloadDefault));
+                Assert.That(updater.AutomaticCheckEnabled, Is.EqualTo(AppDefaults.UpdateAutomaticCheckDefault));
+                Assert.That(updater.CheckIntervalHours, Is.EqualTo(AppDefaults.UpdateCheckIntervalHoursDefault));
+                Assert.That(updater.ApplyMode, Is.EqualTo(AppDefaults.UpdateApplyModeDefault));
+                Assert.That(updater.AllowFrameworkDependentUpdate, Is.EqualTo(AppDefaults.UpdateAllowFrameworkDependentDefault));
 
-                Assert.That(store.GetBool(SettingsKeys.UpdateCheckOnStartup), Is.EqualTo(AppDefaults.UpdateCheckOnStartupDefault));
-                Assert.That(store.GetBool(SettingsKeys.UpdateAutoDownload), Is.EqualTo(AppDefaults.UpdateAutoDownloadDefault));
+                Assert.That(store.GetBool(keys.AutomaticCheckEnabled), Is.EqualTo(AppDefaults.UpdateAutomaticCheckDefault));
+                Assert.That(store.GetDouble(keys.CheckIntervalHours), Is.EqualTo(AppDefaults.UpdateCheckIntervalHoursDefault));
+                Assert.That(store.GetEnum(keys.ApplyMode, UpdateApplyMode.Automatic), Is.EqualTo(AppDefaults.UpdateApplyModeDefault));
+                Assert.That(store.GetBool(keys.AllowFrameworkDependentUpdate), Is.EqualTo(AppDefaults.UpdateAllowFrameworkDependentDefault));
             }),
 
         new(
@@ -329,7 +340,7 @@ public class SettingsResetTests
 
         store.SetValue(SettingsKeys.DefaultExclusions, "bin,obj,*.tmp");
         store.SetValue(SettingsKeys.SyncGroupFolders, "node_modules");
-        store.SetValue(SettingsKeys.UpdateRepository, "someone/fork");
+        store.SetValue(UpdateSetup.SettingsKeys.RepositoryOverride, "someone/fork");
         store.SetValue(SettingsKeys.McpToken, "секрет-который-уже-роздан");
         store.SetValue(SettingsKeys.AgentModel(AgentBackendKind.Claude), "opus");
         store.SetValue(SettingsKeys.AgentCliPath(AgentBackendKind.Claude), @"D:\tools\claude.exe");
@@ -338,7 +349,7 @@ public class SettingsResetTests
 
         var bench = Build(store);
         var operations = bench.Operations;
-        var update = bench.Update;
+        var updater = bench.Updater;
         var mcp = bench.Mcp;
         var agent = bench.Agent;
 
@@ -351,7 +362,7 @@ public class SettingsResetTests
         {
             Assert.That(operations.DefaultExclusions, Is.EqualTo("bin,obj,*.tmp"), "Сброс выбросил исключения по умолчанию.");
             Assert.That(operations.GroupFolders, Is.EqualTo("node_modules"), "Сброс выбросил список группируемых каталогов.");
-            Assert.That(update.Repository, Is.EqualTo("someone/fork"), "Сброс выбросил репозиторий обновлений.");
+            Assert.That(updater.RepositoryOverride, Is.EqualTo("someone/fork"), "Сброс выбросил репозиторий обновлений.");
             Assert.That(mcp.Token, Is.EqualTo("секрет-который-уже-роздан"), "Сброс перевыпустил токен – все настроенные клиенты оборваны.");
             Assert.That(agent.ModelFor(AgentBackendKind.Claude), Is.EqualTo("opus"));
             Assert.That(agent.CliPathFor(AgentBackendKind.Claude), Is.EqualTo(@"D:\tools\claude.exe"));
@@ -556,8 +567,11 @@ public class SettingsResetTests
         store.SetBool(SettingsKeys.ArchiveDeleteOriginal, false);
         store.SetEnum(SettingsKeys.ArchiveCompression, CompressionLevel.NoCompression);
 
-        store.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
-        store.SetBool(SettingsKeys.UpdateAutoDownload, true);
+        var updateKeys = UpdateSetup.SettingsKeys;
+        store.SetBool(updateKeys.AutomaticCheckEnabled, false);
+        store.SetDouble(updateKeys.CheckIntervalHours, 12);
+        store.SetEnum(updateKeys.ApplyMode, UpdateApplyMode.Automatic);
+        store.SetBool(updateKeys.AllowFrameworkDependentUpdate, false);
 
         store.SetBool(SettingsKeys.McpEnabled, true);
         store.SetInt(SettingsKeys.McpPort, 9123);
@@ -578,7 +592,34 @@ public class SettingsResetTests
         var shell = new ShellPreferences(store);
         var scan = new ScanPreferences(store);
         var operations = new OperationPreferences(store);
-        var update = new UpdatePreferences(store);
+        var updateOptions = UpdateSetup.CreateOptions();
+        var updateKeys = UpdateSetup.SettingsKeys;
+        var updateSettings = new SettingsStoreUpdateSettings(store, updateOptions, updateKeys);
+        var updateEnv = new UpdateEnvironment(
+            UpdateKind.SingleFile,
+            selfContained: false,
+            new Version(2, 8, 93),
+            10,
+            @"C:\app\SpaceSnoop.exe",
+            "x64");
+        var releaseSource = new StubReleaseSource();
+        var coordinator = new UpdateCoordinator(
+            new UpdateChecker(releaseSource, updateEnv, updateOptions.Check),
+            new SingleFileSwapInstaller(new UpdateDownloader(releaseSource), updateEnv),
+            updateSettings,
+            updateEnv);
+        var updater = new UpdateSettingsSectionViewModel(
+            updateSettings,
+            coordinator,
+            updateOptions,
+            updateEnv,
+            store,
+            updateKeys,
+            new NoopDialogs(),
+            new FakeUiDispatcher(),
+            new FakeShellLauncher(),
+            new FakeApplicationLifetime(),
+            NullLogger<UpdateSettingsSectionViewModel>.Instance);
         var mcp = new McpPreferences(store);
         var agent = new AgentPreferences(store);
         var reset = new List<SettingsResetField>();
@@ -588,7 +629,7 @@ public class SettingsResetTests
             shell,
             scan,
             operations,
-            update,
+            updater,
             mcp,
             agent,
             store,
@@ -596,16 +637,17 @@ public class SettingsResetTests
             {
                 reset.Add(field);
                 field.Apply();
-            });
+            },
+            updateKeys);
 
-        return new(shell, scan, operations, update, mcp, agent, plans, reset);
+        return new(shell, scan, operations, updater, mcp, agent, plans, reset);
     }
 
     public sealed record Bench(
         ShellPreferences Shell,
         ScanPreferences Scan,
         OperationPreferences Operations,
-        UpdatePreferences Update,
+        UpdateSettingsSectionViewModel Updater,
         McpPreferences Mcp,
         AgentPreferences Agent,
         IReadOnlyDictionary<string, SettingsResetPlan> Plans,
@@ -617,6 +659,17 @@ public class SettingsResetTests
         {
             return Fields.First(field => field.Key == key);
         }
+    }
+
+    private sealed class StubReleaseSource : IReleaseSource
+    {
+        public Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken) => Task.FromResult<ReleaseInfo?>(null);
+
+        public Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ReleaseInfo>>([]);
+
+        public Task<string?> DownloadTextAsync(string url, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task DownloadFileAsync(string url, string destinationPath, IProgress<int>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     public sealed record ResetCase(
