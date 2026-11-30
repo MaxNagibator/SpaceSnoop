@@ -111,9 +111,7 @@ internal sealed partial class McpScanTools(
                 var stopwatch = Stopwatch.StartNew();
                 probe.ReportPhase("Показ результата сканирования");
 
-                var applied = false;
-
-                McpDispatch.Run(() =>
+                var applied = McpDispatch.Run(() =>
                 {
                     if (scan.IsScanning)
                     {
@@ -122,14 +120,16 @@ internal sealed partial class McpScanTools(
                             "Страница «Сканирование» занялась другой операцией, пока шёл обход – результат не показан. Повторите с show=false, чтобы получить данные без окна.");
                     }
 
-                    applied = scan.TryApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
+                    var ok = scan.TryApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
 
-                    if (applied)
+                    if (ok)
                     {
                         scan.SelectPathForAutomation(tree.AbsolutePath);
                         navigator.DeferOrNavigate(SectionKey.Scan);
                         notifier.Notify($"Агент показал сканирование: {tree.AbsolutePath} · {tree.TotalSizeText}");
                     }
+
+                    return ok;
                 });
 
                 phases.ApplyMs = stopwatch.ElapsedMilliseconds;
