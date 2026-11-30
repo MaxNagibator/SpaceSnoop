@@ -567,7 +567,19 @@ public class UpdateCheckTests
         var options = UpdateSetup.CreateOptions();
         var updateSettings = new SettingsStoreUpdateSettings(store, options, UpdateSetup.SettingsKeys);
         var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, @"C:\app\SpaceSnoop.Wpf.exe", "x64");
-        var source = new FakeReleaseSource([], "{}");
+        var source = new FakeReleaseSource(
+            [
+                new ReleaseInfo(
+                    "v2.8.93",
+                    "https://example.invalid/v2.8.93",
+                    string.Empty,
+                    false,
+                    false,
+                    [],
+                    "SpaceSnoop 2.8.93",
+                    DateTimeOffset.UtcNow),
+            ],
+            "{}");
         var coordinator = new UpdateCoordinator(
             new UpdateChecker(source, env, options.Check),
             new SingleFileSwapInstaller(new UpdateDownloader(source), env),
@@ -590,10 +602,9 @@ public class UpdateCheckTests
 
         store.SetBool(SettingsKeys.WelcomePending, false);
         await source.CheckEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await service.StopAsync();
 
         Assert.That(source.CheckCalls, Is.EqualTo(1));
-
-        await service.StopAsync();
     }
 
     private static string CreateTempDir()
@@ -623,9 +634,11 @@ public class UpdateCheckTests
         string manifestJson,
         byte[]? payload = null) : IReleaseSource
     {
+        private int _checkCalls;
+
         public bool WaitOnDownload { get; set; }
 
-        public int CheckCalls { get; private set; }
+        public int CheckCalls => Volatile.Read(ref _checkCalls);
 
         public TaskCompletionSource CheckEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -633,14 +646,14 @@ public class UpdateCheckTests
 
         public Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
         {
-            CheckCalls++;
+            Interlocked.Increment(ref _checkCalls);
             CheckEntered.TrySetResult();
             return Task.FromResult(releases.FirstOrDefault());
         }
 
         public Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
         {
-            CheckCalls++;
+            Interlocked.Increment(ref _checkCalls);
             CheckEntered.TrySetResult();
             return Task.FromResult(releases);
         }

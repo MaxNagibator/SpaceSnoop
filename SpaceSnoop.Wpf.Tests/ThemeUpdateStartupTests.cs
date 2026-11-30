@@ -292,11 +292,13 @@ public sealed class ThemeUpdateStartupTests
 
             settings.SetInt(SettingsKeys.WindowTop, 222);
 
+            await Task.Delay(350);
+
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(3);
             var afterDebounce = await ReadTextSafeAsync(settingsPath);
             while (DateTime.UtcNow < deadline && !afterDebounce.Contains("222", StringComparison.Ordinal))
             {
-                await Task.Delay(25);
+                await Task.Delay(50);
                 afterDebounce = await ReadTextSafeAsync(settingsPath);
             }
 
@@ -390,7 +392,18 @@ public sealed class ThemeUpdateStartupTests
     {
         try
         {
-            return File.Exists(path) ? await File.ReadAllTextAsync(path) : string.Empty;
+            if (!File.Exists(path))
+            {
+                return string.Empty;
+            }
+
+            await using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return await reader.ReadToEndAsync();
         }
         catch (IOException)
         {
