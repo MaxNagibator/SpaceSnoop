@@ -18,6 +18,23 @@ namespace SpaceSnoop.Wpf.Tests;
 [TestFixture]
 public class UpdateCheckTests
 {
+    [TestCase("v2.8.94", "MaxNagibator/SpaceSnoop", false, true)]
+    [TestCase("v2.8.94", "TheVSAKeeper/SpaceSnoop", false, true)]
+    [TestCase("v2.8.85", "MaxNagibator/SpaceSnoop", false, false)]
+    [TestCase("v2.8.94", "AnotherOwner/SpaceSnoop", false, false)]
+    [TestCase("v2.8.94-preview", "MaxNagibator/SpaceSnoop", true, false)]
+    public void История_подставляет_перевод_по_версии_своего_релиза(string tag, string repository, bool prerelease, bool translated)
+    {
+        const string body = "## Изменения\n\n### Обновления\n\n- Исходные заметки";
+        var release = new ReleaseInfo(tag, $"https://github.com/{repository}/releases/tag/{tag}", body, prerelease, false, []);
+
+        var result = LocalizedReleaseSource.AddEnglishNotes(release);
+
+        Assert.That(result.Body, translated ? Does.StartWith("## Changes\n\n### Updates") : Is.EqualTo(body));
+        Assert.That(result.Body, Does.EndWith(body));
+        Assert.That(LocalizedReleaseSource.AddEnglishNotes(result), Is.SameAs(result));
+    }
+
     [Test]
     public void Миграция_настроек_обновления_переносит_старые_ключи_и_не_перезаписывает_повторно()
     {

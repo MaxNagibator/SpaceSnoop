@@ -288,6 +288,12 @@ jobs:
             echo "## Изменения"
             echo
             bash .github/changelog-section.sh "$VERSION"
+              if english_notes=$(bash .github/changelog-section.sh "$VERSION" CHANGELOG.en.md 2>/dev/null); then
+                echo
+                echo "## Changes"
+                echo
+                printf '%s\n' "$english_notes"
+              fi
             echo
             echo "## Технические изменения"
             echo

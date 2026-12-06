@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <Resource Include="icon.ico" />
+    <EmbeddedResource Include="..\CHANGELOG.en.md" LogicalName="SpaceSnoop.CHANGELOG.en.md" WithCulture="false" />
     <InternalsVisibleTo Include="SpaceSnoop.Wpf.Tests" />
     <InternalsVisibleTo Include="SpaceSnoop.Benchmarks" />
   </ItemGroup>
