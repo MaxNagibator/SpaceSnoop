@@ -26,71 +26,39 @@
                             keepshell:Form.ResetCommandParameter="appearance"
                             keepshell:Form.ResetHint="{Binding ResetPlans[appearance].Hint}">
         <StackPanel>
-            <Grid>
+            <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Label}"
+                       Style="{StaticResource Form.Label}"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Hint}"
+                       Style="{StaticResource Form.Hint}"
+                       Margin="0,2,0,0" />
+            <Grid Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <StackPanel>
-                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeLabel}"
-                               Style="{StaticResource Form.Label}"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeHint}"
-                               Style="{StaticResource Form.Hint}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
+                <ListBox Style="{StaticResource ListBox.Segmented}"
+                         ItemsSource="{Binding LanguageOptions}"
+                         SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Appearance_Language_Label}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[_system_theme]}"
-                        Command="{Binding ResetCommand}"
-                        ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-                <keepshell:ThemeSwitcher Grid.Row="1"
-                                         Grid.ColumnSpan="2"
-                                         DataContext="{Binding Theme}"
-                                         ShowPreviews="True"
-                                         HorizontalAlignment="Left"
-                                         Margin="0,10,0,0" />
-            </Grid>
-
-            <keepshell:ThemePacksView Margin="0,2,0,0"
-                                      DataContext="{Binding ThemePacks}" />
-
-            <Border BorderBrush="{DynamicResource Border.Subtle}"
-                    BorderThickness="0,1,0,0"
-                    Margin="0,12,0,0" />
-
-            <keepshell:SettingRowPanel Margin="0,16,0,0">
-                <StackPanel>
-                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Label}"
-                               Style="{StaticResource Form.Label}"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Hint}"
-                               Style="{StaticResource Form.Hint}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-                <ComboBox Style="{StaticResource ComboBox.Form}"
-                          ItemsSource="{Binding LanguageOptions}"
-                          SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
-                          AutomationProperties.Name="{x:Static l:Strings.Settings_Appearance_Language_Label}"
-                          Margin="16,0,0,0"
-                          Width="{StaticResource Setting.ControlWidth}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Tooltip}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.shell.language]}"
                         Command="{Binding ResetCommand}"
                         ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-            </keepshell:SettingRowPanel>
+                        AutomationProperties.Name="{Binding AutomationName}"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center" />
+            </Grid>
 
             <keepshell:SettingRowPanel Margin="0,16,0,0">
                 <StackPanel>
@@ -112,7 +80,10 @@
                             Width="{StaticResource Setting.SliderWidth}"
                             VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Shell.FontScale, StringFormat={}{0:P0}}"
-                               Style="{StaticResource Form.Value}" />
+                               Style="{StaticResource Form.Label}"
+                               TextAlignment="Right"
+                               MinWidth="44"
+                               Margin="8,0,0,0" />
                 </StackPanel>
                 <Button Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.shell.font_scale]}"
@@ -174,6 +145,44 @@
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
                        Text="{x:Static l:Strings.Settings_Appearance_ShowPerfHudHint}" />
+
+            <Border BorderBrush="{DynamicResource Border.Subtle}"
+                    BorderThickness="0,1,0,0"
+                    Margin="0,12,0,0" />
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeLabel}"
+                               Style="{StaticResource Form.Label}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeHint}"
+                               Style="{StaticResource Form.Hint}"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[_system_theme]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+                <keepshell:ThemeSwitcher Grid.Row="1"
+                                         Grid.ColumnSpan="2"
+                                         DataContext="{Binding Theme}"
+                                         ShowPreviews="True"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,10,0,0" />
+            </Grid>
+
+            <keepshell:ThemePacksView Margin="0,2,0,0"
+                                      DataContext="{Binding ThemePacks}" />
         </StackPanel>
     </HeaderedContentControl>
 </UserControl>

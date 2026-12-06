@@ -32,7 +32,7 @@
   "Language.RussianTooltip": "Always use Russian interface",
 
   "Settings.Appearance.Language.Label": "Language",
-  "Settings.Appearance.Language.Hint": "Takes effect the next time SpaceSnoop starts.",
+  "Settings.Appearance.Language.Hint": "When you change the language, SpaceSnoop asks you to restart to apply it.",
   "Settings.Appearance.Language.ResetLabel": "interface language",
   "Settings.Appearance.Language.Restart": "The language was saved. Restart SpaceSnoop now to apply it?",
   "Settings.Appearance.Language.SaveFailed": "The language could not be saved. Check that the settings file is writable before restarting SpaceSnoop.",

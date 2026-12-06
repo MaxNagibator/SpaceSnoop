@@ -125,7 +125,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         get => LanguageOptions.FirstOrDefault(option => option.Value == SavedLanguage) ?? LanguageOptions[0];
         set
         {
-            if (value is null || value.Value == SavedLanguage)
+            if (value is null)
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            if (value.Value == SavedLanguage)
             {
                 return;
             }
