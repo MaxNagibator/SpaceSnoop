@@ -216,23 +216,23 @@ public sealed class SyncEngine
 
             if (!destinationFile.Exists)
             {
-                return Strings.SyncEngine_Verify_DestinationMissing;
+                return Strings.English.SyncEngine_Verify_DestinationMissing;
             }
 
             var sourceFile = new FileInfo(source);
 
             if (!sourceFile.Exists)
             {
-                return Strings.SyncEngine_Verify_SourceMissing;
+                return Strings.English.SyncEngine_Verify_SourceMissing;
             }
 
             return DirectoryComparer.FilesIdentical(sourceFile, destinationFile)
                 ? null
-                : Strings.SyncEngine_Verify_ContentMismatch;
+                : Strings.English.SyncEngine_Verify_ContentMismatch;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
-            return Strings.Format_SyncEngine_Verify_CheckFailed(ex.Message);
+            return Strings.English.Format_SyncEngine_Verify_CheckFailed(ex.Message);
         }
     }
 
@@ -241,12 +241,12 @@ public sealed class SyncEngine
         try
         {
             return File.Exists(path) || Directory.Exists(path)
-                ? Strings.SyncEngine_Verify_NotDeleted
+                ? Strings.English.SyncEngine_Verify_NotDeleted
                 : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
-            return Strings.Format_SyncEngine_Verify_CheckFailed(ex.Message);
+            return Strings.English.Format_SyncEngine_Verify_CheckFailed(ex.Message);
         }
     }
 
@@ -272,7 +272,7 @@ public sealed class SyncEngine
             }
         }
 
-        throw new IOException(Strings.Format_SyncEngine_TempNameFailed(destination));
+        throw new IOException(Strings.English.Format_SyncEngine_TempNameFailed(destination));
     }
 
     private static bool TryCreateExclusive(string path)
@@ -348,7 +348,7 @@ public sealed class SyncEngine
             return true;
         }
 
-        report.Errors.Add(new(relativePath, action, Strings.SyncEngine_DeleteBlockedIncompleteSource));
+        report.Errors.Add(new(relativePath, action, Strings.English.SyncEngine_DeleteBlockedIncompleteSource));
         _logger.SyncDeleteBlocked(action, relativePath);
 
         return true;
@@ -358,14 +358,14 @@ public sealed class SyncEngine
     {
         var reason = file.TypeConflict switch
         {
-            FileTypeConflict.LeftLinkRightObject => Strings.SyncEngine_Conflict_LeftLinkRightObject,
-            FileTypeConflict.RightLinkLeftObject => Strings.SyncEngine_Conflict_RightLinkLeftObject,
-            FileTypeConflict.LeftFileRightDirectory => Strings.SyncEngine_Conflict_LeftFileRightDir,
-            FileTypeConflict.CaseCollision => Strings.SyncEngine_Conflict_CaseCollision,
-            _ => Strings.SyncEngine_Conflict_LeftDirRightFile,
+            FileTypeConflict.LeftLinkRightObject => Strings.English.SyncEngine_Conflict_LeftLinkRightObject,
+            FileTypeConflict.RightLinkLeftObject => Strings.English.SyncEngine_Conflict_RightLinkLeftObject,
+            FileTypeConflict.LeftFileRightDirectory => Strings.English.SyncEngine_Conflict_LeftFileRightDir,
+            FileTypeConflict.CaseCollision => Strings.English.SyncEngine_Conflict_CaseCollision,
+            _ => Strings.English.SyncEngine_Conflict_LeftDirRightFile,
         };
 
-        report.Errors.Add(new(file.RelativePath, file.Action, Strings.Format_SyncEngine_ActionRejected(reason)));
+        report.Errors.Add(new(file.RelativePath, file.Action, Strings.English.Format_SyncEngine_ActionRejected(reason)));
         _logger.SyncTypeConflictBlocked(file.Action, file.RelativePath, file.TypeConflict);
     }
 
@@ -443,7 +443,7 @@ public sealed class SyncEngine
     {
         if (Directory.Exists(destination))
         {
-            throw new IOException(Strings.Format_SyncEngine_DestinationOccupiedByDirectory(destination));
+            throw new IOException(Strings.English.Format_SyncEngine_DestinationOccupiedByDirectory(destination));
         }
 
         EnsureDirectoryExists(destination);
@@ -471,7 +471,7 @@ public sealed class SyncEngine
             }
 
             DeleteVerifiedFile(path, plan, cancel);
-            _logger.SyncPermanentNetworkDelete(Strings.SyncEngine_PermanentDelete_File, path);
+            _logger.SyncPermanentNetworkDelete(Strings.English.SyncEngine_PermanentDelete_File, path);
             return;
         }
 
@@ -506,7 +506,7 @@ public sealed class SyncEngine
             }
 
             DeleteVerifiedDirectory(path, dir, report, tracker, cancel);
-            _logger.SyncPermanentNetworkDelete(Strings.SyncEngine_PermanentDelete_Directory, path);
+            _logger.SyncPermanentNetworkDelete(Strings.English.SyncEngine_PermanentDelete_Directory, path);
             return;
         }
 
@@ -524,7 +524,7 @@ public sealed class SyncEngine
     {
         if ((File.GetAttributes(ExtendedPath(rootPath)) & FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException(Strings.Format_SyncEngine_PermanentDelete_RootIsLink(rootPath));
+            throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_RootIsLink(rootPath));
         }
 
         var expectedAction = rootDir.Action;
@@ -545,7 +545,7 @@ public sealed class SyncEngine
             {
                 if (!expectedFiles.TryAdd(file.Name, file))
                 {
-                    throw new IOException(Strings.SyncEngine_PermanentDelete_DirChanged);
+                    throw new IOException(Strings.English.SyncEngine_PermanentDelete_DirChanged);
                 }
             }
 
@@ -555,7 +555,7 @@ public sealed class SyncEngine
             {
                 if (!expectedDirs.TryAdd(sub.Name, sub))
                 {
-                    throw new IOException(Strings.SyncEngine_PermanentDelete_DirChanged);
+                    throw new IOException(Strings.English.SyncEngine_PermanentDelete_DirChanged);
                 }
             }
 
@@ -564,14 +564,14 @@ public sealed class SyncEngine
                 cancel.ThrowIfCancellationRequested();
                 if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException(Strings.Format_SyncEngine_PermanentDelete_LinkFound(entry.FullName));
+                    throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_LinkFound(entry.FullName));
                 }
 
                 if ((entry.Attributes & FileAttributes.Directory) != 0)
                 {
                     if (!expectedDirs.TryGetValue(entry.Name, out var subPlan) || subPlan.Action != expectedAction)
                     {
-                        throw new IOException(Strings.SyncEngine_PermanentDelete_DirChanged);
+                        throw new IOException(Strings.English.SyncEngine_PermanentDelete_DirChanged);
                     }
 
                     stack.Push((Path.Combine(currentPath, entry.Name), subPlan));
@@ -583,7 +583,7 @@ public sealed class SyncEngine
                     || filePlan.Action != expectedAction
                     || filePlan.TypeConflict != FileTypeConflict.None)
                 {
-                    throw new IOException(Strings.SyncEngine_PermanentDelete_DirChanged);
+                    throw new IOException(Strings.English.SyncEngine_PermanentDelete_DirChanged);
                 }
 
                 VerifyFileMatchesPlan(fileInfo, filePlan);
@@ -613,7 +613,7 @@ public sealed class SyncEngine
 
                 if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException(Strings.Format_SyncEngine_PermanentDelete_RootIsLink(dirPath));
+                    throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_RootIsLink(dirPath));
                 }
 
                 if ((directory.Attributes & FileAttributes.ReadOnly) != 0)
@@ -664,7 +664,7 @@ public sealed class SyncEngine
             || file.Length != size
             || file.LastWriteTime != modified)
         {
-            throw new IOException(Strings.Format_SyncEngine_PermanentDelete_FileChanged(file.FullName));
+            throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_FileChanged(file.FullName));
         }
     }
 
@@ -745,7 +745,7 @@ public sealed class SyncEngine
 
             if ((info.FileAttributes & ((uint)FileAttributes.Directory | (uint)FileAttributes.ReparsePoint)) != 0)
             {
-                throw new IOException(Strings.Format_SyncEngine_PermanentDelete_FileChanged(path));
+                throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_FileChanged(path));
             }
 
             var actualSize = checked((long)(((ulong)info.FileSizeHigh << 32) | info.FileSizeLow));
@@ -753,7 +753,7 @@ public sealed class SyncEngine
 
             if (actualSize != expectedSize || actualModified != expectedModified)
             {
-                throw new IOException(Strings.Format_SyncEngine_PermanentDelete_FileChanged(path));
+                throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_FileChanged(path));
             }
 
             attributes = info.FileAttributes;
@@ -787,7 +787,7 @@ public sealed class SyncEngine
 
         if (error is ErrorFileNotFound or ErrorPathNotFound)
         {
-            throw new IOException(Strings.Format_SyncEngine_PermanentDelete_FileChanged(path), new Win32Exception(error));
+            throw new IOException(Strings.English.Format_SyncEngine_PermanentDelete_FileChanged(path), new Win32Exception(error));
         }
 
         throw Win32Error(path, error);
@@ -1168,12 +1168,12 @@ public sealed class SyncReport
 
         foreach (var error in Errors)
         {
-            writer.WriteLine(Strings.Format_SyncEngine_Log_Error(error.RelativePath, error.Action, error.Message));
+            writer.WriteLine(Strings.English.Format_SyncEngine_Log_Error(error.RelativePath, error.Action, error.Message));
         }
 
         foreach (var mismatch in Mismatches)
         {
-            writer.WriteLine(Strings.Format_SyncEngine_Log_Mismatch(mismatch.RelativePath, mismatch.Action, mismatch.Reason));
+            writer.WriteLine(Strings.English.Format_SyncEngine_Log_Mismatch(mismatch.RelativePath, mismatch.Action, mismatch.Reason));
         }
     }
 }

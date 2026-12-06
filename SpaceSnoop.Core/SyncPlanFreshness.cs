@@ -17,17 +17,22 @@ public readonly record struct SyncPlanFreshnessState(
 {
     public bool IsExecutable => Freshness == SyncPlanFreshness.Fresh;
 
-    public string? RefusalMessage => Freshness switch
+    public string? RefusalMessage => DescribeRefusal(english: false);
+
+    public string? DescribeRefusal(bool english) => (Freshness, Cancelled, english) switch
     {
-        SyncPlanFreshness.Fresh => null,
-        SyncPlanFreshness.Applied => Strings.SyncPlanFreshness_Applied,
-        SyncPlanFreshness.PartiallyApplied => Cancelled
-            ? Strings.Format_SyncPlanFreshness_PartiallyAppliedCancelled(ErrorCount, MismatchCount)
-            : Strings.Format_SyncPlanFreshness_PartiallyApplied(ErrorCount, MismatchCount),
-        SyncPlanFreshness.Interrupted => Cancelled
-            ? Strings.SyncPlanFreshness_InterruptedCancelled
-            : Strings.SyncPlanFreshness_Interrupted,
-        _ => Strings.SyncPlanFreshness_None,
+        (SyncPlanFreshness.Fresh, _, _) => null,
+        (SyncPlanFreshness.Applied, _, true) => Strings.English.SyncPlanFreshness_Applied,
+        (SyncPlanFreshness.Applied, _, false) => Strings.SyncPlanFreshness_Applied,
+        (SyncPlanFreshness.PartiallyApplied, true, true) => Strings.English.Format_SyncPlanFreshness_PartiallyAppliedCancelled(ErrorCount, MismatchCount),
+        (SyncPlanFreshness.PartiallyApplied, true, false) => Strings.Format_SyncPlanFreshness_PartiallyAppliedCancelled(ErrorCount, MismatchCount),
+        (SyncPlanFreshness.PartiallyApplied, false, true) => Strings.English.Format_SyncPlanFreshness_PartiallyApplied(ErrorCount, MismatchCount),
+        (SyncPlanFreshness.PartiallyApplied, false, false) => Strings.Format_SyncPlanFreshness_PartiallyApplied(ErrorCount, MismatchCount),
+        (SyncPlanFreshness.Interrupted, true, true) => Strings.English.SyncPlanFreshness_InterruptedCancelled,
+        (SyncPlanFreshness.Interrupted, true, false) => Strings.SyncPlanFreshness_InterruptedCancelled,
+        (SyncPlanFreshness.Interrupted, false, true) => Strings.English.SyncPlanFreshness_Interrupted,
+        (SyncPlanFreshness.Interrupted, false, false) => Strings.SyncPlanFreshness_Interrupted,
+        _ => english ? Strings.English.SyncPlanFreshness_None : Strings.SyncPlanFreshness_None,
     };
 
     public SyncPlanFreshnessState AfterComparison()

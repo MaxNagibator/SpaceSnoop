@@ -313,7 +313,7 @@ public class SyncEngineNetworkTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(firstReport.Errors, Has.Count.EqualTo(1));
-            Assert.That(firstReport.Errors[0].Message, Does.Contain("Каталог изменился"));
+            Assert.That(firstReport.Errors[0].Message, Does.Contain("Directory changed after comparison"));
             Assert.That(File.Exists(surpriseFile), Is.True);
         }
 
@@ -325,7 +325,7 @@ public class SyncEngineNetworkTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(secondReport.Errors, Has.Count.EqualTo(1));
-            Assert.That(secondReport.Errors[0].Message, Does.Contain("Каталог изменился"));
+            Assert.That(secondReport.Errors[0].Message, Does.Contain("Directory changed after comparison"));
             Assert.That(File.Exists(plannedFile), Is.True);
         }
     }
@@ -358,7 +358,7 @@ public class SyncEngineNetworkTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(report.Errors, Has.Count.EqualTo(1));
-            Assert.That(report.Errors[0].Message, Does.Contain("изменился после сравнения"));
+            Assert.That(report.Errors[0].Message, Does.Contain("changed after comparison"));
             Assert.That(report.DeletedCount, Is.Zero);
             Assert.That(File.ReadAllText(file), Is.EqualTo(replacement));
         }

@@ -345,7 +345,7 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
         }
         catch (IOException exception)
         {
-            _logger.CleanupFileFailed(exception, Strings.Cleanup_Target_RecycleBin_Name);
+            _logger.CleanupFileFailed(exception, nameof(CleanupTargetKind.RecycleBin));
 
             return new(0, 0, items, [exception.Message]);
         }
