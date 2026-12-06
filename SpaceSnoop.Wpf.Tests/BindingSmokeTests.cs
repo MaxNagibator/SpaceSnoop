@@ -1137,7 +1137,7 @@ public partial class BindingSmokeTests
             Assert.That(scan.HasIgnoredItems, Is.True);
             Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
 
-            var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", ".kc", "scratch", "scan-hidden-items");
+            var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestResults", "scan-hidden-items");
             Directory.CreateDirectory(directory);
             var frame = Path.GetFullPath(Path.Combine(directory, map ? "ignored-map.png" : "ignored-tree.png"));
             ViewCapture.Save(Descendant<ScanView>(_window)!, frame);

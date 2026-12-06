@@ -15,7 +15,6 @@ using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Cleanup;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using SpaceSnoop.Wpf.Views.Dialogs;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -201,15 +200,14 @@ public partial class BindingSmokeTests
         }
     }
 
-    private static void SaveCleanupResultFrame(FrameworkElement view, string name, [CallerFilePath] string caller = "")
+    private static void SaveCleanupResultFrame(FrameworkElement view, string name)
     {
         if (!TestContext.Parameters.Get("CaptureCleanupResult", false))
         {
             return;
         }
 
-        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(caller)!, ".."));
-        var directory = Path.Combine(root, ".kc", "scratch", "cleanup-partial-result", "frames");
+        var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestResults", "cleanup-partial-result");
         Directory.CreateDirectory(directory);
         ViewCapture.Save(view, Path.Combine(directory, name + ".png"));
     }

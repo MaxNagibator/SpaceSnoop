@@ -12,8 +12,7 @@ public sealed class WorkloadCleanupTests
     [SetUp]
     public void SetUp()
     {
-        _scratch = Path.Combine(RepositoryRoot(), ".kc", "scratch", "workload-cleanup-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_scratch);
+        _scratch = Directory.CreateTempSubdirectory("spacesnoop-workload-cleanup-").FullName;
     }
 
     [TearDown]
@@ -516,17 +515,6 @@ public sealed class WorkloadCleanupTests
         process.StartInfo.ArgumentList.Add("-File");
         process.StartInfo.ArgumentList.Add(script);
         return process;
-    }
-
-    private static string RepositoryRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null && !File.Exists(Path.Combine(current.FullName, "SpaceSnoop.sln")))
-        {
-            current = current.Parent;
-        }
-
-        return current?.FullName ?? throw new DirectoryNotFoundException("Repository root not found.");
     }
 
     private sealed class FailAfterStartStream : MemoryStream

@@ -984,14 +984,9 @@ public class ScanMultiSelectionTests
 
     private static void SaveFrame(FrameworkElement element, string name)
     {
-        var artifacts = Path.Combine(RepositoryRoot(), ".kc", "artifacts", "261108-scan-tree-multi-selection");
+        var artifacts = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestResults", "scan-tree-multi-selection");
         Directory.CreateDirectory(artifacts);
         ViewCapture.Save(element, Path.Combine(artifacts, $"{name}.png"));
-    }
-
-    private static string RepositoryRoot([CallerFilePath] string caller = "")
-    {
-        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(caller)!, ".."));
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root)

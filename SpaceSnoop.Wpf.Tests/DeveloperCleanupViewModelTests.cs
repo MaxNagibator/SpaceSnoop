@@ -19,14 +19,7 @@ public sealed class DeveloperCleanupViewModelTests
     [SetUp]
     public void SetUp()
     {
-        var repository = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (repository is not null && !Directory.Exists(Path.Combine(repository.FullName, ".git")))
-        {
-            repository = repository.Parent;
-        }
-
-        Assert.That(repository, Is.Not.Null);
-        _root = Path.Combine(repository!.FullName, ".kc", "scratch", "developer-cleanup-vm-tests", Guid.NewGuid().ToString("N"));
+        _root = Directory.CreateTempSubdirectory("spacesnoop-developer-cleanup-viewmodel-").FullName;
         _paths = Enum.GetValues<NuGetCacheKind>()
             .Where(x => x != NuGetCacheKind.None)
             .ToDictionary(x => x, x => Path.Combine(_root, x.ToString()));
