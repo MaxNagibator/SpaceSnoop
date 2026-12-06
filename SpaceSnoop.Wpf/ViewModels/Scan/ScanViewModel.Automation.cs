@@ -194,7 +194,7 @@ public sealed partial class ScanViewModel : IScanAutomation
 
         _logger.ScanCompleted(
             result.AbsolutePath,
-            result.TotalSizeText,
+            result.TotalSize,
             result.TotalFileCount,
             result.TotalDirectoryCount,
             (long)elapsed.TotalMilliseconds);
