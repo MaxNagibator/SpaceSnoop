@@ -20,18 +20,14 @@ public sealed class ScanRunner(
             return outcome;
         }
 
-        progress.NotifyVolumeReady();
-
-        var root = parallelism > 1
-            ? calculator.CalculateMultithreaded(directory, parallelism, progress, cancel)
-            : calculator.Calculate(directory, progress, cancel);
+        var root = ScanExecution.ReadDirectories(calculator, directory, parallelism, progress, cancel);
 
         return new(root, ScanNotes.ForTraversal(parallelism));
     }
 
     internal static bool IsVolumeRoot(DirectoryInfo directory)
     {
-        return directory.Parent is null;
+        return ScanExecution.IsVolumeRoot(directory);
     }
 
     internal static int AcknowledgeUsnResult(ScanNotes notes)

@@ -128,9 +128,10 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
 
     public void Refresh(DirectorySpace result)
     {
-        ResultSizeText = result.TotalSizeText;
-        ResultFileCountText = result.TotalFileCount.ToString("N0");
-        ResultDirCountText = result.TotalDirectoryCount.ToString("N0");
+        var summary = ScanSummaryData.From(result);
+        ResultSizeText = summary.Size;
+        ResultFileCountText = summary.Files;
+        ResultDirCountText = summary.Directories;
         VolumeNote = ScanVolumeNote.Describe(result.AbsolutePath, result.TotalSize, _drive) ?? string.Empty;
         LinkNote = ScanLinkNote.Describe(_notes.ExtraNameBytes) ?? string.Empty;
         DropNote = ScanDropNote.Describe(_notes.DroppedObjects, _notes.UnknownSizeFiles, _notes.PartialRecords) ?? string.Empty;
