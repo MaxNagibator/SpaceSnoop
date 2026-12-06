@@ -1,4 +1,4 @@
-﻿using MahApps.Metro.IconPacks;
+﻿using KeepShell.Views.Controls;
 using SpaceSnoop.Wpf.Converters;
 using System.Collections;
 using System.Collections.Specialized;
@@ -69,8 +69,8 @@ public sealed class TreemapView : FrameworkElement
     private static readonly SolidColorBrush SubLabelBrush = Frozen(Color.FromRgb(0x2A, 0x2A, 0x2A));
     private static readonly SolidColorBrush MarkerBrush = Frozen(Color.FromArgb(0xCC, 0x1A, 0x1A, 0x1A));
     private static readonly Brush CushionBrush = FrozenCushion();
-    private static readonly Geometry FolderIcon = ParseIcon(PackIconLucideKind.Folder);
-    private static readonly Geometry FileIcon = ParseIcon(PackIconLucideKind.File);
+    private static readonly Geometry FolderIcon = IconCatalog.Get(IconKind.Folder);
+    private static readonly Geometry FileIcon = IconCatalog.Get(IconKind.File);
     private static readonly Geometry BeakUp = FrozenGeometry("M 0,8 L 8,0 L 16,8");
     private static readonly Geometry BeakDown = FrozenGeometry("M 0,0 L 8,8 L 16,0");
     private static readonly Geometry BeakLeft = FrozenGeometry("M 8,0 L 0,8 L 8,16");
@@ -470,26 +470,15 @@ public sealed class TreemapView : FrameworkElement
 
         var scale = Math.Min(target.Width / bounds.Width, target.Height / bounds.Height);
         var matrix = new Matrix();
-        matrix.Scale(scale, scale);
+        // Treemap labels use the original contour orientation.
+        matrix.Scale(scale, -scale);
         matrix.Translate(
             target.X + ((target.Width - (bounds.Width * scale)) / 2) - (bounds.X * scale),
-            target.Y + ((target.Height - (bounds.Height * scale)) / 2) - (bounds.Y * scale));
+            target.Y + ((target.Height - (bounds.Height * scale)) / 2) + (bounds.Bottom * scale));
 
         context.PushTransform(new MatrixTransform(matrix));
         context.DrawGeometry(LabelBrush, null, geometry);
         context.Pop();
-    }
-
-    private static Geometry ParseIcon(PackIconLucideKind kind)
-    {
-        var data = new PackIconLucide
-        {
-            Kind = kind,
-        }.Data;
-
-        var geometry = string.IsNullOrEmpty(data) ? Geometry.Empty : Geometry.Parse(data);
-        geometry.Freeze();
-        return geometry;
     }
 
     private static Geometry FrozenGeometry(string data)

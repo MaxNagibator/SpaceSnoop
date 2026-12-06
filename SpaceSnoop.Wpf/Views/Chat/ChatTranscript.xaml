@@ -5,6 +5,7 @@
              xmlns:viewBehaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:chatvm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Chat"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -96,7 +97,7 @@
             </Style>
 
             <Style x:Key="Chat.ActionIcon"
-                   TargetType="iconPacks:PackIconLucide">
+                   TargetType="icons:VectorIcon">
                 <Setter Property="Width"
                         Value="13" />
                 <Setter Property="Height"
@@ -128,7 +129,7 @@
             </Style>
 
             <Style x:Key="Chat.ToolBadgeIcon"
-                   TargetType="iconPacks:PackIconLucide">
+                   TargetType="icons:VectorIcon">
                 <Setter Property="Width"
                         Value="11" />
                 <Setter Property="Height"
@@ -249,7 +250,7 @@
 
                             <Border Grid.Column="0"
                                     Style="{StaticResource Chat.Avatar}">
-                                <iconPacks:PackIconLucide Style="{StaticResource Chat.AvatarIcon}" />
+                                <icons:VectorIcon Style="{StaticResource Chat.AvatarIcon}" />
                             </Border>
 
                             <Border Grid.Column="1"
@@ -273,8 +274,8 @@
                                                     ToolTip="Скопировать текст"
                                                     AutomationProperties.Name="Скопировать текст"
                                                     Visibility="{Binding HasText, Converter={StaticResource BoolToVisibility}}">
-                                                <iconPacks:PackIconLucide Style="{StaticResource Chat.ActionIcon}"
-                                                                          Kind="{x:Static iconPacks:PackIconLucideKind.Copy}" />
+                                                <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
+                                                                          Glyph="{x:Static icons:IconKind.Copy}" />
                                             </Button>
 
                                             <Button Style="{StaticResource Chat.MessageAction}"
@@ -283,8 +284,8 @@
                                                     ToolTip="Вернуться к этому вопросу: всё, что после него, пропадёт, а текст вернётся в поле ввода"
                                                     AutomationProperties.Name="Вернуться к этому вопросу"
                                                     Visibility="{Binding CanRewind, Converter={StaticResource BoolToVisibility}}">
-                                                <iconPacks:PackIconLucide Style="{StaticResource Chat.ActionIcon}"
-                                                                          Kind="{x:Static iconPacks:PackIconLucideKind.Undo2}" />
+                                                <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
+                                                                          Glyph="{x:Static icons:IconKind.Undo2}" />
                                             </Button>
 
                                             <Button Style="{StaticResource Chat.MessageAction}"
@@ -293,8 +294,8 @@
                                                     ToolTip="Показать транскрипт хода – всё, что CLI прислал за этот ответ"
                                                     AutomationProperties.Name="Показать транскрипт хода"
                                                     Visibility="{Binding HasTranscript, Converter={StaticResource BoolToVisibility}}">
-                                                <iconPacks:PackIconLucide Style="{StaticResource Chat.ActionIcon}"
-                                                                          Kind="{x:Static iconPacks:PackIconLucideKind.FileText}" />
+                                                <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
+                                                                          Glyph="{x:Static icons:IconKind.FileText}" />
                                             </Button>
 
                                             <Button Style="{StaticResource Chat.MessageAction}"
@@ -303,8 +304,8 @@
                                                     ToolTip="Спросить ещё раз"
                                                     AutomationProperties.Name="Спросить ещё раз"
                                                     Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}">
-                                                <iconPacks:PackIconLucide Style="{StaticResource Chat.ActionIcon}"
-                                                                          Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}" />
+                                                <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
+                                                                          Glyph="{x:Static icons:IconKind.RotateCcw}" />
                                             </Button>
                                         </StackPanel>
                                     </Grid>
@@ -374,7 +375,7 @@
                                                         ToolTip="{Binding Hint}"
                                                         Margin="0,0,6,6">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <iconPacks:PackIconLucide
+                                                        <icons:VectorIcon
                                                             Style="{StaticResource Chat.ToolBadgeIcon}" />
                                                         <TextBlock Text="{Binding Label}"
                                                                    FontSize="{DynamicResource Font.Size.Caption}" />
@@ -419,12 +420,12 @@
                     Margin="24,0,24,24"
                     Visibility="{Binding HasMessages, Converter={StaticResource InverseBoolToVisibility}}">
             <Border Style="{StaticResource Chat.HeroAvatar}">
-                <iconPacks:PackIconLucide Width="28"
+                <icons:VectorIcon Width="28"
                                           Height="28"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           Foreground="{DynamicResource Accent.Text}"
-                                          Kind="{x:Static iconPacks:PackIconLucideKind.Rat}" />
+                                          Glyph="{x:Static icons:IconKind.Rat}" />
             </Border>
 
             <TextBlock Style="{StaticResource Chat.Headline}"
@@ -452,7 +453,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <iconPacks:PackIconLucide Grid.Column="0"
+                                <icons:VectorIcon Grid.Column="0"
                                                           Width="15"
                                                           Height="15"
                                                           VerticalAlignment="Top"

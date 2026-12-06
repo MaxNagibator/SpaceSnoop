@@ -1,7 +1,7 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
+                    xmlns:icons="https://schemas.keepshell.dev/wpf">
 
     <DataTemplate x:Key="SyncQuickProfileTemplate"
                   DataType="{x:Type vm:SyncQuickProfileItem}">
@@ -52,7 +52,7 @@
                             MinHeight="24"
                             ToolTip="Обновить профиль текущими параметрами"
                             AutomationProperties.Name="Обновить профиль текущими параметрами">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Save}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Save}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -62,7 +62,7 @@
                             MinHeight="24"
                             ToolTip="Переименовать профиль"
                             AutomationProperties.Name="Переименовать профиль">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Pencil}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Pencil}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -72,7 +72,7 @@
                             MinHeight="24"
                             ToolTip="Удалить профиль"
                             AutomationProperties.Name="Удалить профиль">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -86,7 +86,7 @@
                             MinHeight="24"
                             ToolTip="Подтвердить обновление"
                             AutomationProperties.Name="Подтвердить обновление">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -96,7 +96,7 @@
                             MinHeight="24"
                             ToolTip="Отменить обновление"
                             AutomationProperties.Name="Отменить обновление">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -110,7 +110,7 @@
                             MinHeight="24"
                             ToolTip="Сохранить имя"
                             AutomationProperties.Name="Сохранить имя">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -120,7 +120,7 @@
                             MinHeight="24"
                             ToolTip="Отменить переименование"
                             AutomationProperties.Name="Отменить переименование">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -134,7 +134,7 @@
                             MinHeight="24"
                             ToolTip="Подтвердить удаление"
                             AutomationProperties.Name="Подтвердить удаление">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>
@@ -144,7 +144,7 @@
                             MinHeight="24"
                             ToolTip="Отменить удаление"
                             AutomationProperties.Name="Отменить удаление">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="13"
                                                   Height="13" />
                     </Button>

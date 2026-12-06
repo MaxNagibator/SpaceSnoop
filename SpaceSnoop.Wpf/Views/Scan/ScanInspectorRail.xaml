@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -28,7 +28,7 @@
                     Padding="6,6"
                     ToolTip="Развернуть панель деталей"
                     AutomationProperties.Name="Развернуть панель деталей">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.PanelRightOpen}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.PanelRightOpen}"
                                           Width="16"
                                           Height="16" />
             </Button>
@@ -68,7 +68,7 @@
                         ToolTip="Открыть в проводнике"
                         AutomationProperties.Name="Открыть в проводнике"
                         Visibility="{Binding IsSingleSelection, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ExternalLink}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.ExternalLink}"
                                               Width="16"
                                               Height="16"
                                               Foreground="{DynamicResource State.InfoText}" />
@@ -79,7 +79,7 @@
                         ToolTip="Игнорировать"
                         AutomationProperties.Name="Игнорировать"
                         Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.EyeOff}"
                                               Width="16"
                                               Height="16" />
                 </Button>
@@ -89,7 +89,7 @@
                         ToolTip="{Binding Node.EffectiveUnignoreCaption}"
                         AutomationProperties.Name="Снять игнорирование"
                         Visibility="{Binding Node.CanUnignoreSelection, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Eye}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Eye}"
                                               Width="16"
                                               Height="16" />
                 </Button>
@@ -99,7 +99,7 @@
                         ToolTip="Пометить на удаление"
                         AutomationProperties.Name="Пометить на удаление"
                         Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                               Width="16"
                                               Height="16"
                                               Foreground="{DynamicResource State.ErrorText}" />
@@ -110,7 +110,7 @@
                         ToolTip="Снять пометку на удаление"
                         AutomationProperties.Name="Снять пометку на удаление"
                         Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
                                               Height="16"
                                               Foreground="{DynamicResource State.SuccessText}" />
@@ -121,7 +121,7 @@
                         ToolTip="Пометить содержимое (папка останется)"
                         AutomationProperties.Name="Пометить содержимое"
                         Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderX}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderX}"
                                               Width="16"
                                               Height="16"
                                               Foreground="{DynamicResource State.ErrorText}" />
@@ -132,7 +132,7 @@
                         ToolTip="Снять пометку с содержимого"
                         AutomationProperties.Name="Снять пометку с содержимого"
                         Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
                                               Height="16"
                                               Foreground="{DynamicResource State.SuccessText}" />
@@ -144,7 +144,7 @@
                         Command="{Binding CopyPathCommand}"
                         ToolTip="Копировать путь"
                         AutomationProperties.Name="Копировать путь">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Copy}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Copy}"
                                               Width="16"
                                               Height="16" />
                 </Button>
@@ -153,7 +153,7 @@
                         Command="{Binding CopyDetailsCommand}"
                         ToolTip="Копировать детали"
                         AutomationProperties.Name="Копировать детали">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clipboard}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clipboard}"
                                               Width="16"
                                               Height="16" />
                 </Button>
@@ -170,14 +170,14 @@
                         Click="OnMoreClick"
                         ToolTip="Действия с выбранным узлом"
                         AutomationProperties.Name="Ещё действия">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ellipsis}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Ellipsis}"
                                               Width="16"
                                               Height="16" />
                     <Button.ContextMenu>
                         <ContextMenu x:Name="MoreMenu">
                             <ContextMenu.Resources>
                                 <Style x:Key="MenuGlyph"
-                                       TargetType="iconPacks:PackIconLucide">
+                                       TargetType="icons:VectorIcon">
                                     <Setter Property="Width"
                                             Value="14" />
                                     <Setter Property="Height"
@@ -193,8 +193,8 @@
                                       Visibility="{Binding IsSingleSelection, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.ExternalLink}"
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.ExternalLink}"
                                                                   Foreground="{DynamicResource State.InfoText}" />
                                         <TextBlock Text="Открыть в проводнике"
                                                    VerticalAlignment="Center" />
@@ -209,8 +209,8 @@
                                       Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}" />
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.EyeOff}" />
                                         <TextBlock Text="Игнорировать"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -221,8 +221,8 @@
                                       Visibility="{Binding Node.CanUnignoreSelection, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.Eye}" />
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.Eye}" />
                                         <TextBlock Text="{Binding Node.EffectiveUnignoreCaption}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -233,8 +233,8 @@
                                       Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.Trash2}"
                                                                   Foreground="{DynamicResource State.ErrorText}" />
                                         <TextBlock Text="Пометить на удаление"
                                                    VerticalAlignment="Center" />
@@ -246,8 +246,8 @@
                                       Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.RotateCcw}"
                                                                   Foreground="{DynamicResource State.SuccessText}" />
                                         <TextBlock Text="Снять пометку на удаление"
                                                    VerticalAlignment="Center" />
@@ -259,8 +259,8 @@
                                       Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.FolderX}"
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.FolderX}"
                                                                   Foreground="{DynamicResource State.ErrorText}" />
                                         <TextBlock Text="Пометить содержимое (папка останется)"
                                                    VerticalAlignment="Center" />
@@ -272,8 +272,8 @@
                                       Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.RotateCcw}"
                                                                   Foreground="{DynamicResource State.SuccessText}" />
                                         <TextBlock Text="Снять пометку с содержимого"
                                                    VerticalAlignment="Center" />
@@ -286,8 +286,8 @@
                             <MenuItem Command="{Binding CopyPathCommand}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.Copy}" />
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.Copy}" />
                                         <TextBlock
                                             Text="{Binding Node.CopyPathCaption, FallbackValue='Копировать путь'}"
                                             VerticalAlignment="Center" />
@@ -298,8 +298,8 @@
                             <MenuItem Command="{Binding CopyDetailsCommand}">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                                                  Kind="{x:Static iconPacks:PackIconLucideKind.Clipboard}" />
+                                        <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                                                  Glyph="{x:Static icons:IconKind.Clipboard}" />
                                         <TextBlock Text="Копировать детали"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>

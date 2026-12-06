@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:controls="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -70,8 +70,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.OctagonAlert}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.OctagonAlert}"
                                                   Width="16"
                                                   Height="16"
                                                   VerticalAlignment="Top"
@@ -108,7 +108,7 @@
                                     </ToolTip>
                                 </Button.ToolTip>
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCw}"
+                                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCw}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"

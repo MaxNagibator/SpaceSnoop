@@ -4,7 +4,7 @@
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -73,13 +73,13 @@
                             ToolTip="Режим запуска приложения">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ShieldCheck}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.ShieldCheck}"
                                                       Width="13"
                                                       Height="13"
                                                       Margin="0,0,6,0"
                                                       VerticalAlignment="Center"
                                                       Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisibility}}" />
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Shield}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Shield}"
                                                       Width="13"
                                                       Height="13"
                                                       Margin="0,0,6,0"
@@ -114,7 +114,7 @@
                                 ToolTip="Обычный режим: часть каталогов не прочитать. Нажмите, чтобы перезапустить от администратора"
                                 AutomationProperties.Name="Перезапустить от имени администратора"
                                 Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Shield}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Shield}"
                                                       Width="14"
                                                       Height="14" />
                         </Button>
@@ -128,7 +128,7 @@
                                 ToolTip="Запущено от администратора"
                                 AutomationProperties.Name="Запущено от администратора"
                                 Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisibility}}">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ShieldCheck}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.ShieldCheck}"
                                                       Width="14"
                                                       Height="14"
                                                       HorizontalAlignment="Center"
@@ -162,7 +162,7 @@
                                 AutomationProperties.Name="Доступно обновление приложения">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
-                                <iconPacks:PackIconLucide Kind="{Binding AppUpdate.Icon}"
+                                <icons:VectorIcon Kind="{Binding AppUpdate.Icon}"
                                                           Width="14"
                                                           Height="14"
                                                           Foreground="{DynamicResource Accent.Text}"
@@ -181,7 +181,7 @@
                                 ToolTip="Скрыть для этой версии"
                                 AutomationProperties.Name="Скрыть уведомление об обновлении"
                                 Visibility="{Binding AppUpdate.CanSkip, Converter={StaticResource BoolToVisibility}}">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                       Width="12"
                                                       Height="12"
                                                       VerticalAlignment="Center"
@@ -198,7 +198,7 @@
                         ToolTip="{Binding CurrentPageRefresh.RefreshTooltip, FallbackValue=Перезагрузить страницу, TargetNullValue=Перезагрузить страницу}"
                         AutomationProperties.Name="Перезагрузить страницу"
                         Visibility="{Binding CurrentPageRefresh, Converter={StaticResource NullToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
                                               Height="16" />
                 </Button>

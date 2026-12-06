@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Cleanup"
              xmlns:conv="clr-namespace:SpaceSnoop.Wpf.Converters"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -97,7 +97,7 @@
                                           Margin="0,0,10,0"
                                           AutomationProperties.Name="{Binding Name}" />
 
-                                <iconPacks:PackIconLucide Grid.Column="1"
+                                <icons:VectorIcon Grid.Column="1"
                                                           Kind="{Binding IconKind}"
                                                           Width="16"
                                                           Height="16"
@@ -211,8 +211,8 @@
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="Замерить заново"
                                                 ToolTip="Замерить заново">
-                                            <iconPacks:PackIconLucide
-                                                Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
+                                            <icons:VectorIcon
+                                                Glyph="{x:Static icons:IconKind.RefreshCw}"
                                                 Width="15"
                                                 Height="15" />
                                         </Button>
@@ -222,8 +222,8 @@
                                                 IsEnabled="{Binding HasPath}"
                                                 AutomationProperties.Name="Открыть папку"
                                                 ToolTip="Открыть папку">
-                                            <iconPacks:PackIconLucide
-                                                Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                                            <icons:VectorIcon
+                                                Glyph="{x:Static icons:IconKind.FolderOpen}"
                                                 Width="15"
                                                 Height="15" />
                                         </Button>
@@ -236,7 +236,7 @@
                                             IsEnabled="{Binding CanClean}"
                                             AutomationProperties.Name="Очистить"
                                             ToolTip="Очистить безвозвратно">
-                                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                                   Width="15"
                                                                   Height="15" />
                                     </Button>
@@ -256,8 +256,8 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Очистка диска Windows"
                                                    Margin="0,0,6,0" />
-                                        <iconPacks:PackIconLucide
-                                            Kind="{x:Static iconPacks:PackIconLucideKind.ExternalLink}"
+                                        <icons:VectorIcon
+                                            Glyph="{x:Static icons:IconKind.ExternalLink}"
                                             Width="15"
                                             Height="15" />
                                     </StackPanel>

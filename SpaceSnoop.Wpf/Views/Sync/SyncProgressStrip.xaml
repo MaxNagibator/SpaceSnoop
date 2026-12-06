@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -63,8 +63,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <iconPacks:PackIconLucide Grid.Column="0"
-                                          Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
+                <icons:VectorIcon Grid.Column="0"
+                                          Glyph="{x:Static icons:IconKind.RefreshCw}"
                                           Width="14"
                                           Height="14"
                                           VerticalAlignment="Center"
@@ -130,7 +130,7 @@
                         ToolTip="Остановить операцию (Esc)"
                         AutomationProperties.Name="Остановить операцию">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="12"
                                                   Height="12"
                                                   VerticalAlignment="Center"

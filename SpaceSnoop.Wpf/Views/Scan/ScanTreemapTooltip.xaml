@@ -3,7 +3,7 @@
                     xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
                     xmlns:controls="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
                     xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
+                    xmlns:icons="https://schemas.keepshell.dev/wpf">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/SpaceSnoop.Wpf;component/Views/Scan/ScanResources.xaml" />
@@ -19,12 +19,12 @@
                 MaxWidth="380">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Width="15"
+                    <icons:VectorIcon Width="15"
                                               Height="15"
                                               VerticalAlignment="Center"
                                               Margin="0,0,8,0">
-                        <iconPacks:PackIconLucide.Style>
-                            <Style TargetType="iconPacks:PackIconLucide">
+                        <icons:VectorIcon.Style>
+                            <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Kind"
                                         Value="File" />
                                 <Setter Property="Foreground"
@@ -39,8 +39,8 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </iconPacks:PackIconLucide.Style>
-                    </iconPacks:PackIconLucide>
+                        </icons:VectorIcon.Style>
+                    </icons:VectorIcon>
                     <TextBlock Text="{Binding Name}"
                                VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis"

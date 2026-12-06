@@ -5,7 +5,7 @@
              xmlns:sync="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:schedule="clr-namespace:SpaceSnoop.Wpf.Views.Schedule"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -79,7 +79,7 @@
                             Visibility="{Binding HasProfiles, Converter={StaticResource BoolToVisibility}}"
                             ToolTip="Выбрать все профили для пакетного редактирования">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.CheckCheck}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.CheckCheck}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"
@@ -93,7 +93,7 @@
                             Padding="14,6"
                             Margin="0,0,8,4">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.CopyPlus}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.CopyPlus}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"
@@ -107,7 +107,7 @@
                             Padding="14,6"
                             Margin="0,0,0,4">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Plus}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Plus}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"

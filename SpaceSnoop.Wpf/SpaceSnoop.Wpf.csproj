@@ -40,16 +40,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpaceSnoop.Core\SpaceSnoop.Core.csproj" />
-    <PackageReference Include="KeepShell" Version="0.1.346" />
-    <PackageReference Include="KeepShell.Agents" Version="0.1.346" />
-    <PackageReference Include="KeepShell.Automation" Version="0.1.346" />
-    <PackageReference Include="KeepShell.Updates" Version="0.1.346" />
-    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.346" />
+    <PackageReference Include="KeepShell" Version="0.1.365" />
+    <PackageReference Include="KeepShell.Agents" Version="0.1.365" />
+    <PackageReference Include="KeepShell.Automation" Version="0.1.365" />
+    <PackageReference Include="KeepShell.Updates" Version="0.1.365" />
+    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.365" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />

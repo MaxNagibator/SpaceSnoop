@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -33,7 +33,7 @@
             </Style>
 
             <Style x:Key="Mcp.NoticeIcon"
-                   TargetType="iconPacks:PackIconLucide">
+                   TargetType="icons:VectorIcon">
                 <Setter Property="Width"
                         Value="16" />
                 <Setter Property="Height"
@@ -159,8 +159,8 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <iconPacks:PackIconLucide Style="{StaticResource Mcp.NoticeIcon}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ShieldAlert}"
+                    <icons:VectorIcon Style="{StaticResource Mcp.NoticeIcon}"
+                                              Glyph="{x:Static icons:IconKind.ShieldAlert}"
                                               Foreground="{DynamicResource State.ErrorText}" />
                     <TextBlock Grid.Column="1"
                                Style="{StaticResource Mcp.NoticeText}"
@@ -215,8 +215,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <iconPacks:PackIconLucide Style="{StaticResource Mcp.NoticeIcon}"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                        <icons:VectorIcon Style="{StaticResource Mcp.NoticeIcon}"
+                                                  Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                                   Foreground="{DynamicResource State.WarningText}" />
                         <TextBlock Grid.Column="1"
                                    Style="{StaticResource Mcp.NoticeText}"

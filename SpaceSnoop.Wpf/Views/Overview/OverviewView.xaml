@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Overview"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views.Overview"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -40,8 +41,8 @@
                                                 Padding="10,6">
                                             <StackPanel Orientation="Horizontal"
                                                         VerticalAlignment="Center">
-                                                <iconPacks:PackIconLucide x:Name="Chevron"
-                                                                          Kind="{x:Static iconPacks:PackIconLucideKind.ChevronDown}"
+                                                <icons:VectorIcon x:Name="Chevron"
+                                                                          Glyph="{x:Static icons:IconKind.ChevronDown}"
                                                                           Width="14"
                                                                           Height="14"
                                                                           VerticalAlignment="Center"
@@ -136,7 +137,7 @@
                                     ToolTip="Пропустить текущий профиль и перейти к следующему"
                                     Visibility="{Binding Batch.IsBatchRunning, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.SkipForward}"
+                                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.SkipForward}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
@@ -163,7 +164,7 @@
                                     ToolTip="Сменить направление синхронизации у всех профилей"
                                     AutomationProperties.Name="Сменить направление всем">
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRightLeft}"
+                                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowRightLeft}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
@@ -178,8 +179,8 @@
                                     VerticalAlignment="Center"
                                     Margin="0,2,8,2">
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide
-                                        Kind="{x:Static iconPacks:PackIconLucideKind.GitCompareArrows}"
+                                    <icons:VectorIcon
+                                        Glyph="{x:Static icons:IconKind.GitCompareArrows}"
                                         Width="14"
                                         Height="14"
                                         VerticalAlignment="Center"
@@ -195,7 +196,7 @@
                                     Margin="0,2,0,2"
                                     ToolTip="Синхронизировать все профили (удаления – в корзину)">
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderSync}"
+                                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderSync}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
@@ -283,7 +284,7 @@
                                   VerticalAlignment="Center"
                                   ToolTip="Сортировать по убыванию"
                                   AutomationProperties.Name="Сортировать по убыванию">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowDownUp}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowDownUp}"
                                                   Width="14"
                                                   Height="14" />
                     </ToggleButton>
@@ -298,7 +299,7 @@
                                   ToolTip="Группировать профили без изменений в отдельный сворачиваемый раздел"
                                   AutomationProperties.Name="Группировать без изменений">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Layers}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Layers}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"

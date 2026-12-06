@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -31,7 +31,7 @@
                 Command="{Binding Node.OpenInExplorerCommand}"
                 Visibility="{Binding IsSingleSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ExternalLink}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.ExternalLink}"
                                           Width="15"
                                           Height="15"
                                           VerticalAlignment="Center"
@@ -52,7 +52,7 @@
                 Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}"
                 ToolTip="Не учитывать размер в долях, подсветке и карте">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.EyeOff}"
                                           Width="15"
                                           Height="15"
                                           Margin="0,0,8,0"
@@ -65,7 +65,7 @@
                 Command="{Binding Node.UnignoreCommand}"
                 Visibility="{Binding Node.CanUnignoreSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Eye}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Eye}"
                                           Width="15"
                                           Height="15"
                                           Margin="0,0,8,0"
@@ -81,7 +81,7 @@
                 ToolTip="Пометить узел и всё вложенное на удаление"
                 Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                           Width="15"
                                           Height="15"
                                           VerticalAlignment="Center"
@@ -97,7 +97,7 @@
                 ToolTip="Снять пометку с узла и всего вложенного"
                 Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                           Width="15"
                                           Height="15"
                                           VerticalAlignment="Center"
@@ -113,7 +113,7 @@
                 ToolTip="Пометить на удаление всё вложенное; сама папка останется"
                 Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderX}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderX}"
                                           Width="15"
                                           Height="15"
                                           VerticalAlignment="Center"
@@ -129,7 +129,7 @@
                 ToolTip="Снять пометку со всего содержимого папки"
                 Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                           Width="15"
                                           Height="15"
                                           VerticalAlignment="Center"
@@ -150,7 +150,7 @@
                     Margin="0,2,4,2"
                     ToolTip="Скопировать путь в буфер обмена">
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Copy}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Copy}"
                                               Width="15"
                                               Height="15"
                                               VerticalAlignment="Center"
@@ -178,7 +178,7 @@
                     Margin="4,2,0,2"
                     ToolTip="Скопировать сводку деталей в буфер обмена">
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clipboard}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clipboard}"
                                               Width="15"
                                               Height="15"
                                               VerticalAlignment="Center"

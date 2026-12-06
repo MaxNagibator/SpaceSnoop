@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:sync="clr-namespace:SpaceSnoop.Wpf.Views.Sync"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -91,7 +91,7 @@
                                       ToolTip="Плоский список различающихся файлов вместо дерева каталогов"
                                       AutomationProperties.Name="Плоский список файлов вместо дерева">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.List}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.List}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -108,7 +108,7 @@
                                       ToolTip="Показывать одинаковые файлы"
                                       AutomationProperties.Name="Показывать одинаковые файлы">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Equal}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Equal}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -122,7 +122,7 @@
                                       ToolTip="Показывать строки, успешно применённые при последней синхронизации"
                                       AutomationProperties.Name="Показывать успешно применённые строки">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.CheckCheck}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.CheckCheck}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -139,7 +139,7 @@
                                       ToolTip="Показывать размеры файлов"
                                       AutomationProperties.Name="Показывать размеры файлов">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ruler}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Ruler}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -153,7 +153,7 @@
                                       ToolTip="Показывать время последнего изменения файла"
                                       AutomationProperties.Name="Показывать время последнего изменения файла">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clock}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clock}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -168,7 +168,7 @@
                                       ToolTip="Отсутствующую сторону показывать пустой, а не зачёркнутым именем"
                                       AutomationProperties.Name="Отсутствующую сторону показывать пустой">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.EyeOff}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"

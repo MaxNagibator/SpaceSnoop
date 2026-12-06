@@ -22,11 +22,11 @@
       },
       "KeepShell.Testing": {
         "type": "Direct",
-        "requested": "[0.1.346, )",
-        "resolved": "0.1.346",
-        "contentHash": "zcjatct5IRVrYEQNxOEWV4oPnOcGIDOmOEvhUFEKlXIvgiAfe+3eCBrnOj1B0TADDqab6WpA/Cak9wyjIWG+eg==",
+        "requested": "[0.1.365, )",
+        "resolved": "0.1.365",
+        "contentHash": "pjclWrniIGAgxAt4PhmyAT3j/GI9CsVxvWM6TcMotrD0q+0sH4AtPKsniAWhjoo5pfcIMl/iBoJ+QikXkl+ESg==",
         "dependencies": {
-          "KeepShell": "0.1.346"
+          "KeepShell": "0.1.365"
         }
       },
       "SonarAnalyzer.CSharp": {
@@ -62,8 +62,8 @@
       },
       "KeepShell": {
         "type": "Transitive",
-        "resolved": "0.1.346",
-        "contentHash": "V9V532J6fKfW1wEbrS1bwH4BusVZktptoHrsDYKCHA6/pCod5r2Hul8Zy5AUM0c1JDc1zyAG3OebumWUr+EOiw==",
+        "resolved": "0.1.365",
+        "contentHash": "GtjuTlOz6hg+9pAPxtiOQH6i9ZIaHQHvBS3SKyuRggoCvZ456Kgdxl1jL9egrsGth5iy1OPeT3yRYfaKEbUsHA==",
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
           "MahApps.Metro.IconPacks.Lucide": "6.2.1",
@@ -77,24 +77,24 @@
       },
       "KeepShell.Agents": {
         "type": "Transitive",
-        "resolved": "0.1.346",
-        "contentHash": "bRLFZvCW9avxnIN9xCl6Kt1tOVINhrqAfS+GmlHDUrkUtxTzshLWUuppSt8rR+R/Yz7Zv+RZhepjxauArmExbw==",
+        "resolved": "0.1.365",
+        "contentHash": "fa0xUQOq3nGSBk7TGIcXNtkEqa/sk5mCkSVMtFoMBI8moLY7LcselU+/jWF5k8Na0KrknVuMW20pOeGAq6Z5sg==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
         }
       },
       "KeepShell.Automation": {
         "type": "Transitive",
-        "resolved": "0.1.346",
-        "contentHash": "nd3i80xd0Y6QVOazzOqT1M5b+yeykgV0XWXDMactisGwVaqMFzCruOR9Bh8Q2CXTjcuTpdAyeAlbZ8t2Y5DOxw==",
+        "resolved": "0.1.365",
+        "contentHash": "EOiMDwErU4kJ4mviA6XXBY5lfF/jaF5zpklDGmoeUx3hKTcJCqevnRLyKa6A2JB8xsrvk/haNALS+RxucVul/w==",
         "dependencies": {
-          "KeepShell": "0.1.346"
+          "KeepShell": "0.1.365"
         }
       },
       "KeepShell.Updates": {
         "type": "Transitive",
-        "resolved": "0.1.346",
-        "contentHash": "35Az97keW0AZWoXma0W+95NREXnVAnxwZxkVhLVq8p2nQaB2pExrOopWeQnX6N5PjXTClvwCKaQhNvBGrmCcyQ==",
+        "resolved": "0.1.365",
+        "contentHash": "I669V0L75B4SyjwIzYwcJubBftXQU4pfFMvI/MEDayPY+8v5vJ2hdOPo7H8Pw3rY6F9e26YYT9p6ByBM2Q9xpQ==",
         "dependencies": {
           "Microsoft.Extensions.Http": "10.0.15",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
@@ -102,13 +102,12 @@
       },
       "KeepShell.Updates.Wpf": {
         "type": "Transitive",
-        "resolved": "0.1.346",
-        "contentHash": "F6IJZslIMMD7Pee6a5sxj9nBgBHiqiN16fxGBtH+w1HXCKtWsbnjf1nyFS4/rKdk9lSka/3EUxKV2OgMlYa47Q==",
+        "resolved": "0.1.365",
+        "contentHash": "zNKUkrfnTGuAoGqwb4sDtYm8hdHEUd8F00OZRhj1Mdz4lrMzN6RX793up1TT30vbSXtdGfLy/qkueLr4+ClQJg==",
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
-          "KeepShell": "0.1.346",
-          "KeepShell.Updates": "0.1.346",
-          "MahApps.Metro.IconPacks.Lucide": "6.2.1"
+          "KeepShell": "0.1.365",
+          "KeepShell.Updates": "0.1.365"
         }
       },
       "MahApps.Metro.IconPacks.Core": {
@@ -433,17 +432,16 @@
         "type": "Project",
         "dependencies": {
           "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "KeepShell": "[0.1.346, )",
-          "KeepShell.Agents": "[0.1.346, )",
-          "KeepShell.Automation": "[0.1.346, )",
-          "KeepShell.Updates": "[0.1.346, )",
-          "KeepShell.Updates.Wpf": "[0.1.346, )",
-          "MahApps.Metro.IconPacks.Lucide": "[6.2.1, )",
+          "KeepShell": "[0.1.365, )",
+          "KeepShell.Agents": "[0.1.365, )",
+          "KeepShell.Automation": "[0.1.365, )",
+          "KeepShell.Updates": "[0.1.365, )",
+          "KeepShell.Updates.Wpf": "[0.1.365, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Sinks.File": "[7.0.0, )",
-          "SpaceSnoop.Core": "[2.8.93, )",
+          "SpaceSnoop.Core": "[2.8.94, )",
           "Tomlyn": "[2.11.1, )"
         }
       }

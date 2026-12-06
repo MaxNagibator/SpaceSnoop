@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -28,7 +29,7 @@
         </Style>
 
         <Style x:Key="SortMark"
-               TargetType="iconPacks:PackIconLucide">
+               TargetType="icons:VectorIcon">
             <Setter Property="Kind"
                     Value="{Binding SortDirectionIconKind}" />
             <Setter Property="Width"
@@ -73,7 +74,7 @@
                         ToolTip="Развернуть все каталоги в дереве"
                         AutomationProperties.Name="Развернуть все каталоги"
                         Visibility="{Binding FlatView, Converter={StaticResource InverseBoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ChevronsUpDown}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.ChevronsUpDown}"
                                               Width="14"
                                               Height="14" />
                 </Button>
@@ -84,7 +85,7 @@
                         ToolTip="Свернуть все каталоги в дереве"
                         AutomationProperties.Name="Свернуть все каталоги"
                         Visibility="{Binding FlatView, Converter={StaticResource InverseBoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ChevronsDownUp}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.ChevronsDownUp}"
                                               Width="14"
                                               Height="14" />
                 </Button>
@@ -147,7 +148,7 @@
                           VerticalAlignment="Center"
                           ToolTip="Сортировать по убыванию"
                           AutomationProperties.Name="Сортировать по убыванию">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowDownUp}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowDownUp}"
                                           Width="14"
                                           Height="14" />
             </ToggleButton>
@@ -175,7 +176,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Левая"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByPath, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>
@@ -188,7 +189,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Дата"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByModified, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>
@@ -201,14 +202,14 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Размер"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortBySize, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>
             </Grid>
 
-            <iconPacks:PackIconLucide Grid.Column="1"
-                                      Kind="{x:Static iconPacks:PackIconLucideKind.MousePointerClick}"
+            <icons:VectorIcon Grid.Column="1"
+                                      Glyph="{x:Static icons:IconKind.MousePointerClick}"
                                       Width="14"
                                       Height="14"
                                       HorizontalAlignment="Center"
@@ -229,7 +230,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Правая"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByPath, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>
@@ -242,7 +243,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Дата"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByModified, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>
@@ -255,7 +256,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Размер"
                                    Style="{StaticResource Caption}" />
-                        <iconPacks:PackIconLucide Style="{StaticResource SortMark}"
+                        <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortBySize, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Button>

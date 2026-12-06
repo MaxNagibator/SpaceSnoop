@@ -5,7 +5,7 @@
              xmlns:local="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:conv="clr-namespace:SpaceSnoop.Wpf.Converters"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -168,7 +168,7 @@
                                     </ToolTip>
                                 </Button.ToolTip>
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowLeft}"
+                                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowLeft}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
@@ -184,7 +184,7 @@
                                     Command="{Binding RefreshDrivesCommand}"
                                     ToolTip="Обновить список дисков"
                                     AutomationProperties.Name="Обновить список дисков">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.RefreshCw}"
                                                           Width="15"
                                                           Height="15" />
                             </Button>
@@ -217,8 +217,8 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.FolderSearch}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.FolderSearch}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Center"
@@ -324,7 +324,7 @@
                             ToolTip="Посчитать занятое место в выбранной цели. Двойной щелчок или Enter на плитке – то же самое"
                             AutomationProperties.Name="{Binding StartCaption}">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Play}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Play}"
                                                       Width="15"
                                                       Height="15"
                                                       VerticalAlignment="Center"
@@ -341,7 +341,7 @@
                             AutomationProperties.Name="{Binding Marks.MarkedCount, StringFormat='Удалить помеченное: {0}'}"
                             Visibility="{Binding Marks.HasMarked, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"

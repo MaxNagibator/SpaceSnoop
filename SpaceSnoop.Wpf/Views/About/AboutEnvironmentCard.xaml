@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.About"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -35,7 +36,7 @@
                         Command="{Binding CopyDiagnosticsCommand}"
                         AutomationProperties.Name="Скопировать сведения"
                         ToolTip="Скопировать сведения об окружении в буфер обмена">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clipboard}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clipboard}"
                                               Width="16"
                                               Height="16"
                                               HorizontalAlignment="Center"
@@ -59,7 +60,7 @@
                             Grid.Column="0"
                             Orientation="Horizontal"
                             Margin="0,0,0,10">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Hammer}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Hammer}"
                                               Style="{StaticResource About.MetaIcon}" />
                     <TextBlock Text="Сборка"
                                Style="{StaticResource About.MetaLabel}" />
@@ -75,7 +76,7 @@
                             Grid.Column="0"
                             Orientation="Horizontal"
                             Margin="0,0,0,10">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Package}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Package}"
                                               Style="{StaticResource About.MetaIcon}" />
                     <TextBlock Text="Платформа"
                                Style="{StaticResource About.MetaLabel}" />
@@ -90,7 +91,7 @@
                             Grid.Column="0"
                             Orientation="Horizontal"
                             Margin="0,0,0,10">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Monitor}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Monitor}"
                                               Style="{StaticResource About.MetaIcon}" />
                     <TextBlock Text="Операционная система"
                                Style="{StaticResource About.MetaLabel}" />
@@ -104,7 +105,7 @@
                 <StackPanel Grid.Row="3"
                             Grid.Column="0"
                             Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Cpu}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Cpu}"
                                               Style="{StaticResource About.MetaIcon}" />
                     <TextBlock Text="Архитектура процесса"
                                Style="{StaticResource About.MetaLabel}" />
@@ -127,13 +128,13 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <iconPacks:PackIconLucide Grid.Column="0"
+                    <icons:VectorIcon Grid.Column="0"
                                               Width="16"
                                               Height="16"
                                               VerticalAlignment="Center"
                                               Margin="0,0,10,0">
-                        <iconPacks:PackIconLucide.Style>
-                            <Style TargetType="iconPacks:PackIconLucide">
+                        <icons:VectorIcon.Style>
+                            <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Kind"
                                         Value="{x:Static iconPacks:PackIconLucideKind.Shield}" />
                                 <Setter Property="Foreground"
@@ -148,8 +149,8 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </iconPacks:PackIconLucide.Style>
-                    </iconPacks:PackIconLucide>
+                        </icons:VectorIcon.Style>
+                    </icons:VectorIcon>
                     <TextBlock Grid.Column="1"
                                Text="{Binding ElevationCaption}"
                                TextWrapping="Wrap"

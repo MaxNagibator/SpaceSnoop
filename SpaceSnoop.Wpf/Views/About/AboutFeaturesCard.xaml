@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.About"
              xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -50,8 +50,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.HardDrive}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.HardDrive}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -59,8 +59,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -88,8 +88,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRightLeft}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.ArrowRightLeft}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -97,8 +97,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -126,8 +126,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.CalendarClock}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.CalendarClock}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -135,8 +135,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -164,8 +164,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.Trash2}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -173,8 +173,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -202,8 +202,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.FileArchive}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.FileArchive}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -211,8 +211,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -240,8 +240,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.MessageCircle}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.MessageCircle}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -249,8 +249,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -278,8 +278,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.Gauge}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.Gauge}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -287,8 +287,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"
@@ -316,8 +316,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <iconPacks:PackIconLucide Grid.Column="0"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ScrollText}"
+                            <icons:VectorIcon Grid.Column="0"
+                                                      Glyph="{x:Static icons:IconKind.ScrollText}"
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
@@ -325,8 +325,8 @@
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
-                            <iconPacks:PackIconLucide Grid.Column="2"
-                                                      Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                            <icons:VectorIcon Grid.Column="2"
+                                                      Glyph="{x:Static icons:IconKind.ChevronRight}"
                                                       Width="16"
                                                       Height="16"
                                                       Margin="8,0,0,0"

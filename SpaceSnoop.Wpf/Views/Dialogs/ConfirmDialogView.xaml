@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -237,7 +237,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <iconPacks:PackIconLucide Grid.Column="0"
+            <icons:VectorIcon Grid.Column="0"
                                       Kind="{Binding IconKind}"
                                       Width="20"
                                       Height="20"
@@ -276,8 +276,8 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <iconPacks:PackIconLucide Grid.Column="0"
-                                      Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+            <icons:VectorIcon Grid.Column="0"
+                                      Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                       Width="16"
                                       Height="16"
                                       VerticalAlignment="Top"

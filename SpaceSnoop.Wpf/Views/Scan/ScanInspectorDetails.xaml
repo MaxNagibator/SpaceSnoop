@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:scan="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:conv="clr-namespace:SpaceSnoop.Wpf.Converters"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -23,7 +23,7 @@
 
     <StackPanel>
         <StackPanel Orientation="Horizontal">
-            <iconPacks:PackIconLucide Style="{StaticResource NodeIcon}"
+            <icons:VectorIcon Style="{StaticResource NodeIcon}"
                                       Width="16"
                                       Height="16"
                                       Margin="0,0,8,0" />
@@ -250,7 +250,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0"
                             Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Files}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Files}"
                                               Width="14"
                                               Height="14"
                                               VerticalAlignment="Center"
@@ -265,7 +265,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Folder}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Folder}"
                                               Width="14"
                                               Height="14"
                                               VerticalAlignment="Center"
@@ -320,7 +320,7 @@
                     BorderThickness="0,1,0,0"
                     Margin="0,0,0,12" />
             <StackPanel Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Flame}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Flame}"
                                           Width="13"
                                           Height="13"
                                           VerticalAlignment="Center"
@@ -377,7 +377,7 @@
                                     </Rectangle>
                                 </Border>
 
-                                <iconPacks:PackIconLucide Grid.Column="1"
+                                <icons:VectorIcon Grid.Column="1"
                                                           Style="{StaticResource NodeIcon}"
                                                           Margin="0,0,6,0" />
                                 <TextBlock Grid.Column="2"

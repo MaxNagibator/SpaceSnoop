@@ -6,7 +6,7 @@
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
              xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -107,7 +107,7 @@
                                       Padding="0"
                                       ToolTip="Чувствительность тепловой подсветки"
                                       AutomationProperties.Name="Тепловая подсветка">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Flame}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Flame}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center" />
@@ -149,11 +149,11 @@
                                       Padding="0"
                                       ToolTip="Направление: отмечено – по убыванию, снято – по возрастанию"
                                       AutomationProperties.Name="Направление сортировки">
-                            <iconPacks:PackIconLucide Width="15"
+                            <icons:VectorIcon Width="15"
                                                       Height="15"
                                                       VerticalAlignment="Center">
-                                <iconPacks:PackIconLucide.Style>
-                                    <Style TargetType="iconPacks:PackIconLucide">
+                                <icons:VectorIcon.Style>
+                                    <Style TargetType="icons:VectorIcon">
                                         <Setter Property="Kind"
                                                 Value="ArrowUpNarrowWide" />
                                         <Style.Triggers>
@@ -164,8 +164,8 @@
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </iconPacks:PackIconLucide.Style>
-                            </iconPacks:PackIconLucide>
+                                </icons:VectorIcon.Style>
+                            </icons:VectorIcon>
                         </ToggleButton>
                     </StackPanel>
                 </WrapPanel>
@@ -301,8 +301,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide
-                                        Kind="{x:Static iconPacks:PackIconLucideKind.ChevronRight}"
+                                    <icons:VectorIcon
+                                        Glyph="{x:Static icons:IconKind.ChevronRight}"
                                         Width="13"
                                         Height="13"
                                         VerticalAlignment="Center"
@@ -346,7 +346,7 @@
                         <StackPanel VerticalAlignment="Center"
                                     HorizontalAlignment="Center"
                                     Visibility="{Binding HasTreemapTiles, Converter={StaticResource InverseBoolToVisibility}}">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Folder}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Folder}"
                                                       Width="34"
                                                       Height="34"
                                                       HorizontalAlignment="Center"
@@ -410,8 +410,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.History}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.History}"
                                                   Width="16"
                                                   Height="16"
                                                   VerticalAlignment="Top"

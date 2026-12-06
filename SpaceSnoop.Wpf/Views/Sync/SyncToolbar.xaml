@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:sync="clr-namespace:SpaceSnoop.Wpf.Views.Sync"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -35,7 +36,7 @@
             </Style>
 
             <Style x:Key="SyncDeleteMark"
-                   TargetType="iconPacks:PackIconLucide">
+                   TargetType="icons:VectorIcon">
                 <Setter Property="Width"
                         Value="13" />
                 <Setter Property="Height"
@@ -90,7 +91,7 @@
                         ToolTip="{Binding Ledger.CompareCommandHint}"
                         AutomationProperties.Name="Сравнить каталоги">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.GitCompare}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.GitCompare}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Center" />
@@ -107,14 +108,14 @@
                         ToolTipService.ShowOnDisabled="True"
                         AutomationProperties.Name="Синхронизировать каталоги">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{Binding Setup.DirectionIconKind}"
+                        <icons:VectorIcon Kind="{Binding Setup.DirectionIconKind}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Center" />
                         <TextBlock Text="Синхронизировать"
                                    Padding="6,0,0,0"
                                    VerticalAlignment="Center" />
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                   Style="{StaticResource SyncDeleteMark}" />
                     </StackPanel>
                 </Button>
@@ -127,7 +128,7 @@
                         ToolTip="Сверить изменённые файлы по содержимому"
                         AutomationProperties.Name="Сверить хеши изменённых файлов">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Fingerprint}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Fingerprint}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
@@ -143,7 +144,7 @@
                               VerticalAlignment="Center"
                               Margin="0,0,16,8">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ellipsis}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Ellipsis}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
@@ -173,7 +174,7 @@
                             ToolTip="Разрешить все спорные элементы разом">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.GitMerge}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.GitMerge}"
                                                       Width="13"
                                                       Height="13"
                                                       VerticalAlignment="Center"
@@ -186,7 +187,7 @@
                                     Foreground="{DynamicResource Sync.LeftOnly}"
                                     ToolTip="Все спорные – слева направо"
                                     AutomationProperties.Name="Все спорные – слева направо">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRight}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowRight}"
                                                           Width="14"
                                                           Height="14" />
                             </Button>
@@ -197,7 +198,7 @@
                                     Foreground="{DynamicResource State.InfoText}"
                                     ToolTip="Все спорные – справа налево"
                                     AutomationProperties.Name="Все спорные – справа налево">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ArrowLeft}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowLeft}"
                                                           Width="14"
                                                           Height="14" />
                             </Button>
@@ -207,7 +208,7 @@
                                     MinHeight="26"
                                     ToolTip="Пропустить все спорные"
                                     AutomationProperties.Name="Пропустить все спорные">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ban}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Ban}"
                                                           Width="14"
                                                           Height="14" />
                             </Button>
@@ -232,7 +233,7 @@
                                 Margin="0,0,4,0"
                                 ToolTip="Сохранить текущие параметры новым профилем"
                                 AutomationProperties.Name="Сохранить текущие параметры новым профилем">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Plus}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Plus}"
                                                       Width="14"
                                                       Height="14" />
                         </Button>
@@ -296,15 +297,15 @@
                                       ToolTip="{Binding Setup.MirrorHint}"
                                       AutomationProperties.Name="{Binding Setup.MirrorHint}">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide
-                                    Kind="{x:Static iconPacks:PackIconLucideKind.FlipHorizontal2}"
+                                <icons:VectorIcon
+                                    Glyph="{x:Static icons:IconKind.FlipHorizontal2}"
                                     Width="14"
                                     Height="14"
                                     VerticalAlignment="Center"
                                     Margin="0,0,6,0" />
                                 <TextBlock Text="Зеркало"
                                            VerticalAlignment="Center" />
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                                           Width="13"
                                                           Height="13"
                                                           VerticalAlignment="Center"
@@ -323,7 +324,7 @@
                                       ToolTip="После синхронизации сверять затронутые файлы (размер + дата) без полного пересравнения"
                                       AutomationProperties.Name="Проверять результат после синхронизации">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ShieldCheck}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.ShieldCheck}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
@@ -357,7 +358,7 @@
                                 ToolTip="Выгрузить результат сравнения в JSON – параметры, сводку, список различий, состояние Git"
                                 AutomationProperties.Name="Экспорт сравнения в JSON">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FileBraces}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.FileBraces}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"

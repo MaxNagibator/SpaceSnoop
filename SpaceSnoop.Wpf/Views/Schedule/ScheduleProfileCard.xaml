@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -90,7 +90,7 @@
                                   Margin="0,0,10,0"
                                   ToolTip="Выбрать для пакетного редактирования"
                                   AutomationProperties.Name="Выбрать профиль" />
-                        <iconPacks:PackIconLucide Kind="{Binding StatusIconKind}"
+                        <icons:VectorIcon Kind="{Binding StatusIconKind}"
                                                   Width="16"
                                                   Height="16"
                                                   VerticalAlignment="Center"
@@ -143,14 +143,14 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Top"
                                                   Margin="0,1,9,0">
-                            <iconPacks:PackIconLucide.Style>
-                                <Style TargetType="iconPacks:PackIconLucide">
+                            <icons:VectorIcon.Style>
+                                <Style TargetType="icons:VectorIcon">
                                     <Setter Property="Foreground"
                                             Value="{DynamicResource State.WarningText}" />
                                     <Style.Triggers>
@@ -161,8 +161,8 @@
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </iconPacks:PackIconLucide.Style>
-                        </iconPacks:PackIconLucide>
+                            </icons:VectorIcon.Style>
+                        </icons:VectorIcon>
                         <TextBlock Grid.Column="1"
                                    Text="{Binding MirrorWarningText}"
                                    TextWrapping="Wrap"
@@ -181,8 +181,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Top"
@@ -234,7 +234,7 @@
                             Padding="10,5"
                             Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Play}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Play}"
                                                       Width="13"
                                                       Height="13"
                                                       VerticalAlignment="Center"
@@ -248,7 +248,7 @@
                             Padding="10,5"
                             Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Pencil}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Pencil}"
                                                       Width="13"
                                                       Height="13"
                                                       VerticalAlignment="Center"
@@ -264,7 +264,7 @@
                                 Padding="10,5"
                                 Visibility="{Binding ConfirmingDelete, Converter={StaticResource InverseBoolToVisibility}}">
                             <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                           Width="13"
                                                           Height="13"
                                                           VerticalAlignment="Center"
@@ -278,7 +278,7 @@
                                     Command="{Binding DeleteCommand}"
                                     AutomationProperties.Name="Подтвердить удаление профиля"
                                     ToolTip="Удалить профиль и его задачу в Планировщике">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                           Width="15"
                                                           Height="15"
                                                           HorizontalAlignment="Center"
@@ -289,7 +289,7 @@
                                     Command="{Binding CancelDeleteCommand}"
                                     AutomationProperties.Name="Отменить удаление"
                                     ToolTip="Отмена">
-                                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                                <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                           Width="15"
                                                           Height="15"
                                                           HorizontalAlignment="Center"
@@ -327,7 +327,7 @@
                             MinHeight="{DynamicResource Control.Height.Default}"
                             Padding="10,6"
                             Margin="8,0,0,0">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderOpen}"
                                                   Width="14"
                                                   Height="14" />
                     </Button>
@@ -350,7 +350,7 @@
                             MinHeight="{DynamicResource Control.Height.Default}"
                             Padding="10,6"
                             Margin="8,0,0,0">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderOpen}"
                                                   Width="14"
                                                   Height="14" />
                     </Button>
@@ -390,8 +390,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <iconPacks:PackIconLucide Grid.Column="0"
-                                                  Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                        <icons:VectorIcon Grid.Column="0"
+                                                  Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                                   Width="15"
                                                   Height="15"
                                                   VerticalAlignment="Top"
@@ -452,7 +452,7 @@
                             MinHeight="{DynamicResource Control.Height.Default}"
                             Padding="16,6">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"

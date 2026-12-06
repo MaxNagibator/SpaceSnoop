@@ -5,7 +5,7 @@
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -15,7 +15,7 @@
 
     <UserControl.Resources>
         <Style x:Key="DuplicateKindIcon"
-               TargetType="iconPacks:PackIconLucide">
+               TargetType="icons:VectorIcon">
             <Setter Property="Width"
                     Value="13" />
             <Setter Property="Height"
@@ -174,8 +174,8 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <iconPacks:PackIconLucide Grid.Column="0"
-                                      Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+            <icons:VectorIcon Grid.Column="0"
+                                      Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                       Width="14"
                                       Height="14"
                                       VerticalAlignment="Top"
@@ -252,7 +252,7 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
 
-                                                <iconPacks:PackIconLucide Grid.Column="0"
+                                                <icons:VectorIcon Grid.Column="0"
                                                                           Style="{StaticResource DuplicateKindIcon}"
                                                                           Kind="{Binding KindIconKind}"
                                                                           ToolTip="{Binding KindText}" />
@@ -278,8 +278,8 @@
                                                                            Command="{Binding ToggleMarkCommand}"
                                                                            ToolTip="Пометить файл на удаление. Удаление – кнопкой «Удалить помеченное», в корзину.">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <iconPacks:PackIconLucide
-                                                            Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
+                                                        <icons:VectorIcon
+                                                            Glyph="{x:Static icons:IconKind.Check}"
                                                             Width="12"
                                                             Height="12"
                                                             VerticalAlignment="Center"

@@ -4,7 +4,7 @@
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -55,7 +55,7 @@
                     VerticalAlignment="Center"
                     ToolTip="Выбрать каталог"
                     AutomationProperties.Name="Выбрать каталог слева">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderOpen}"
                                           Width="15"
                                           Height="15" />
             </Button>
@@ -64,7 +64,7 @@
                          behaviors:PathSuggest.Enabled="{Binding Setup.Preferences.SyncPathSuggest}"
                          Style="{StaticResource TextBox.Toolbar}"
                          ToolTip="Каталог слева" />
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                           Width="14"
                                           Height="14"
                                           HorizontalAlignment="Right"
@@ -98,7 +98,7 @@
                             BorderThickness="1"
                             Background="{DynamicResource Accent.Soft}"
                             BorderBrush="{DynamicResource Accent.Primary}">
-                        <iconPacks:PackIconLucide x:Name="Arrow"
+                        <icons:VectorIcon x:Name="Arrow"
                                                   Kind="{Binding Setup.DirectionIconKind}"
                                                   Width="13"
                                                   Height="13"
@@ -146,7 +146,7 @@
                     VerticalAlignment="Center"
                     ToolTip="Выбрать каталог"
                     AutomationProperties.Name="Выбрать каталог справа">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderOpen}"
                                           Width="15"
                                           Height="15" />
             </Button>
@@ -155,7 +155,7 @@
                          behaviors:PathSuggest.Enabled="{Binding Setup.Preferences.SyncPathSuggest}"
                          Style="{StaticResource TextBox.Toolbar}"
                          ToolTip="Каталог справа" />
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                           Width="14"
                                           Height="14"
                                           HorizontalAlignment="Right"

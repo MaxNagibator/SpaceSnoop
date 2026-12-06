@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -40,13 +41,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <iconPacks:PackIconLucide Grid.Column="0"
-                                      Kind="{x:Static iconPacks:PackIconLucideKind.Lightbulb}"
+            <icons:VectorIcon Grid.Column="0"
+                                      Glyph="{x:Static icons:IconKind.Lightbulb}"
                                       Width="16"
                                       Height="16"
                                       Foreground="{DynamicResource Accent.Text}">
-                <iconPacks:PackIconLucide.Style>
-                    <Style TargetType="iconPacks:PackIconLucide">
+                <icons:VectorIcon.Style>
+                    <Style TargetType="icons:VectorIcon">
                         <Setter Property="Margin"
                                 Value="0,2,10,0" />
                         <Setter Property="VerticalAlignment"
@@ -62,8 +63,8 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </iconPacks:PackIconLucide.Style>
-            </iconPacks:PackIconLucide>
+                </icons:VectorIcon.Style>
+            </icons:VectorIcon>
 
             <Grid Grid.Column="1"
                   Margin="0,0,12,0">
@@ -126,10 +127,10 @@
                                  RelativeSource="{RelativeSource AncestorType=views:ScanView}"
                                  Converter="{StaticResource BoolToVisibility}" />
                     </ToggleButton.Visibility>
-                    <iconPacks:PackIconLucide Width="14"
+                    <icons:VectorIcon Width="14"
                                               Height="14">
-                        <iconPacks:PackIconLucide.Style>
-                            <Style TargetType="iconPacks:PackIconLucide">
+                        <icons:VectorIcon.Style>
+                            <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Kind"
                                         Value="{x:Static iconPacks:PackIconLucideKind.ChevronDown}" />
                                 <Style.Triggers>
@@ -140,8 +141,8 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </iconPacks:PackIconLucide.Style>
-                    </iconPacks:PackIconLucide>
+                        </icons:VectorIcon.Style>
+                    </icons:VectorIcon>
                 </ToggleButton>
 
                 <TextBlock Grid.Row="1"

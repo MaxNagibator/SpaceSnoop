@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:scan="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -44,7 +44,7 @@
                             VerticalAlignment="Center"
                             ToolTip="Свернуть панель деталей"
                             AutomationProperties.Name="Свернуть панель деталей">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.PanelRightClose}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.PanelRightClose}"
                                                   Width="16"
                                                   Height="16" />
                     </Button>
@@ -73,7 +73,7 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Resources>
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.MousePointerClick}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.MousePointerClick}"
                                               Width="34"
                                               Height="34"
                                               Margin="0,0,0,12"

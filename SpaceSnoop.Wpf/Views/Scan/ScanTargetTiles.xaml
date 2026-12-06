@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
                     xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
+                    xmlns:icons="https://schemas.keepshell.dev/wpf">
 
     <Style x:Key="TargetTile.Surface"
            TargetType="Border"
@@ -116,7 +116,7 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderOpen}"
                                                       Width="15"
                                                       Height="15"
                                                       VerticalAlignment="Center"
@@ -205,7 +205,7 @@
     </Style>
 
     <Style x:Key="TargetTile.CriticalMark"
-           TargetType="iconPacks:PackIconLucide">
+           TargetType="icons:VectorIcon">
         <Setter Property="Visibility"
                 Value="Collapsed" />
         <Style.Triggers>
@@ -234,7 +234,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <iconPacks:PackIconLucide Grid.Column="0"
+                    <icons:VectorIcon Grid.Column="0"
                                               Kind="{Binding IconKind}"
                                               Width="15"
                                               Height="15"
@@ -285,9 +285,9 @@
                                  Maximum="1"
                                  Value="{Binding UsedRatio, Mode=OneWay}" />
 
-                    <iconPacks:PackIconLucide Grid.Column="1"
+                    <icons:VectorIcon Grid.Column="1"
                                               Style="{StaticResource TargetTile.CriticalMark}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                                              Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                               Width="13"
                                               Height="13"
                                               VerticalAlignment="Center"
@@ -411,7 +411,7 @@
             <StackPanel Orientation="Horizontal">
                 <views:CommandRadioButton Style="{StaticResource RecentChip.Select}">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{Binding IconKind}"
+                        <icons:VectorIcon Kind="{Binding IconKind}"
                                                   Width="13"
                                                   Height="13"
                                                   VerticalAlignment="Center"
@@ -431,7 +431,7 @@
                         CommandParameter="{Binding Path}"
                         ToolTip="Убрать из недавних"
                         AutomationProperties.Name="{Binding Title, StringFormat='Убрать {0} из недавних'}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                               Width="11"
                                               Height="11"
                                               VerticalAlignment="Center" />

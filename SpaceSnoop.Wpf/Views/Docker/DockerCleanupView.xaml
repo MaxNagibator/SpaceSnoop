@@ -2,14 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Docker"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:DockerViewModel}">
     <UserControl.Resources>
         <Style x:Key="Docker.ActionButtonContent"
-               TargetType="iconPacks:PackIconLucide">
+               TargetType="icons:VectorIcon">
             <Setter Property="Width"
                     Value="15" />
             <Setter Property="Height"
@@ -20,7 +20,7 @@
                     Value="0,0,8,0" />
         </Style>
         <Style x:Key="Docker.DangerGlyph"
-               TargetType="iconPacks:PackIconLucide"
+               TargetType="icons:VectorIcon"
                BasedOn="{StaticResource Docker.ActionButtonContent}">
             <Setter Property="Foreground"
                     Value="{DynamicResource State.ErrorText}" />
@@ -48,7 +48,7 @@
                         Margin="0,0,8,8"
                         ToolTip="docker builder prune">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Hammer}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Hammer}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
                         <TextBlock Text="{Binding BuildCacheCaption}"
                                    VerticalAlignment="Center" />
@@ -60,7 +60,7 @@
                         Margin="0,0,8,8"
                         ToolTip="docker image prune">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Image}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Image}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
                         <TextBlock Text="Висячие образы"
                                    VerticalAlignment="Center" />
@@ -72,7 +72,7 @@
                         Margin="0,0,8,8"
                         ToolTip="docker container prune">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Box}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Box}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
                         <TextBlock Text="{Binding ContainersCaption}"
                                    VerticalAlignment="Center" />
@@ -85,8 +85,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <iconPacks:PackIconLucide Grid.Column="0"
-                                          Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                <icons:VectorIcon Grid.Column="0"
+                                          Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                           Width="13"
                                           Height="13"
                                           VerticalAlignment="Center"
@@ -105,7 +105,7 @@
                         Margin="0,0,8,8"
                         ToolTip="docker image prune -a">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                   Style="{StaticResource Docker.DangerGlyph}" />
                         <TextBlock Text="Неиспользуемые образы"
                                    VerticalAlignment="Center" />
@@ -119,7 +119,7 @@
                             Margin="0,0,8,8"
                             ToolTip="docker volume prune – в томах лежат данные!">
                         <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Database}"
+                            <icons:VectorIcon Glyph="{x:Static icons:IconKind.Database}"
                                                       Style="{StaticResource Docker.DangerGlyph}" />
                             <TextBlock Text="Неиспользуемые тома"
                                        VerticalAlignment="Center" />
@@ -174,7 +174,7 @@
                     HorizontalAlignment="Left"
                     Margin="0,10,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Shrink}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Shrink}"
                                               Style="{StaticResource Docker.ActionButtonContent}" />
                     <TextBlock Text="Сжать диск Docker"
                                VerticalAlignment="Center" />

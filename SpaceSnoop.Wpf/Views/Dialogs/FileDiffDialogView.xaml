@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
              xmlns:diff="clr-namespace:SpaceSnoop.Wpf.Diff"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Behaviors"
-             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -169,7 +169,7 @@
 
             <StackPanel Grid.Column="0"
                         Orientation="Horizontal">
-                <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.GitCompareArrows}"
+                <icons:VectorIcon Glyph="{x:Static icons:IconKind.GitCompareArrows}"
                                           Width="20"
                                           Height="20"
                                           VerticalAlignment="Center"
@@ -217,7 +217,7 @@
                         ToolTip="{Binding CollapseAllHint}"
                         AutomationProperties.Name="{Binding CollapseAllText}">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{Binding CollapseAllIconKind}"
+                        <icons:VectorIcon Kind="{Binding CollapseAllIconKind}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
@@ -235,7 +235,7 @@
                               ToolTip="{Binding UnifiedHint}"
                               AutomationProperties.Name="Объединённый вид">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Rows3}"
+                        <icons:VectorIcon Glyph="{x:Static icons:IconKind.Rows3}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
@@ -266,8 +266,8 @@
                         </ToolTip>
                     </TextBlock.ToolTip>
                 </TextBlock>
-                <iconPacks:PackIconLucide Grid.Column="1"
-                                          Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRight}"
+                <icons:VectorIcon Grid.Column="1"
+                                          Glyph="{x:Static icons:IconKind.ArrowRight}"
                                           Width="13"
                                           Height="13"
                                           VerticalAlignment="Center"
@@ -298,8 +298,8 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <iconPacks:PackIconLucide Grid.Column="0"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.Info}"
+                    <icons:VectorIcon Grid.Column="0"
+                                              Glyph="{x:Static icons:IconKind.Info}"
                                               Width="14"
                                               Height="14"
                                               VerticalAlignment="Top"
@@ -342,7 +342,7 @@
                             HorizontalAlignment="Center"
                             Margin="24"
                             Visibility="{Binding LinesUnavailable, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FileQuestionMark}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.FileQuestionMark}"
                                               Width="28"
                                               Height="28"
                                               HorizontalAlignment="Center"
@@ -447,8 +447,8 @@
                                     ToolTip="Нажмите, чтобы развернуть скрытый неизменный фрагмент">
                                 <StackPanel Orientation="Horizontal"
                                             HorizontalAlignment="Center">
-                                    <iconPacks:PackIconLucide
-                                        Kind="{x:Static iconPacks:PackIconLucideKind.UnfoldVertical}"
+                                    <icons:VectorIcon
+                                        Glyph="{x:Static icons:IconKind.UnfoldVertical}"
                                         Width="13"
                                         Height="13"
                                         VerticalAlignment="Center"
