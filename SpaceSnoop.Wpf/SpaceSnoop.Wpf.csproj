@@ -10,6 +10,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>SpaceSnoop.Wpf</RootNamespace>
     <AssemblyName>SpaceSnoop.Wpf</AssemblyName>
+    <AssemblyTitle>SpaceSnoop v$(Version)</AssemblyTitle>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <DisableMicrosoftExtensionsLoggingSourceGenerator>true</DisableMicrosoftExtensionsLoggingSourceGenerator>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

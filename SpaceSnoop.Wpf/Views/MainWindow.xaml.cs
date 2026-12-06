@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     public MainWindow(ShellViewModel viewModel, ISettingsStore settings)
     {
         InitializeComponent();
+        Title = $"{AppInfo.Name} v{AppInfo.Version}";
         _viewModel = viewModel;
         _settings = settings;
         DataContext = viewModel;

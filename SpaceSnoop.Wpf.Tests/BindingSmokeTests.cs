@@ -1040,6 +1040,12 @@ public partial class BindingSmokeTests
     }
 
     [Test]
+    public void Системный_заголовок_окна_содержит_версию_приложения()
+    {
+        Assert.That(_window.Title, Is.EqualTo($"{AppInfo.Name} v{AppInfo.Version}"));
+    }
+
+    [Test]
     public void Плашка_прав_в_тесном_заголовке_видна_целиком_или_иконкой_и_заголовок_не_обрезан()
     {
         var shell = _services.GetRequiredService<ShellPreferences>();
