@@ -93,7 +93,7 @@ internal static class McpGuards
             return;
         }
 
-        logger.McpToolRejected(tool, "изменяющие операции запрещены");
+        logger.McpToolRejected(tool, LogLocalization.Get("Log.Mcp.MutationsBlocked"));
         throw new McpException(LocalizationSource.Instance.Get("Mcp.Guards.MutationsBlocked"));
     }
 }

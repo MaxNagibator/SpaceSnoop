@@ -12,7 +12,13 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         element = element?.Trim();
         scale = Math.Clamp(scale, ViewCapture.ScaleMin, ViewCapture.ScaleMax);
 
-        logger.McpToolInvoked("capture_view", $"страница {(section is { Length: > 0 } ? section : "текущая")}, элемент {(element is { Length: > 0 } ? element : "всё окно")}, масштаб {scale:0.##}");
+        logger.McpToolInvoked(
+            "capture_view",
+            LogLocalization.Format(
+                "Log.Mcp.CaptureDetails",
+                section is { Length: > 0 } ? section : LogLocalization.Get("Log.Mcp.Current"),
+                element is { Length: > 0 } ? element : LogLocalization.Get("Log.Mcp.FullWindow"),
+                scale));
 
         var deferred = false;
 

@@ -33,7 +33,7 @@ internal sealed partial class McpScanTools
 
         if (dryRun)
         {
-            logger.McpToolInvoked(ArchiveTool, $"«{path}», план");
+            logger.McpToolInvoked(ArchiveTool, LogLocalization.Format("Log.Mcp.ArchiveDryRunDetails", path));
 
             McpDispatch.Run(() =>
             {
@@ -100,7 +100,7 @@ internal sealed partial class McpScanTools
         RequireCurrentArchiveDirectory(path, verifiedDirectory);
         logger.McpMutationRequested(
             ArchiveTool,
-            $"«{request.SourcePath}» → «{request.TargetPath}», файлов ≈{request.EstimatedFiles}, оригинал в корзину {request.DeleteOriginal}");
+            LogLocalization.Format("Log.Mcp.ArchiveMutationDetails", request.SourcePath, request.TargetPath, request.EstimatedFiles, request.DeleteOriginal));
 
         notifier.Notify(LocalizationSource.Instance.Format("Mcp.Archive.Toast", request.SourcePath), StatusSeverity.Warning);
 

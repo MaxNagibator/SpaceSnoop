@@ -34,6 +34,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Localization\Strings_en.json" />
     <EmbeddedResource Include="Localization\Strings_ru.json" />
+    <EmbeddedResource Include="Localization\LogStrings_en.json" />
+    <EmbeddedResource Include="Localization\LogStrings_ru.json" />
     <Resource Include="icon.ico" />
     <InternalsVisibleTo Include="SpaceSnoop.Wpf.Tests" />
     <InternalsVisibleTo Include="SpaceSnoop.Benchmarks" />

@@ -36,6 +36,9 @@
         <DataTemplate DataType="{x:Type vm:DiagnosticsPageViewModel}">
             <views:DiagnosticsPageView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LogsPageViewModel}">
+            <views:LogsPageView />
+        </DataTemplate>
         <Style TargetType="keepshell:NavigationRailView">
             <Setter Property="behaviors:NavigationRailLocalization.Enabled"
                     Value="True" />

@@ -18,7 +18,7 @@ internal sealed partial class McpScanTools(
     NetworkDriveRestore networkDrives,
     ILogger logger)
 {
-    private const string BusyReason = "страница занята операцией";
+    private static string BusyReason => LogLocalization.Get("Log.Mcp.ScanBusy");
     private static string ScanBusyMessage => LocalizationSource.Instance.Get("Mcp.Scan.Busy");
     private const string MarkTool = "mark_for_deletion";
     private static readonly TimeSpan NetworkDriveTimeout = TimeSpan.FromSeconds(AppDefaults.McpNetworkDriveTimeoutSeconds);
@@ -29,7 +29,7 @@ internal sealed partial class McpScanTools(
         depth = McpGuards.ClampDepth(depth);
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("scan_directory", $"«{path}», глубина {depth}, записей до {entryLimit}, показать в окне {show}");
+        logger.McpToolInvoked("scan_directory", LogLocalization.Format("Log.Mcp.ScanDetails", path, depth, entryLimit, show));
 
         await networkDrives.WaitForPathAsync(path, NetworkDriveTimeout, cancellationToken).ConfigureAwait(false);
         path = McpGuards.ValidateScanPath(path, true);
@@ -115,7 +115,7 @@ internal sealed partial class McpScanTools(
                 {
                     if (scan.IsScanning)
                     {
-                        logger.McpToolRejected("scan_directory", "страница занялась операцией, пока шёл обход");
+                        logger.McpToolRejected("scan_directory", LogLocalization.Get("Log.Mcp.ScanBusyMid"));
                         throw new McpException(LocalizationSource.Instance.Get("Mcp.Scan.BusyMidScan"));
                     }
 
@@ -160,7 +160,7 @@ internal sealed partial class McpScanTools(
         depth = McpGuards.ClampDepth(depth);
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("get_current_scan", $"глубина {depth}, записей до {entryLimit}");
+        logger.McpToolInvoked("get_current_scan", LogLocalization.Format("Log.Mcp.CurrentScanDetails", depth, entryLimit));
 
         var build = McpDispatch.Run(() => scan.CaptureExportBuilder(depth, entryLimit));
 
@@ -177,7 +177,7 @@ internal sealed partial class McpScanTools(
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
         minSize = Math.Max(1, minSize);
 
-        logger.McpToolInvoked("find_duplicates", $"порог {minSize} Б, записей до {entryLimit}");
+        logger.McpToolInvoked("find_duplicates", LogLocalization.Format("Log.Mcp.DupesDetails", minSize, entryLimit));
 
         var root = McpDispatch.Run(scan.CaptureScanRoot)
             ?? throw new McpException(LocalizationSource.Instance.Get("Mcp.Scan.NoScanForDupes"));
@@ -199,7 +199,7 @@ internal sealed partial class McpScanTools(
 
     public async Task<string> OpenScanAsync(string? path, bool start, CancellationToken cancellationToken)
     {
-        logger.McpToolInvoked("open_scan", $"«{path ?? "как есть"}», сканирование {start}");
+        logger.McpToolInvoked("open_scan", LogLocalization.Format("Log.Mcp.OpenScanDetails", path ?? LogLocalization.Get("Log.Mcp.Current"), start));
 
         var candidate = string.Empty;
 
@@ -238,7 +238,7 @@ internal sealed partial class McpScanTools(
 
         List<string> wanted = [.. paths.Where(static path => path is not null).Select(static path => path.Trim()).Where(static path => path.Length > 0)];
 
-        logger.McpToolInvoked(MarkTool, $"путей {wanted.Count}, пометить {mark}");
+        logger.McpToolInvoked(MarkTool, LogLocalization.Format("Log.Mcp.MarkInvokeDetails", wanted.Count, mark));
 
         if (wanted.Count == 0)
         {
@@ -337,7 +337,9 @@ internal sealed partial class McpScanTools(
 
         if (changed > 0)
         {
-            logger.McpMutationRequested(MarkTool, $"{(mark ? "помечено" : "снято")} {changed}, всего помечено {scan.MarkedCount}");
+            logger.McpMutationRequested(
+                MarkTool,
+                LogLocalization.Format("Log.Mcp.MarkMutationDetails", LogLocalization.Get(mark ? "Log.Mcp.Marked" : "Log.Mcp.Unmarked"), changed, scan.MarkedCount));
 
             notifier.Notify(
                 mark

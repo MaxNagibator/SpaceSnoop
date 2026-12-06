@@ -1,143 +1,152 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SpaceSnoop.Core.Cleanup;
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SpaceSnoop.Core;
 
 internal static partial class CoreLog
 {
-    [LoggerMessage(EventId = 1510, Level = LogLevel.Debug, Message = "Синхронизация: {Action} «{RelativePath}»")]
-    public static partial void SyncFileApplied(this ILogger logger, SyncAction action, string relativePath);
+    private static readonly FrozenSet<int> EventIds = FrozenSet.Create(
+        1510, 1511, 1512, 1524, 1525, 1513, 1518, 1514, 1515, 1516, 1517, 1519, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1550, 1551, 1540, 1541, 1542, 1543, 1544, 1545, 1546, 1547, 1548, 1549, 1560, 1561, 1562, 1570, 1571);
 
-    [LoggerMessage(EventId = 1511, Level = LogLevel.Warning, Message = "Синхронизация: не удалось {Action} «{RelativePath}»")]
-    public static partial void SyncFileFailed(this ILogger logger, Exception exception, SyncAction action, string relativePath);
+    public static void SyncFileApplied(this ILogger logger, SyncAction action, string relativePath)
+        => Write(logger, LogLevel.Debug, 1510, nameof(SyncFileApplied), null, action, relativePath);
 
-    [LoggerMessage(EventId = 1512, Level = LogLevel.Warning, Message = "Сравнение: каталог пропущен (нет доступа) «{Path}»")]
-    public static partial void CompareDirectorySkipped(this ILogger logger, Exception exception, string path);
+    public static void SyncFileFailed(this ILogger logger, Exception exception, SyncAction action, string relativePath)
+        => Write(logger, LogLevel.Warning, 1511, nameof(SyncFileFailed), exception, action, relativePath);
 
-    [LoggerMessage(EventId = 1524, Level = LogLevel.Warning, Message = "Сравнение: каталог пропущен «{Path}» ({ErrorType}: {Reason}), стек – у первого пропуска сравнения")]
-    public static partial void CompareDirectorySkippedAgain(this ILogger logger, string path, string errorType, string reason);
+    public static void CompareDirectorySkipped(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1512, nameof(CompareDirectorySkipped), exception, path);
 
-    [LoggerMessage(EventId = 1525, Level = LogLevel.Warning, Message = "Сравнение: пропущено каталогов {Count}")]
-    public static partial void CompareDirectoriesSkippedTotal(this ILogger logger, int count);
+    public static void CompareDirectorySkippedAgain(this ILogger logger, string path, string errorType, string reason)
+        => Write(logger, LogLevel.Warning, 1524, nameof(CompareDirectorySkippedAgain), null, path, errorType, reason);
 
-    [LoggerMessage(EventId = 1513, Level = LogLevel.Warning, Message = "Сканирование: каталог пропущен «{Path}»")]
-    public static partial void ScanDirectorySkipped(this ILogger logger, Exception exception, string path);
+    public static void CompareDirectoriesSkippedTotal(this ILogger logger, int count)
+        => Write(logger, LogLevel.Warning, 1525, nameof(CompareDirectoriesSkippedTotal), null, count);
 
-    [LoggerMessage(EventId = 1518, Level = LogLevel.Warning, Message = "Сканирование: каталог пропущен «{Path}» ({ErrorType}: {Reason}), стек – у первого пропуска скана")]
-    public static partial void ScanDirectorySkippedAgain(this ILogger logger, string path, string errorType, string reason);
+    public static void ScanDirectorySkipped(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1513, nameof(ScanDirectorySkipped), exception, path);
 
-    [LoggerMessage(EventId = 1514, Level = LogLevel.Debug, Message = "Сканирование: пропущена ссылка (reparse point) «{Path}»")]
-    public static partial void ScanReparsePointSkipped(this ILogger logger, string path);
+    public static void ScanDirectorySkippedAgain(this ILogger logger, string path, string errorType, string reason)
+        => Write(logger, LogLevel.Warning, 1518, nameof(ScanDirectorySkippedAgain), null, path, errorType, reason);
 
-    [LoggerMessage(EventId = 1515, Level = LogLevel.Debug, Message = "Сравнение: пропущена ссылка (reparse point) «{Path}»")]
-    public static partial void CompareReparsePointSkipped(this ILogger logger, string path);
+    public static void ScanReparsePointSkipped(this ILogger logger, string path)
+        => Write(logger, LogLevel.Debug, 1514, nameof(ScanReparsePointSkipped), null, path);
 
-    [LoggerMessage(EventId = 1516, Level = LogLevel.Warning, Message = "Синхронизация: {Action} «{RelativePath}» отклонено, обход стороны неполон")]
-    public static partial void SyncDeleteBlocked(this ILogger logger, SyncAction action, string relativePath);
+    public static void CompareReparsePointSkipped(this ILogger logger, string path)
+        => Write(logger, LogLevel.Debug, 1515, nameof(CompareReparsePointSkipped), null, path);
 
-    [LoggerMessage(
-        EventId = 1517,
-        Level = LogLevel.Warning,
-        Message = "Синхронизация: {Action} «{RelativePath}» отклонено, конфликт вида объектов ({Conflict})")]
-    public static partial void SyncTypeConflictBlocked(this ILogger logger, SyncAction action, string relativePath, FileTypeConflict conflict);
+    public static void SyncDeleteBlocked(this ILogger logger, SyncAction action, string relativePath)
+        => Write(logger, LogLevel.Warning, 1516, nameof(SyncDeleteBlocked), null, action, relativePath);
 
-    [LoggerMessage(EventId = 1519, Level = LogLevel.Information, Message = "Синхронизация: безвозвратное сетевое удаление ({Kind}) «{Path}»")]
-    public static partial void SyncPermanentNetworkDelete(this ILogger logger, string kind, string path);
+    public static void SyncTypeConflictBlocked(this ILogger logger, SyncAction action, string relativePath, FileTypeConflict conflict)
+        => Write(logger, LogLevel.Warning, 1517, nameof(SyncTypeConflictBlocked), null, action, relativePath, conflict);
 
-    [LoggerMessage(EventId = 1530, Level = LogLevel.Information, Message = "Очистка проектов: начат каталог «{Path}»")]
-    public static partial void ProjectCleanupTargetStarted(this ILogger logger, string path);
+    public static void SyncPermanentNetworkDelete(this ILogger logger, string kind, string path)
+        => Write(logger, LogLevel.Information, 1519, nameof(SyncPermanentNetworkDelete), null, kind, path);
 
-    [LoggerMessage(EventId = 1531, Level = LogLevel.Information, Message = "Очистка проектов: каталог «{Path}» – в корзину файлов {Deleted}, {Bytes} Б")]
-    public static partial void ProjectCleanupTargetFinished(this ILogger logger, string path, int deleted, long bytes);
+    public static void ProjectCleanupTargetStarted(this ILogger logger, string path)
+        => Write(logger, LogLevel.Information, 1530, nameof(ProjectCleanupTargetStarted), null, path);
 
-    [LoggerMessage(EventId = 1532, Level = LogLevel.Warning, Message = "Очистка проектов: корни не прошли проверку «{Roots}»")]
-    public static partial void ProjectCleanupRootsRejected(this ILogger logger, Exception exception, string roots);
+    public static void ProjectCleanupTargetFinished(this ILogger logger, string path, int deleted, long bytes)
+        => Write(logger, LogLevel.Information, 1531, nameof(ProjectCleanupTargetFinished), null, path, deleted, bytes);
 
-    [LoggerMessage(EventId = 1533, Level = LogLevel.Warning, Message = "Очистка проектов: каталог не очищен «{Path}»")]
-    public static partial void ProjectCleanupTargetFailed(this ILogger logger, Exception exception, string path);
+    public static void ProjectCleanupRootsRejected(this ILogger logger, Exception exception, string roots)
+        => Write(logger, LogLevel.Warning, 1532, nameof(ProjectCleanupRootsRejected), exception, roots);
 
-    [LoggerMessage(EventId = 1534, Level = LogLevel.Warning, Message = "Очистка проектов: файл оставлен на месте «{Path}»")]
-    public static partial void ProjectCleanupFileSkipped(this ILogger logger, Exception exception, string path);
+    public static void ProjectCleanupTargetFailed(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1533, nameof(ProjectCleanupTargetFailed), exception, path);
 
-    [LoggerMessage(EventId = 1535, Level = LogLevel.Warning, Message = "Очистка проектов: файл не возвращён «{Path}» из «{Staged}»")]
-    public static partial void ProjectCleanupRestoreFailed(this ILogger logger, Exception exception, string path, string staged);
+    public static void ProjectCleanupFileSkipped(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1534, nameof(ProjectCleanupFileSkipped), exception, path);
 
-    [LoggerMessage(EventId = 1536, Level = LogLevel.Warning, Message = "Очистка проектов: каталог восстановления оставлен «{Path}»")]
-    public static partial void ProjectCleanupStagingKept(this ILogger logger, Exception exception, string path);
+    public static void ProjectCleanupRestoreFailed(this ILogger logger, Exception exception, string path, string staged)
+        => Write(logger, LogLevel.Warning, 1535, nameof(ProjectCleanupRestoreFailed), exception, path, staged);
 
-    [LoggerMessage(EventId = 1550, Level = LogLevel.Information, Message = "Дубликаты: групп {Groups}, вернёт {ReclaimableBytes} Б, проверено файлов {Examined}")]
-    public static partial void DuplicatesFinished(this ILogger logger, int groups, long reclaimableBytes, int examined);
+    public static void ProjectCleanupStagingKept(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1536, nameof(ProjectCleanupStagingKept), exception, path);
 
-    [LoggerMessage(EventId = 1551, Level = LogLevel.Warning, Message = "Дубликаты: файл пропущен «{Path}»")]
-    public static partial void DuplicateFileSkipped(this ILogger logger, Exception exception, string path);
+    public static void DuplicatesFinished(this ILogger logger, int groups, long reclaimableBytes, int examined)
+        => Write(logger, LogLevel.Information, 1550, nameof(DuplicatesFinished), null, groups, reclaimableBytes, examined);
 
-    [LoggerMessage(EventId = 1540, Level = LogLevel.Information, Message = "Очистка: начата цель «{TargetId}»")]
-    public static partial void CleanupStarted(this ILogger logger, string targetId);
+    public static void DuplicateFileSkipped(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1551, nameof(DuplicateFileSkipped), exception, path);
 
-    [LoggerMessage(EventId = 1541, Level = LogLevel.Information, Message = "Очистка: цель «{TargetId}» – удалено {Deleted}, освобождено {FreedBytes} Б")]
-    public static partial void CleanupFinished(this ILogger logger, string targetId, int deleted, long freedBytes);
+    public static void CleanupStarted(this ILogger logger, string targetId)
+        => Write(logger, LogLevel.Information, 1540, nameof(CleanupStarted), null, targetId);
 
-    [LoggerMessage(EventId = 1542, Level = LogLevel.Warning, Message = "Очистка: не удалось удалить «{Path}»")]
-    public static partial void CleanupFileFailed(this ILogger logger, Exception exception, string path);
+    public static void CleanupFinished(this ILogger logger, string targetId, int deleted, long freedBytes)
+        => Write(logger, LogLevel.Information, 1541, nameof(CleanupFinished), null, targetId, deleted, freedBytes);
 
-    [LoggerMessage(EventId = 1543, Level = LogLevel.Warning, Message = "Очистка: каталог пропущен «{Path}»")]
-    public static partial void CleanupDirectorySkipped(this ILogger logger, Exception exception, string path);
+    public static void CleanupFileFailed(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1542, nameof(CleanupFileFailed), exception, path);
 
-    [LoggerMessage(EventId = 1544, Level = LogLevel.Warning, Message = "Очистка: цель «{TargetId}» недоступна ({Availability})")]
-    public static partial void CleanupTargetUnavailable(this ILogger logger, string targetId, CleanupAvailability availability);
+    public static void CleanupDirectorySkipped(this ILogger logger, Exception exception, string path)
+        => Write(logger, LogLevel.Warning, 1543, nameof(CleanupDirectorySkipped), exception, path);
 
-    [LoggerMessage(EventId = 1545, Level = LogLevel.Information, Message = "Очистка NuGet: начато категорий {Caches}")]
-    public static partial void NuGetCleanupStarted(this ILogger logger, int caches);
+    public static void CleanupTargetUnavailable(this ILogger logger, string targetId, CleanupAvailability availability)
+        => Write(logger, LogLevel.Warning, 1544, nameof(CleanupTargetUnavailable), null, targetId, availability);
 
-    [LoggerMessage(EventId = 1546, Level = LogLevel.Information, Message = "Очистка NuGet: удалено {DeletedFiles}, {FreedBytes} Б, пропущено {Skipped}, ошибок {Errors}, отменено {Cancelled}")]
-    public static partial void NuGetCleanupCompleted(this ILogger logger, int deletedFiles, long freedBytes, int skipped, int errors, bool cancelled);
+    public static void NuGetCleanupStarted(this ILogger logger, int caches)
+        => Write(logger, LogLevel.Information, 1545, nameof(NuGetCleanupStarted), null, caches);
 
-    [LoggerMessage(EventId = 1547, Level = LogLevel.Warning, Message = "Очистка NuGet завершилась с ошибкой")]
-    public static partial void NuGetCleanupFailed(this ILogger logger, Exception exception);
+    public static void NuGetCleanupCompleted(this ILogger logger, int deletedFiles, long freedBytes, int skipped, int errors, bool cancelled)
+        => Write(logger, LogLevel.Information, 1546, nameof(NuGetCleanupCompleted), null, deletedFiles, freedBytes, skipped, errors, cancelled);
 
-    [LoggerMessage(EventId = 1548, Level = LogLevel.Warning, Message = "Замер NuGet {Kind}: «{Path}», пакет исключён: {PackageExcluded}")]
-    public static partial void NuGetCacheScanFailed(this ILogger logger, Exception exception, string kind, string path, bool packageExcluded);
+    public static void NuGetCleanupFailed(this ILogger logger, Exception exception)
+        => Write(logger, LogLevel.Warning, 1547, nameof(NuGetCleanupFailed), exception);
 
-    [LoggerMessage(EventId = 1549, Level = LogLevel.Information, Message = "Замер NuGet {Kind}: «{Path}», файлов {Files}, байт {Bytes}, ошибок {Errors}, исключено пакетов {ExcludedPackages}")]
-    public static partial void NuGetCacheScanCompleted(this ILogger logger, string kind, string path, int files, long bytes, int errors, int excludedPackages);
+    public static void NuGetCacheScanFailed(this ILogger logger, Exception exception, string kind, string path, bool packageExcluded)
+        => Write(logger, LogLevel.Warning, 1548, nameof(NuGetCacheScanFailed), exception, kind, path, packageExcluded);
 
-    [LoggerMessage(
-        EventId = 1560,
-        Level = LogLevel.Information,
-        Message = "Обход по $MFT: «{Path}», записей {Records}, повторных имён {ExtraNames} на {ExtraNameBytes} Б ({Report})")]
-    public static partial void MftScanCompleted(
-        this ILogger logger,
-        string path,
-        int records,
-        long extraNames,
-        long extraNameBytes,
-        string report);
+    public static void NuGetCacheScanCompleted(this ILogger logger, string kind, string path, int files, long bytes, int errors, int excludedPackages)
+        => Write(logger, LogLevel.Information, 1549, nameof(NuGetCacheScanCompleted), null, kind, path, files, bytes, errors, excludedPackages);
 
-    [LoggerMessage(
-        EventId = 1561,
-        Level = LogLevel.Information,
-        Message = "USN-индекс тома {Letter}: обновлено записей {UniqueRecords} (событий {Events}, открытых {OpenDirty}), {ElapsedMs:F1} мс")]
-    public static partial void MftUsnRefreshed(
-        this ILogger logger,
-        char letter,
-        int uniqueRecords,
-        int events,
-        int openDirty,
-        double elapsedMs);
+    public static void MftScanCompleted(this ILogger logger, string path, int records, long extraNames, long extraNameBytes, string report)
+        => Write(logger, LogLevel.Information, 1560, nameof(MftScanCompleted), null, path, records, extraNames, extraNameBytes, report);
 
-    [LoggerMessage(
-        EventId = 1562,
-        Level = LogLevel.Warning,
-        Message = "USN-индекс тома {Letter}: откат к полному чтению $MFT ({Reason}, код Win32 {Win32Error})")]
-    public static partial void MftUsnFallback(
-        this ILogger logger,
-        char letter,
-        string reason,
-        int win32Error);
+    public static void MftUsnRefreshed(this ILogger logger, char letter, int uniqueRecords, int events, int openDirty, double elapsedMs)
+        => Write(logger, LogLevel.Information, 1561, nameof(MftUsnRefreshed), null, letter, uniqueRecords, events, openDirty, elapsedMs);
 
-    [LoggerMessage(EventId = 1570, Level = LogLevel.Information, Message = "Сетевой диск {LocalName} переподключён в сеансе администратора: «{RemotePath}»")]
-    public static partial void NetworkDriveRestored(this ILogger logger, string localName, string remotePath);
+    public static void MftUsnFallback(this ILogger logger, char letter, string reason, int win32Error)
+        => Write(logger, LogLevel.Warning, 1562, nameof(MftUsnFallback), null, letter, reason, win32Error);
 
-    [LoggerMessage(EventId = 1571, Level = LogLevel.Warning, Message = "Сетевой диск {LocalName} «{RemotePath}» не переподключён: код Win32 {ErrorCode} ({Reason})")]
-    public static partial void NetworkDriveRestoreFailed(this ILogger logger, string localName, string remotePath, int errorCode, string reason);
+    public static void NetworkDriveRestored(this ILogger logger, string localName, string remotePath)
+        => Write(logger, LogLevel.Information, 1570, nameof(NetworkDriveRestored), null, localName, remotePath);
+
+    public static void NetworkDriveRestoreFailed(this ILogger logger, string localName, string remotePath, int errorCode, string reason)
+        => Write(logger, LogLevel.Warning, 1571, nameof(NetworkDriveRestoreFailed), null, localName, remotePath, errorCode, reason);
+
+
+    public static bool TryGetTemplate(int eventId, [NotNullWhen(true)] out string? template)
+    {
+        if (!EventIds.Contains(eventId))
+        {
+            template = null;
+            return false;
+        }
+
+        template = CoreLoc.Get($"Log.{eventId}");
+        return true;
+    }
+
+    private static void Write(
+        ILogger logger,
+        LogLevel level,
+        int eventId,
+        string eventName,
+        Exception? exception,
+        params object?[] args)
+    {
+        if (!logger.IsEnabled(level))
+        {
+            return;
+        }
+
+        var template = CoreLoc.Get($"Log.{eventId}");
+#pragma warning disable CA2254 // Localized message templates are keyed by static EventId.
+        logger.Log(level, new EventId(eventId, eventName), exception, template, args);
+#pragma warning restore CA2254
+    }
 }

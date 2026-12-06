@@ -21,7 +21,7 @@ internal sealed class McpSyncTools(
         var right = request.RightPath.Trim();
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("compare_directories", $"«{left}» → «{right}», режим {request.Mode}, записей до {entryLimit}");
+        logger.McpToolInvoked("compare_directories", LogLocalization.Format("Log.Mcp.CompareDetails", left, right, request.Mode, entryLimit));
 
         McpGuards.Validate(left, right, request.Mode);
 
@@ -49,7 +49,7 @@ internal sealed class McpSyncTools(
     public Task<string> GetCurrentComparisonAsync(int entryLimit, CancellationToken cancellationToken)
     {
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
-        logger.McpToolInvoked("get_current_comparison", $"записей до {entryLimit}");
+        logger.McpToolInvoked("get_current_comparison", LogLocalization.Format("Log.Mcp.MaxEntries", entryLimit));
 
         return ExportCurrentAsync(entryLimit, cancellationToken);
     }
@@ -64,7 +64,14 @@ internal sealed class McpSyncTools(
         bool compare,
         CancellationToken cancellationToken)
     {
-        logger.McpToolInvoked("open_sync", $"«{left ?? "как есть"}» → «{right ?? "как есть"}», режим {mode?.ToString() ?? "как есть"}, сравнение {compare}");
+        logger.McpToolInvoked(
+            "open_sync",
+            LogLocalization.Format(
+                "Log.Mcp.OpenSyncDetails",
+                left ?? LogLocalization.Get("Log.Mcp.Current"),
+                right ?? LogLocalization.Get("Log.Mcp.Current"),
+                mode?.ToString() ?? LogLocalization.Get("Log.Mcp.Current"),
+                compare));
 
         var target = McpDispatch.Run(() => (
             Left: string.IsNullOrWhiteSpace(left) ? sync.LeftPath.Trim() : left.Trim(),
@@ -100,7 +107,7 @@ internal sealed class McpSyncTools(
 
         if (dryRun)
         {
-            logger.McpToolInvoked("sync_current", $"план, записей до {entryLimit}");
+            logger.McpToolInvoked("sync_current", LogLocalization.Format("Log.Mcp.DryRunMaxEntries", entryLimit));
 
             var captured = McpDispatch.Run(() => (Plan: sync.CapturePlanBuilder(entryLimit), Freshness: sync.PlanFreshness));
 
@@ -132,7 +139,7 @@ internal sealed class McpSyncTools(
 
             if (await networkDeleteCheck.ConfigureAwait(false))
             {
-                logger.McpToolRejected("sync_current", "на сетевом хранилище нет корзины Windows, а план содержит удаление");
+                logger.McpToolRejected("sync_current", LogLocalization.Get("Log.Mcp.SyncNetworkDelete"));
 
                 throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.NetworkDeleteRefused"));
             }
@@ -140,7 +147,7 @@ internal sealed class McpSyncTools(
             var run = McpDispatch.Run(() =>
             {
                 EnsureSyncReady();
-                logger.McpMutationRequested("sync_current", $"«{sync.LeftPath}» → «{sync.RightPath}», режим {sync.Mode}, зеркало {sync.Mirror}");
+                logger.McpMutationRequested("sync_current", LogLocalization.Format("Log.Mcp.SyncMutationDetails", sync.LeftPath, sync.RightPath, sync.Mode, sync.Mirror));
                 notifier.Notify(LocalizationSource.Instance.Get("Mcp.Sync.StartedToast"), StatusSeverity.Warning);
 
                 return sync.SyncFromAutomationAsync(cancellationToken);
@@ -202,7 +209,7 @@ internal sealed class McpSyncTools(
 
         if (sync.PlanFreshness != SyncPlanFreshness.Fresh)
         {
-            logger.McpToolRejected("sync_current", "план уже исполнен");
+            logger.McpToolRejected("sync_current", LogLocalization.Get("Log.Mcp.PlanStale"));
 
             throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.PlanStale"));
         }
@@ -239,7 +246,7 @@ internal sealed class McpSyncTools(
     {
         if (sync.IsBusy)
         {
-            logger.McpToolRejected("open_sync", "страница занята операцией");
+            logger.McpToolRejected("open_sync", LogLocalization.Get("Log.Mcp.OpenSyncBusy"));
             throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.PageBusy"));
         }
 
@@ -310,7 +317,7 @@ internal sealed class McpSyncTools(
 
         if (ignored.Count > 0)
         {
-            logger.McpToolRejected("open_sync", $"параметры {string.Join(", ", ignored)} требуют разрешённых изменяющих операций");
+            logger.McpToolRejected("open_sync", LogLocalization.Format("Log.Mcp.SyncMutationsRequired", string.Join(", ", ignored)));
         }
 
         return ignored;

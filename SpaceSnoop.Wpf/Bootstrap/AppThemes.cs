@@ -58,7 +58,7 @@ public static class AppThemes
     }
 
     private static void LogThemeLoadFailure(string path, Exception error) =>
-        Log.Warning(error, "Пакет темы пропущен: {ThemePackPath}", path);
+        AppLog.StaticLogger.ThemePackSkipped(error, path);
 
     public static string StartupKey(ISettingsStore settings, bool freshProfile) =>
         StartupKey(settings, freshProfile, Packages);

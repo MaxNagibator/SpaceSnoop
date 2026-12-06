@@ -18,7 +18,7 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? "все цели" : string.Join(", ", wanted));
+        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? LogLocalization.Get("Log.Mcp.AllTargets") : string.Join(", ", wanted));
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
@@ -41,7 +41,7 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {(dryRun ? "план" : "запуск")}");
+        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {LogLocalization.Get(dryRun ? "Log.Mcp.DryRun" : "Log.Mcp.Execute")}");
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
@@ -126,14 +126,14 @@ internal sealed class McpCleanupTools(
     {
         if (automation.IsBusy)
         {
-            logger.McpToolRejected(RunTool, "страница занята операцией");
+            logger.McpToolRejected(RunTool, LogLocalization.Get("Log.Mcp.CleanupPageBusy"));
 
             throw new McpException(LocalizationSource.Instance.Get("Mcp.Cleanup.PageBusy"));
         }
 
         if (automation.IsModalBusy)
         {
-            logger.McpToolRejected(RunTool, "окно занято диалогом");
+            logger.McpToolRejected(RunTool, LogLocalization.Get("Log.Mcp.CleanupDialogBusy"));
 
             throw new McpException(LocalizationSource.Instance.Get("Mcp.Cleanup.DialogBusy"));
         }

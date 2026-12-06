@@ -39,7 +39,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     private readonly DeferredPage<ChatViewModel> _chat;
 
-    private readonly DeferredPage<LogsViewModel> _logs;
+    private readonly DeferredPage<LogsPageViewModel> _logs;
 
     private readonly DeferredPage<DiagnosticsPageViewModel> _diagnostics;
 
@@ -86,7 +86,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         DeferredPage<ScheduleViewModel> schedule,
         DeferredPage<CleanupPageViewModel> cleanup,
         DeferredPage<ChatViewModel> chat,
-        DeferredPage<LogsViewModel> logs,
+        DeferredPage<LogsPageViewModel> logs,
         DeferredPage<DiagnosticsPageViewModel> diagnostics,
         DeferredPage<AboutViewModel> about,
         DeferredPage<SettingsViewModel> settingsPage,

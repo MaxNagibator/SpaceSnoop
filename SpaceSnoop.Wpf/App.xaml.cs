@@ -176,6 +176,7 @@ public partial class App : Application
         services.AddSingleton<DotNetCleanViewModel>();
         services.AddSingleton<ChatViewModel>();
         services.AddSingleton<LogsViewModel>();
+        services.AddSingleton<LogsPageViewModel>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<SettingsViewModel>();
 
@@ -303,7 +304,7 @@ public partial class App : Application
                 if (AdminElevation.TryRestartAsAdmin())
                 {
                     SkipUpdateOnExit();
-                    Log.Information("Перезапуск с правами администратора по настройке запуска");
+                    _logging?.CreateLogger<App>().AppRestartingAsAdmin();
                     Shutdown();
                     return;
                 }
@@ -318,14 +319,14 @@ public partial class App : Application
 
             ViewLocator.InstallIntoApplication();
 
-            Log.Information("{Marker}...", AppInfo.SessionStartMarker);
+            _logging?.CreateLogger<App>().AppSessionStarting(AppInfo.SessionStartMarker);
 
             splash = new(
                 AppInfo.Name,
                 AppInfo.Version,
                 LocalizationSource.Instance.Format("App.SplashStarting", AppInfo.Name),
                 2,
-                _logging.CreateLogger<StartupSplash>());
+                new LocalizedSplashLogger(_logging!.CreateLogger<StartupSplash>()));
 
             using (splash.StartSpan(LocalizationSource.Instance.Get("App.SplashPrepareServices")))
             {
@@ -349,7 +350,7 @@ public partial class App : Application
 
             var diagnostics = _services.GetRequiredService<DiagnosticsCollector>();
             diagnostics.CaptureMachine(MainWindow!);
-            _logging.CreateLogger<MachineProfile>().MachineProfileCaptured(string.Join(" · ", diagnostics.Machine.Describe()));
+            _logging.CreateLogger<MachineProfile>().MachineProfileCaptured(Diagnostics.DiagnosticsText.MachineProfileLog(diagnostics.Machine));
             _logging.CreateLogger<SpaceSnoopBundleSource>().DiagnosticsSessionStarted(SpaceSnoopBundleSource.SessionId, Environment.ProcessId, AppInfo.InformationalVersion);
 
             var networkDrives = _services.GetRequiredService<NetworkDriveRestore>();
@@ -499,7 +500,7 @@ public partial class App : Application
     private void ReportStartupFailure(Exception exception, string? logsDirectory)
     {
         SkipUpdateOnExit();
-        Log.Fatal(exception, $"{AppInfo.Name}.Wpf не смог запуститься");
+        AppLog.StaticLogger.AppStartupFatal(exception, AppInfo.Name);
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -552,7 +553,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Сетевые диски пользователя в сеансе администратора не переподключены");
+            AppLog.StaticLogger.AppNetworkDrivesRestoreFailed(ex);
         }
     }
 
@@ -563,23 +564,31 @@ public partial class App : Application
         var shell = services.GetRequiredService<ShellPreferences>();
         var notifier = services.GetRequiredService<ToastNotifier>();
         var welcomePending = scan.FirstRun.IsVisible;
+        var logger = AppLog.StaticLogger;
 
-        Log.Information(isElevated ? "Приложение запущено от имени администратора" : "Приложение запущено без прав администратора");
+        if (isElevated)
+        {
+            logger.AppStartedElevated();
+        }
+        else
+        {
+            logger.AppStartedStandard();
+        }
 
         if (elevationRefused)
         {
-            Log.Information("Повышение прав при запуске отклонено пользователем, работа продолжается без прав администратора");
+            logger.AppElevationRejected();
         }
         else
         {
             switch (AdminStartupPrompt.Decide(isElevated, welcomePending, shell.StartupAdmin))
             {
                 case StartupAdminAction.WelcomeCard:
-                    Log.Information("Первый запуск: вместо вопроса о правах администратора показана карточка первого запуска");
+                    logger.AppFirstLaunchWelcomeShown();
                     break;
 
                 case StartupAdminAction.None when !isElevated:
-                    Log.Information("Предупреждение о запуске без прав администратора отключено в настройках");
+                    logger.AppElevationPromptDisabled();
                     break;
             }
         }
@@ -591,7 +600,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Вопрос о правах администратора не показан");
+            logger.AppElevationPromptFailed(ex);
         }
     }
 
@@ -633,7 +642,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                Log.Fatal(ex.Unwrap(), "Галерея не отрисована");
+                _logging?.CreateLogger<App>().GalleryRenderFailed(ex.Unwrap());
             }
 
             Shutdown(exitCode);
@@ -654,7 +663,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "Автосинхронизация не смогла запуститься");
+            _logging?.CreateLogger<App>().HeadlessSyncStartupFailed(ex);
         }
 
         Shutdown(exitCode);
@@ -663,11 +672,11 @@ public partial class App : Application
     private void AttachExceptionHandlers(string logsDirectory)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            Log.Fatal(args.ExceptionObject as Exception, "Необработанное исключение домена");
+            AppLog.StaticLogger.UnhandledDomainException(args.ExceptionObject as Exception);
 
         DispatcherUnhandledException += (_, args) =>
         {
-            Log.Error(args.Exception, "Необработанное исключение UI-потока");
+            AppLog.StaticLogger.UnhandledUiException(args.Exception);
             StyledMessageBox.Show(
                 UnexpectedErrorNote.Describe(logsDirectory),
                 LocalizationSource.Instance.Get("App.UnexpectedErrorTitle"),

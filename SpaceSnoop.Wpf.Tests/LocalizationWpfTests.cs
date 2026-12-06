@@ -4,7 +4,11 @@ using KeepShell.Services;
 using KeepShell.Testing;
 using KeepShell.ViewModels;
 using KeepShell.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Serilog.Events;
+using SpaceSnoop.Core;
 using SpaceSnoop.Core.Localization;
 using SpaceSnoop.Wpf.Agent;
 using SpaceSnoop.Wpf.Bootstrap;
@@ -251,6 +255,146 @@ public class LocalizationWpfTests
             Assert.That(DiagnosticsText.ChartWindow(data, PerformanceChartWindow.Seconds60), Is.EqualTo("1 мин"));
             Assert.That(blocks.Select(static b => b.Text), Does.Contain("Отклик интерфейса, пик"));
             Assert.That(blocks.Select(static b => b.Text), Does.Contain("Сохранить пакет"));
+        }
+    }
+
+    [Test]
+    public void LogsPage_switches_controls_levels_and_context_menu_at_runtime()
+    {
+        _ = TestApplication.Ensure(AppResources.Sources);
+        AppThemes.Register(typeof(App).Assembly);
+        LocalizationSource.Instance.Apply(AppLanguage.English);
+
+        var tempDir = Directory.CreateTempSubdirectory("spacesnoop-logs-loc-");
+        try
+        {
+            var settings = new MemorySettings();
+            settings.SetValue(SettingsKeys.UpdateCheckOnStartup, "false");
+            using var logging = KeepShellLogging.Bootstrap(new() { LogsDirectory = tempDir.FullName, FileNamePrefix = AppInfo.LogFilePrefix });
+            using var services = App.ConfigureServices(settings, logging);
+            var vm = services.GetRequiredService<LogsPageViewModel>();
+
+            Assert.That(vm.PageTitle, Is.EqualTo("Logs"));
+            Assert.That(vm.PauseCaption, Is.EqualTo("Pause"));
+            Assert.That(LogLevelCaptionConverter.Format(LogEventLevel.Information), Is.EqualTo("Information"));
+
+            var view = new LogsPageView { DataContext = vm };
+            view.Measure(new Size(1000, 700));
+            view.Arrange(new Rect(0, 0, 1000, 700));
+            view.UpdateLayout();
+
+            var blocks = EnumerateVisuals(view).OfType<TextBlock>().ToList();
+            var listBox = FindVisualChild<ListBox>(view)!;
+            var menuHeaders = listBox.ContextMenu.Items.OfType<MenuItem>().Select(static m => m.Header as string).ToList();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Level"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Pause"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Auto-scroll"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Wrap lines"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Logs folder"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Report issue"));
+                Assert.That(menuHeaders, Is.EqualTo(new[] { "Copy", "Select all" }));
+            }
+
+            vm.IsPaused = true;
+            Assert.That(vm.PauseCaption, Is.EqualTo("Resume"));
+
+            LocalizationSource.Instance.Apply(AppLanguage.Russian);
+            menuHeaders = listBox.ContextMenu.Items.OfType<MenuItem>().Select(static m => m.Header as string).ToList();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(vm.PageTitle, Is.EqualTo("Логи"));
+                Assert.That(vm.PauseCaption, Is.EqualTo("Возобновить"));
+                Assert.That(LogLevelCaptionConverter.Format(LogEventLevel.Information), Is.EqualTo("Информация"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Уровень"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Возобновить"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Автопрокрутка"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Перенос строк"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Папка логов"));
+                Assert.That(blocks.Select(static b => b.Text), Does.Contain("Обратиться в поддержку"));
+                Assert.That(menuHeaders, Is.EqualTo(new[] { "Копировать", "Выделить всё" }));
+            }
+        }
+        finally
+        {
+            tempDir.Delete(true);
+        }
+    }
+
+    [Test]
+    public void Bilingual_logs_switch_at_emit_and_inside_logs_page_at_runtime()
+    {
+        _ = TestApplication.Ensure(AppResources.Sources);
+        AppThemes.Register(typeof(App).Assembly);
+
+        var tempDir = Directory.CreateTempSubdirectory("spacesnoop-bilingual-logs-");
+        try
+        {
+            LocalizationSource.Instance.Apply(AppLanguage.Russian);
+
+            var settings = new MemorySettings();
+            settings.SetValue(SettingsKeys.UpdateCheckOnStartup, "false");
+            using var logging = KeepShellLogging.Bootstrap(new()
+            {
+                LogsDirectory = tempDir.FullName,
+                FileNamePrefix = AppInfo.LogFilePrefix,
+            });
+            using var services = App.ConfigureServices(settings, logging);
+
+            var diagnostics = services.GetRequiredService<DiagnosticsCollector>();
+            diagnostics.CaptureMachine(new Border());
+
+            var appLogger = logging.CreateLogger<App>();
+            var coreLogger = logging.LoggerFactory.CreateLogger("SpaceSnoop.Core.ScanRunner");
+            var splashLogger = new LocalizedSplashLogger(logging.CreateLogger<StartupSplash>());
+
+            appLogger.AppSessionStarting(AppInfo.SessionStartMarker);
+            appLogger.AppStartedElevated();
+            logging.CreateLogger<MachineProfile>().MachineProfileCaptured(DiagnosticsText.MachineProfileLog(diagnostics.Machine));
+            appLogger.DiagnosticsSessionStarted("sess-1", 1234, "2.8.94");
+            coreLogger.ScanCompleted("C:\\", "10 GB", 5, 2, 120);
+            splashLogger.LogInformation("Splash транзакция: {Name} – {Elapsed:0} мс", "Запуск SpaceSnoop", 846.0);
+
+            var logsVm = services.GetRequiredService<LogsPageViewModel>();
+            var messagesRu = logsVm.Items.Select(static r => r.Message).ToList();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(AppInfo.SessionStartMarker, Is.EqualTo("[SpaceSnoop.Wpf]"));
+                Assert.That(messagesRu, Does.Contain("[SpaceSnoop.Wpf] запускается..."));
+                Assert.That(messagesRu, Does.Contain("Приложение запущено от имени администратора"));
+                Assert.That(messagesRu, Has.Some.Contains("Сеанс диагностики \"sess-1\": процесс 1234"));
+                Assert.That(messagesRu, Has.Some.Contains("Сканирование завершено: \"C:\\\" – \"10 GB\""));
+                Assert.That(messagesRu, Has.Some.Contains("Машина:"));
+                Assert.That(messagesRu, Has.Some.Contains("Версия:"));
+                Assert.That(messagesRu, Has.Some.Contains("Splash транзакция: \"Запуск SpaceSnoop\" – 846 мс"));
+            }
+
+            LocalizationSource.Instance.Apply(AppLanguage.English);
+            appLogger.ScanCancelled("D:\\");
+
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            _ = Task.Delay(220).ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+
+            var messagesEn = logsVm.Items.Select(static r => r.Message).ToList();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(messagesEn, Does.Contain("[SpaceSnoop.Wpf] starting..."));
+                Assert.That(messagesEn, Does.Contain("Application started with administrator privileges"));
+                Assert.That(messagesEn, Has.Some.Contains("Diagnostics session \"sess-1\": process 1234"));
+                Assert.That(messagesEn, Has.Some.Contains("Scan completed: \"C:\\\" — \"10 GB\""));
+                Assert.That(messagesEn, Has.Some.Contains("Machine:"));
+                Assert.That(messagesEn, Has.Some.Contains("Version:"));
+                Assert.That(messagesEn, Has.Some.Contains("Splash transaction: \"Starting SpaceSnoop\" — 846 ms"));
+                Assert.That(messagesEn, Does.Contain("Scan cancelled: \"D:\\\""));
+            }
+        }
+        finally
+        {
+            tempDir.Delete(true);
         }
     }
 

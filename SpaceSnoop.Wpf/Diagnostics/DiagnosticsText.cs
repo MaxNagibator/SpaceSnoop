@@ -304,4 +304,32 @@ internal static class DiagnosticsText
 
         return sb.ToString();
     }
+
+    public static string MachineProfileLog(MachineProfile machine)
+    {
+        var bitLabel = LogLocalization.Get(machine.Is64BitOperatingSystem ? "Log.Machine.Bit64" : "Log.Machine.Bit32");
+        var gcKind = LogLocalization.Get(machine.ServerGarbageCollector ? "Log.Machine.GcServer" : "Log.Machine.GcWorkstation");
+        var sessionKind = LogLocalization.Get(machine.RemoteSession ? "Log.Machine.SessionRemote" : "Log.Machine.SessionLocal");
+        var animState = LogLocalization.Get(machine.ClientAreaAnimation ? "Log.Machine.AnimEnabled" : "Log.Machine.AnimDisabled");
+        var privilege = LogLocalization.Get(machine.Elevated ? "Log.Machine.Admin" : "Log.Machine.Standard");
+        var storage = LogLocalization.Get(machine.PortableStorage ? "Log.Machine.StoragePortable" : "Log.Machine.StorageProfile");
+
+        return string.Join(
+            " · ",
+            LogLocalization.Format("Log.Machine.Version", machine.AppVersion, machine.Runtime, machine.Culture),
+            LogLocalization.Format("Log.Machine.OS", machine.OperatingSystem, bitLabel),
+            LogLocalization.Format(
+                "Log.Machine.Cpu",
+                machine.ProcessorCount,
+                SizeFormatter.Format(machine.TotalMemoryBytes),
+                SizeFormatter.Format(machine.GcMemoryLimitBytes)),
+            LogLocalization.Format("Log.Machine.Gc", gcKind, machine.GcLatencyMode),
+            LogLocalization.Format(
+                "Log.Machine.Render",
+                machine.RenderTier,
+                machine.RenderMode,
+                machine.DpiScale.ToString("0.##", CoreLoc.CurrentCulture)),
+            LogLocalization.Format("Log.Machine.Session", sessionKind, animState),
+            LogLocalization.Format("Log.Machine.Privileges", privilege, storage));
+    }
 }

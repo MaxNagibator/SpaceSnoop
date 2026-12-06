@@ -29,7 +29,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён");
+                _logger.UpdateInstallTokenDisposed(exception);
             }
         }
 
@@ -63,7 +63,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён перед отменой");
+                _logger.UpdateInstallTokenDisposedBeforeCancel(exception);
             }
         }
 
@@ -103,7 +103,7 @@ public sealed partial class UpdateSettingsSectionViewModel
                 }
                 catch (ObjectDisposedException exception)
                 {
-                    _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён при освобождении модели");
+                    _logger.UpdateInstallTokenDisposedOnDispose(exception);
                 }
             }
         }
