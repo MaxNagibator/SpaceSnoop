@@ -66,7 +66,7 @@ public sealed class McpBridge
 
         Sync = new(sync, compare, preferences, notifier, _navigator, _state, logger);
         Insight = new(settings, preferences, docker, performance, operations, _navigator, _state, logger);
-        Cleanup = new(settings, cleanup, static age => CleanupCatalog.BuildDefault(age, english: true), preferences, cleanupAutomation, _navigator, notifier, logger);
+        Cleanup = new(settings, cleanup, age => CleanupCatalog.BuildDefault(age), preferences, cleanupAutomation, _navigator, notifier, logger);
         Capture = new(_navigator, logger);
     }
 

@@ -51,7 +51,7 @@ internal sealed partial class McpScanTools
         {
             if (outcome.ArchivePath is null)
             {
-                throw new McpException(Strings.English.Format_Mcp_Archive_Failed(outcome.StatusText));
+                throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Archive not created: {0}", outcome.StatusText));
             }
 
             return McpFormat.Serialize(
@@ -69,7 +69,7 @@ internal sealed partial class McpScanTools
     {
         if (!await Task.Run(() => SupportsRecycleBin(path), token).WaitAsync(token).ConfigureAwait(false))
         {
-            throw new McpException(Strings.English.Format_Mcp_Archive_NoRecycleBin(path));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Path \"{0}\" does not support the Windows Recycle Bin – deleting the original without Recycle Bin via MCP is disallowed.", path));
         }
     }
 
@@ -111,7 +111,7 @@ internal sealed partial class McpScanTools
     {
         if (!ReferenceEquals(ResolveArchiveDirectory(path), verifiedDirectory))
         {
-            throw new McpException(Strings.English.Mcp_Archive_TreeChanged);
+            throw new McpException("The scan tree changed while validating the path. Please retry the call.");
         }
 
     }
@@ -120,22 +120,22 @@ internal sealed partial class McpScanTools
     {
         if (path.Length == 0)
         {
-            throw new McpException(Strings.English.Mcp_Archive_PathRequired);
+            throw new McpException("Folder path must be provided.");
         }
 
         if (scan.FindForAutomation(path) is not { } space)
         {
-            throw new McpException(Strings.English.Format_Mcp_Archive_NotInScan(path));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Folder \"{0}\" was not found in the open scan. Only the currently scanned tree can be archived: open the tree via open_scan with scan=true.", path));
         }
 
         if (space is not DirectorySpace dir)
         {
-            throw new McpException(Strings.English.Format_Mcp_Archive_NotADirectory(path));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" is a file, and only a folder can be archived.", path));
         }
 
         if (scan.IsScanRoot(space) || dir.Parent is not DirectorySpace)
         {
-            throw new McpException(Strings.English.Format_Mcp_Archive_RootRefusal(path));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" is the scan root – there is nowhere to place the archive beside it. Pick a subfolder.", path));
         }
 
         return dir;

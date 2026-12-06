@@ -216,6 +216,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
 
         var outcome = await _session.RunAsync<object>(
             CompareCaption,
+            "Comparing folders:",
             (token, progress) =>
             {
                 if (!Directory.Exists(left) || !Directory.Exists(right))
@@ -344,6 +345,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
 
         var sizes = await _session.RunAsync(
             Strings.Sync_Op_HashCaption,
+            "Computing hashes:",
             (token, progress) =>
             {
                 var done = 0;

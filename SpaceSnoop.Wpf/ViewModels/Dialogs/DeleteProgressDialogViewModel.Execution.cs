@@ -141,11 +141,11 @@ public sealed partial class DeleteProgressDialogViewModel
         try
         {
             var modeLabel = isMixed
-                ? Strings.English.Format_Dialog_Delete_JournalMixed(_recycleCount, _permanentCount)
+                ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "Recycle Bin: {0}, permanent: {1}", _recycleCount, _permanentCount)
                 : _allPermanent
-                    ? Strings.English.Dialog_Delete_JournalPerm
-                    : Strings.English.Dialog_Delete_JournalBin;
-            Journal(Strings.English.Format_Dialog_Delete_JournalHeader($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}", Items.Count, modeLabel));
+                    ? "permanent"
+                    : "Recycle Bin";
+            Journal(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[{0}] Deleting {1} item(s) ({2})", $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}", Items.Count, modeLabel));
 
             DeleteBatch.RunSegments(
                 paths,
@@ -234,7 +234,7 @@ public sealed partial class DeleteProgressDialogViewModel
             {
                 case DeleteItemStatus.Removed:
                     var row = Items[result.Index];
-                    Journal(isMixed ? $"{(row.IsPermanent ? Strings.English.Dialog_Delete_JournalRowPerm : Strings.English.Dialog_Delete_JournalRowBin)} {path}" : path);
+                    Journal(isMixed ? $"{(row.IsPermanent ? "PERMANENT" : "RECYCLE BIN")} {path}" : path);
                     completed++;
                     var size = row.Space.TotalSize;
 

@@ -33,7 +33,7 @@ internal static class McpDispatch
         }
         catch (TimeoutException)
         {
-            throw new McpException(Strings.English.Mcp_Dispatch_Timeout);
+            throw new McpException("The application window is busy and did not respond in time – please try again later.");
         }
     }
 }

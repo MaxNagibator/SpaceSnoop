@@ -384,7 +384,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
             ? Strings.Format_Schedule_Bulk_EnabledSummary(run.Applied, targets.Length, rest, tail)
             : Strings.Format_Schedule_Bulk_DisabledSummary(run.Applied, tail);
 
-        _logger.ScheduleBulkApplied(value ? Strings.English.Schedule_Bulk_LogEnable : Strings.English.Schedule_Bulk_LogDisable, run.Applied);
+        _logger.ScheduleBulkApplied(value ? "enable" : "disable", run.Applied);
     }
 
     private Task<BatchRun> RewriteTasksAsync(SyncProfileViewModel[] targets)

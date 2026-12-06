@@ -72,6 +72,29 @@ public class ArchitectureRuleTests
             () => $"WPF работает поверх SpaceSnoop.Core; ссылка на WinForms-проект вернула бы в него System.Windows.Forms и три WinForms-завязанных типа:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
     }
 
+    [Test]
+    public void Протокол_MCP_не_использует_каталог_переводов()
+    {
+        var mcp = Path.Combine(RepositoryRoot(), "SpaceSnoop.Wpf", "Mcp");
+        var offenders = new List<string>();
+        foreach (var file in ProjectFiles.Enumerate(mcp, "*.cs"))
+        {
+            var name = Path.GetFileName(file);
+            if (name == "McpConnectSnippets.cs")
+                continue;
+
+            var source = File.ReadAllText(file);
+            source = Regex.Replace(source, @"(?m)^\s*notifier\.Notify\s*\([^;]*\);", string.Empty);
+            if (name == "McpServerHost.cs")
+                source = source.Replace("LastError = Strings.Mcp_Server_TokenMissing;", string.Empty, StringComparison.Ordinal);
+
+            offenders.AddRange(Regex.Matches(source, @"\bStrings\s*\.\s*\w+")
+                .Select(match => $"{name} – {match.Value}"));
+        }
+
+        Assert.That(offenders, Is.Empty, () => string.Join(Environment.NewLine, offenders));
+    }
+
     private static IEnumerable<string> ThresholdFiles()
     {
         var frontend = Path.Combine(RepositoryRoot(), "SpaceSnoop.Wpf");

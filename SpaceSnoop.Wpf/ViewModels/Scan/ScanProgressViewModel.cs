@@ -248,14 +248,15 @@ public sealed partial class ScanProgressViewModel : ObservableObject
         return _scanElapsed;
     }
 
-    internal void ReportPhase(string name)
+    internal void ReportPhase(string name, string? englishName = null)
     {
         var phase = _reported is { } reported
             ? reported with
             {
                 Name = name,
+                EnglishName = englishName,
             }
-            : new(name, 0, 0, TimeSpan.Zero);
+            : new(name, 0, 0, TimeSpan.Zero) { EnglishName = englishName };
 
         if (_operations.TryReport(phase, _reported))
         {
@@ -424,7 +425,10 @@ public sealed partial class ScanProgressViewModel : ObservableObject
             TotalBytes: estimatedTotalBytes,
             Basis: EtaBasis.Bytes,
             Traversal: Describe(snapshot),
-            LogicalBytes: true);
+            LogicalBytes: true)
+        {
+            EnglishName = "Scan",
+        };
 
         ScanThroughputText = PerformanceText.Rate(operation) ?? "–";
         ScanRemainingText = PerformanceText.Remaining(operation) ?? string.Empty;

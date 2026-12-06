@@ -1,5 +1,7 @@
 ﻿using MahApps.Metro.IconPacks;
 
+using SyncPlanFreshnessText = SpaceSnoop.Core.Localization.SyncPlanFreshnessText;
+
 namespace SpaceSnoop.Wpf.ViewModels.Sync;
 
 public sealed class SyncLedgerViewModel : ObservableObject
@@ -319,7 +321,7 @@ public sealed class SyncLedgerViewModel : ObservableObject
             return Strings.Sync_Ledger_CompareFirst;
         }
 
-        if (_planState.RefusalMessage is { } refusal)
+        if (SyncPlanFreshnessText.Refusal(_planState) is { } refusal)
         {
             return refusal;
         }

@@ -37,18 +37,22 @@ internal static class McpFormat
     {
         if (snapshot.SampleCount == 0)
         {
-            return Strings.English.Mcp_Format_NoSamples;
+            return "no samples yet";
         }
 
         var sampleCount = $"{snapshot.SampleCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(snapshot.SampleCount == 1 ? "sample" : "samples")}";
-        return Strings.English.Format_Mcp_Format_WindowSamples(snapshot.ObservedSpanSeconds.ToString("N1", System.Globalization.CultureInfo.InvariantCulture),
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, "last {0} s ({1}), full history is available via historySeconds", snapshot.ObservedSpanSeconds.ToString("N1", System.Globalization.CultureInfo.InvariantCulture),
             sampleCount);
     }
 
-    public static McpPerformanceHistory DescribeHistory(PerformanceHistory history, int requestedSeconds, int requestedPoints)
+    public static McpPerformanceHistory DescribeHistory(
+        PerformanceHistory history,
+        int requestedSeconds,
+        int requestedPoints,
+        PerformanceOperations operations)
     {
         var timeline = history.Points
-            .Select(static point => new McpPerformancePoint(
+            .Select(point => new McpPerformancePoint(
                 Math.Round(point.AgeMs, 1),
                 Math.Round(point.UiDelayMs, 1),
                 point.ManagedBytes,
@@ -56,7 +60,7 @@ internal static class McpFormat
                 point.Gen0Collections,
                 point.Gen1Collections,
                 point.Gen2Collections,
-                point.Phase))
+                operations.GetEnglishPhase(point.Phase)))
             .ToList();
 
         return new(
@@ -79,16 +83,45 @@ internal static class McpFormat
             return null;
         }
 
+        var name = operation.EnglishName ?? operation.Name;
+        var remaining = operation.Remaining();
+        var summary = new List<string>(3) { name };
+        if (DescribeRate(operation) is { } rate)
+        {
+            summary.Add(rate);
+        }
+
+        if (remaining is { } timeLeft)
+        {
+            summary.Add($"remaining {PerformanceText.Duration(timeLeft)}");
+        }
+
         return new(
-            operation.Name,
+            name,
             operation.Items,
             operation.Bytes,
             SizeFormatter.FormatEnglish(operation.Bytes),
             Math.Round(operation.Elapsed.TotalSeconds, 1),
             operation.ItemsPerSecond is { } items ? Math.Round(items, 1) : null,
             !operation.LogicalBytes && operation.BytesPerSecond is { } bytes ? Math.Round(bytes, 1) : null,
-            operation.Remaining() is { } remaining ? Math.Round(remaining.TotalSeconds, 1) : null,
-            PerformanceText.Operation(operation, english: true) ?? operation.Name);
+            remaining is { } duration ? Math.Round(duration.TotalSeconds, 1) : null,
+            string.Join(" · ", summary));
+    }
+
+    public static string? DescribeRate(PerformanceOperation operation)
+    {
+        var parts = new List<string>(2);
+        if (operation.ItemsPerSecond is { } items)
+        {
+            parts.Add(FormattableString.Invariant($"{items:N0} {((long)items == 1 ? "file" : "files")}/s"));
+        }
+
+        if (!operation.LogicalBytes && operation.BytesPerSecond is { } bytes)
+        {
+            parts.Add($"{SizeFormatter.FormatEnglish((long)bytes)}/s");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     public static McpDrive DescribeDrive(DriveInfo drive)
@@ -109,7 +142,7 @@ internal static class McpFormat
                     "–",
                     "–",
                     "–",
-                    Strings.English.Mcp_Format_DriveNotReady);
+                    "drive not ready");
             }
 
             var total = drive.TotalSize;
@@ -153,10 +186,10 @@ internal static class McpFormat
         return state switch
         {
             SyncVerifyState.Completed when errorCount > 0 =>
-                Strings.English.Mcp_Format_VerifyWithErrors,
-            SyncVerifyState.Completed => Strings.English.Mcp_Format_VerifyCompleted,
-            SyncVerifyState.Interrupted => Strings.English.Mcp_Format_VerifyInterrupted,
-            _ => Strings.English.Mcp_Format_VerifyDisabled,
+                "verification completed, but it only checks applied actions: paths in errors were skipped and discrepancies remain there",
+            SyncVerifyState.Completed => "verification completed: an empty mismatches list means both folders match",
+            SyncVerifyState.Interrupted => "verification was interrupted: some paths were not checked, so an empty mismatches list proves nothing",
+            _ => "verification is disabled in settings: convergence was not checked",
         };
     }
 
@@ -164,18 +197,18 @@ internal static class McpFormat
     {
         return sectionKey switch
         {
-            SectionKey.Scan => Strings.English.Shell_Nav_Scan,
-            SectionKey.Sync => Strings.English.Shell_Nav_Sync,
-            SectionKey.Overview => Strings.English.Shell_Nav_Overview,
-            SectionKey.Schedule => Strings.English.Shell_Nav_Schedule,
-            SectionKey.Cleanup => Strings.English.Shell_Nav_Cleanup,
-            SectionKey.Docker => Strings.English.Mcp_Format_PageDocker,
-            SectionKey.Chat => Strings.English.Shell_Nav_Chat,
-            SectionKey.Logs => Strings.English.Shell_Nav_Logs,
-            SectionKey.Performance => Strings.English.Shell_Nav_Diagnostics,
-            SectionKey.About => Strings.English.Shell_Nav_About,
-            SectionKey.Settings => Strings.English.Shell_Nav_Settings,
-            _ => Strings.English.Mcp_Format_PageUnknown,
+            SectionKey.Scan => "Scan",
+            SectionKey.Sync => "Sync",
+            SectionKey.Overview => "All Profiles",
+            SectionKey.Schedule => "Schedule",
+            SectionKey.Cleanup => "Cleanup",
+            SectionKey.Docker => "Docker Cleanup",
+            SectionKey.Chat => "Chat",
+            SectionKey.Logs => "Logs",
+            SectionKey.Performance => "Diagnostics",
+            SectionKey.About => "About",
+            SectionKey.Settings => "Settings",
+            _ => "unknown",
         };
     }
 
@@ -184,15 +217,15 @@ internal static class McpFormat
         return await OverviewPipeline.ClassifyAsync(profile, cancellationToken).ConfigureAwait(false) switch
         {
             { Status: OverviewRunStatus.Unavailable, Reason: var reason } =>
-                reason ?? Strings.English.Mcp_Format_UnavailableMissing,
+                reason ?? "folder is unavailable or not specified",
             { Status: OverviewRunStatus.Overlap, Reason: var reason } =>
-                reason ?? Strings.English.Mcp_Format_UnavailableOverlap,
+                reason ?? "folders are identical or nested",
             _ => null,
         };
     }
 
     public static string? DescribeDeferredNavigation(bool deferred)
     {
-        return deferred ? Strings.English.Mcp_Format_DeferredNav : null;
+        return deferred ? "The page is prepared but not yet shown while a chat turn is active. The user can switch via the ribbon button – still describe the path in text." : null;
     }
 }

@@ -19,7 +19,7 @@ internal sealed partial class McpScanTools(
     ILogger logger)
 {
     private static string BusyReason => "page is busy with an operation";
-    private static string ScanBusyMessage => Strings.English.Mcp_Scan_Busy;
+    private static string ScanBusyMessage => "The Scan page is currently busy with another operation.";
     private const string MarkTool = "mark_for_deletion";
     private static readonly TimeSpan NetworkDriveTimeout = TimeSpan.FromSeconds(AppDefaults.McpNetworkDriveTimeoutSeconds);
 
@@ -44,7 +44,7 @@ internal sealed partial class McpScanTools(
 
         try
         {
-            probe.ReportPhase(Strings.English.Mcp_Scan_PhasePreparing);
+            probe.ReportPhase("Preparing scan (agent)");
 
             if (show)
             {
@@ -66,7 +66,7 @@ internal sealed partial class McpScanTools(
             var (tree, model, run, notes, capacity) = await Task.Run(
                     () =>
                     {
-                        probe.ReportPhase(Strings.English.Perf_AgentScan);
+                        probe.ReportPhase("Scan (agent)");
                         var outcome = runner.Run(
                             directory,
                             parallelism,
@@ -78,7 +78,7 @@ internal sealed partial class McpScanTools(
                         phases.WalkMs = (long)walked.Elapsed.TotalMilliseconds;
 
                         var stopwatch = Stopwatch.StartNew();
-                        probe.ReportPhase(Strings.English.Mcp_Scan_PhaseExporting);
+                        probe.ReportPhase("Exporting scan");
 
                         var options = new ScanExportOptions(
                             depth,
@@ -109,14 +109,14 @@ internal sealed partial class McpScanTools(
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var stopwatch = Stopwatch.StartNew();
-                probe.ReportPhase(Strings.English.Mcp_Scan_PhaseShowing);
+                probe.ReportPhase("Showing scan result");
 
                 var applied = McpDispatch.Run(() =>
                 {
                     if (scan.IsScanning)
                     {
                         logger.McpToolRejected("scan_directory", "page became busy while scan was running");
-                        throw new McpException(Strings.English.Mcp_Scan_BusyMidScan);
+                        throw new McpException("The Scan page became busy with another operation during traversal – result not shown in the window. Retry with show=false to retrieve data without updating the window.");
                     }
 
                     var ok = scan.TryApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
@@ -140,7 +140,7 @@ internal sealed partial class McpScanTools(
                 }
             }
 
-            probe.ReportPhase(Strings.English.Mcp_Scan_PhaseSerializing);
+            probe.ReportPhase("Serializing scan");
             var serializing = Stopwatch.StartNew();
             var json = ScanExport.ToJson(model);
             phases.JsonMs = serializing.ElapsedMilliseconds;
@@ -166,7 +166,7 @@ internal sealed partial class McpScanTools(
 
         if (build is null)
         {
-            throw new McpException(Strings.English.Mcp_Scan_NoCurrentScan);
+            throw new McpException("There is no scan result on the Scan page yet. Run open_scan with scan=true or scan_directory.");
         }
 
         return BuildScanJsonAsync(build, cancellationToken);
@@ -180,7 +180,7 @@ internal sealed partial class McpScanTools(
         logger.McpToolInvoked("find_duplicates", string.Format(System.Globalization.CultureInfo.InvariantCulture, "threshold {0} B, max entries {1}", minSize, entryLimit));
 
         var root = McpDispatch.Run(scan.CaptureScanRoot)
-            ?? throw new McpException(Strings.English.Mcp_Scan_NoScanForDupes);
+            ?? throw new McpException("There is no scan result on the Scan page yet. Run scan_directory with show=true or open_scan with scan=true.");
 
         var parallelism = await scanPreferences.ResolveParallelismAsync(root.AbsolutePath).WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -242,12 +242,12 @@ internal sealed partial class McpScanTools(
 
         if (wanted.Count == 0)
         {
-            throw new McpException(Strings.English.Mcp_Scan_EmptyPaths);
+            throw new McpException("Path list is empty.");
         }
 
         if (wanted.Count > AppDefaults.McpEntryLimitMax)
         {
-            throw new McpException(Strings.English.Format_Mcp_Scan_TooManyPaths(AppDefaults.McpEntryLimitMax));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "At most {0} paths can be marked in a single call.", AppDefaults.McpEntryLimitMax));
         }
 
         return McpDispatch.Run(() => MarkOnScanPage(wanted, mark));
@@ -323,7 +323,7 @@ internal sealed partial class McpScanTools(
     {
         if (!scan.HasResult)
         {
-            throw new McpException(Strings.English.Mcp_Scan_NoScanToMark);
+            throw new McpException("There is no scan result on the Scan page yet. Run open_scan with scan=true.");
         }
 
         if (scan.IsScanning)
@@ -353,7 +353,7 @@ internal sealed partial class McpScanTools(
                 changed,
                 missing,
                 rejected,
-                rejected.Count == 0 ? null : Strings.English.Mcp_Scan_RootMarkRefusal,
+                rejected.Count == 0 ? null : "The root of the open scan cannot be marked as a whole – select subfolders.",
                 scan.MarkedCount,
                 SizeFormatter.FormatEnglish(scan.MarkedBytes()),
                 state.ReadScanState()));

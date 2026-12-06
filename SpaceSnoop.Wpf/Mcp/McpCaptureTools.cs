@@ -24,7 +24,7 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         {
             if (!SectionKey.IsNavigable(section))
             {
-                throw new McpException(Strings.English.Format_Mcp_Capture_UnknownSection(section, string.Join(", ", SectionKey.Navigable)));
+                throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Unknown page \"{0}\". Available: {1}.", section, string.Join(", ", SectionKey.Navigable)));
             }
 
             deferred = McpDispatch.Run(() => navigator.DeferOrNavigate(section));
@@ -39,7 +39,7 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
     {
         if (Application.Current?.MainWindow is not { } window)
         {
-            throw new McpException(Strings.English.Mcp_Capture_NoWindow);
+            throw new McpException("Application window is not open – nothing to capture.");
         }
 
         window.UpdateLayout();
@@ -48,7 +48,7 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
 
         var target = named
             ? ViewCapture.Find(window, element!) ?? throw new McpException(
-                Strings.English.Format_Mcp_Capture_ElementNotFound(element!,
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "No element named \"{0}\" in the window. Available examples: {1}.", element!,
                     string.Join(", ", ViewCapture.Names(window, AppDefaults.ViewCaptureNamesHint))))
             : window;
 
@@ -68,15 +68,15 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             logger.ViewCaptureFailed(exception, path);
-            throw new McpException(Strings.English.Format_Mcp_Capture_WriteFailed(path, exception.Message));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Screenshot could not be saved to \"{0}\": {1}", path, exception.Message));
         }
 
         if (width == 0 || height == 0)
         {
             throw new McpException(
                 named
-                    ? Strings.English.Format_Mcp_Capture_ElementNotRendered(element!)
-                    : Strings.English.Mcp_Capture_WindowNotRendered);
+                    ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "Element \"{0}\" is not rendered – it is hidden or not yet built on the current page.", element!)
+                    : "Window is not rendered – it is minimized or not yet shown.");
         }
 
         logger.ViewCaptured(path, width, height);

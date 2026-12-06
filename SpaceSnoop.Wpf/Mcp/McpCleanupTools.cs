@@ -48,7 +48,7 @@ internal sealed class McpCleanupTools(
 
         if (wanted.Count == 0)
         {
-            throw new McpException(Strings.English.Format_Mcp_Cleanup_NoTargets(Ids(catalog)));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "No cleanup targets were specified. Available: {0}.", Ids(catalog)));
         }
 
         var selected = Select(catalog, wanted, true);
@@ -71,8 +71,8 @@ internal sealed class McpCleanupTools(
                     true,
                     CleanupConsent.None,
                     ready.Count == 0
-                        ? Strings.English.Mcp_Cleanup_NothingToClean
-                        : Strings.English.Mcp_Cleanup_DryRunHint,
+                        ? "Nothing to clean: the specified targets are empty or unavailable."
+                        : "Cleanup plan. Running requires dryRun=false and user confirmation in the application window.",
                     minAgeHours,
                     plannedBytes,
                     SizeFormatter.FormatEnglish(plannedBytes),
@@ -87,7 +87,7 @@ internal sealed class McpCleanupTools(
 
         if (ready.Count == 0)
         {
-            throw new McpException(Strings.English.Mcp_Cleanup_NothingToClean);
+            throw new McpException("Nothing to clean: the specified targets are empty or unavailable.");
         }
 
         List<string> ids = [.. ready.Select(static item => item.Id)];
@@ -128,14 +128,14 @@ internal sealed class McpCleanupTools(
         {
             logger.McpToolRejected(RunTool, "page is busy with an operation");
 
-            throw new McpException(Strings.English.Mcp_Cleanup_PageBusy);
+            throw new McpException("The Cleanup page is currently busy with another operation.");
         }
 
         if (automation.IsModalBusy)
         {
             logger.McpToolRejected(RunTool, "window is busy with a dialog");
 
-            throw new McpException(Strings.English.Mcp_Cleanup_DialogBusy);
+            throw new McpException("Another dialog is open in the application window – confirmation cannot be shown.");
         }
     }
 
@@ -201,7 +201,7 @@ internal sealed class McpCleanupTools(
         if (wanted.Count == 0)
         {
             return requested
-                ? throw new McpException(Strings.English.Format_Mcp_Cleanup_NoTargets(Ids(catalog)))
+                ? throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "No cleanup targets were specified. Available: {0}.", Ids(catalog)))
                 : [.. catalog];
         }
 
@@ -210,7 +210,7 @@ internal sealed class McpCleanupTools(
         foreach (var id in wanted)
         {
             var target = catalog.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase))
-                ?? throw new McpException(Strings.English.Format_Mcp_Cleanup_UnknownTarget(id, Ids(catalog)));
+                ?? throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Cleanup target \"{0}\" is unknown. Available: {1}.", id, Ids(catalog)));
 
             selected.Add(target);
         }
@@ -251,12 +251,12 @@ internal sealed class McpCleanupTools(
 
         return new(
             target.Id,
-            target.Name,
-            target.Description,
+            McpCleanupText.Name(target),
+            McpCleanupText.Description(target),
             target.Kind,
             path,
             measurement.Availability,
-            CleanupText.Availability(measurement.Availability, english: true),
+            McpCleanupText.Availability(measurement.Availability),
             measurement.Availability == CleanupAvailability.Available && measurement.Files > 0,
             measurement.Bytes,
             SizeFormatter.FormatEnglish(measurement.Bytes),

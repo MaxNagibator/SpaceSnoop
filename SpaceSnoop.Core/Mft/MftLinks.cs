@@ -312,7 +312,7 @@ internal sealed class MftLinks(int[] firstChild, int[] nextSibling)
 
                 table.Statistics.Detached++;
                 table.Statistics.Unreachable++;
-                table.Statistics.RecordDetached(index, entry.Parent, Strings.English.Mft_Links_Branch);
+                table.Statistics.RecordDetached(index, entry.Parent, "branch");
 
                 if (!entry.IsDirectory)
                 {
@@ -362,7 +362,7 @@ internal sealed class MftLinks(int[] firstChild, int[] nextSibling)
 
                     localStats.Detached++;
                     localStats.Unreachable++;
-                    localStats.RecordDetached(index, entry.Parent, Strings.English.Mft_Links_Branch);
+                    localStats.RecordDetached(index, entry.Parent, "branch");
 
                     if (!entry.IsDirectory)
                     {
@@ -425,7 +425,7 @@ internal sealed class MftLinks(int[] firstChild, int[] nextSibling)
             if (statistics is not null)
             {
                 statistics.MissingParents++;
-                statistics.RecordDetached(record, parent, Strings.English.Mft_Links_Free);
+                statistics.RecordDetached(record, parent, "free");
             }
 
             return false;
@@ -436,7 +436,7 @@ internal sealed class MftLinks(int[] firstChild, int[] nextSibling)
             if (statistics is not null)
             {
                 statistics.StaleParents++;
-                statistics.RecordDetached(record, parent, Strings.English.Format_Mft_Links_Generation(parentSequence, entries[parent].Sequence));
+                statistics.RecordDetached(record, parent, string.Format(System.Globalization.CultureInfo.InvariantCulture, "gen {0}!={1}", parentSequence, entries[parent].Sequence));
             }
 
             return false;
@@ -450,7 +450,7 @@ internal sealed class MftLinks(int[] firstChild, int[] nextSibling)
         if (statistics is not null)
         {
             statistics.Unreachable++;
-            statistics.RecordDetached(record, parent, entries[parent].IsDirectory ? Strings.English.Mft_Links_Branch : Strings.English.Mft_Links_NotDirectory);
+            statistics.RecordDetached(record, parent, entries[parent].IsDirectory ? "branch" : "not dir");
         }
 
         return false;

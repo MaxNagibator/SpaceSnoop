@@ -89,6 +89,7 @@ public class SyncProgressPollTests
 
         await page.Session.RunAsync<object>(
             "Синхронизация:",
+            "Syncing:",
             (token, _) =>
             {
                 cancel.Cancel();

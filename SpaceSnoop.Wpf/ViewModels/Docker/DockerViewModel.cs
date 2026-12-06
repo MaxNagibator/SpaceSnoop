@@ -271,7 +271,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
 
         if (!snapshot.Available)
         {
-            _logger.DockerUnavailable(snapshot.Error ?? Strings.English.Docker_UnavailableUnknown);
+            _logger.DockerUnavailable(snapshot.Error ?? "unknown");
             StatusText = Strings.Docker_UnavailableStatus;
 
             return;

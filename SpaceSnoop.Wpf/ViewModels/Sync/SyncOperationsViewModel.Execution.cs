@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics;
 
+using SyncPlanFreshnessText = SpaceSnoop.Core.Localization.SyncPlanFreshnessText;
+
 namespace SpaceSnoop.Wpf.ViewModels.Sync;
 
 public sealed partial class SyncOperationsViewModel
@@ -12,7 +14,7 @@ public sealed partial class SyncOperationsViewModel
             return;
         }
 
-        if (_planState.RefusalMessage is { } refusal)
+        if (SyncPlanFreshnessText.Refusal(_planState) is { } refusal)
         {
             _dialogs.Warning(Strings.Settings_Section_Sync, refusal);
             return;
@@ -79,7 +81,7 @@ public sealed partial class SyncOperationsViewModel
             return null;
         }
 
-        if (_planState.RefusalMessage is { } refusal)
+        if (SyncPlanFreshnessText.Refusal(_planState) is { } refusal)
         {
             if (interactive)
             {
@@ -87,7 +89,7 @@ public sealed partial class SyncOperationsViewModel
                 return null;
             }
 
-            throw new SyncPlanStaleException(_planState.DescribeRefusal(english: true)!);
+            throw new SyncPlanStaleException(_planState);
         }
 
         var result = Result;
@@ -109,6 +111,7 @@ public sealed partial class SyncOperationsViewModel
         string? automationError = null;
         var report = await _session.RunAsync(
             Strings.Sync_Op_SyncCaption,
+            "Syncing:",
             (token, progress) => _sync.Execute(request, token, progress),
             planned.Total,
             external,
@@ -139,7 +142,7 @@ public sealed partial class SyncOperationsViewModel
 
         if (report is null)
         {
-            if (afterSync.RefusalMessage is { } interrupted)
+            if (SyncPlanFreshnessText.Refusal(afterSync) is { } interrupted)
             {
                 _notifier.Notify(interrupted, StatusSeverity.Warning);
             }
@@ -148,7 +151,7 @@ public sealed partial class SyncOperationsViewModel
             if (automationError is not null)
             {
                 external.ThrowIfCancellationRequested();
-                throw new SyncPlanStaleException($"{automationError} {afterSync.DescribeRefusal(english: true)}");
+                throw new SyncPlanStaleException(afterSync, automationError);
             }
 
             return null;
@@ -184,7 +187,7 @@ public sealed partial class SyncOperationsViewModel
         var verifyText = SyncPlanNarrative.DescribeVerify(verifyState, report.Mismatches.Count);
         var volumeText = report.CopiedBytes > 0 ? Strings.Format_Sync_Op_CopiedVolume(SizeFormatter.Format(report.CopiedBytes)) : string.Empty;
         var rateText = SyncSessionViewModel.DescribeRate(Strings.Settings_Section_Sync, report, stopwatch.Elapsed);
-        var staleText = _planState.RefusalMessage is { } refused ? $" {refused}" : string.Empty;
+        var staleText = SyncPlanFreshnessText.Refusal(_planState) is { } refused ? $" {refused}" : string.Empty;
         var head = report.Cancelled ? Strings.Sync_Op_CancelledHead : Strings.Sync_Op_DoneHead;
         Report(Strings.Format_Sync_Op_SyncSummary(head, stopwatch.Elapsed.TotalSeconds.ToString("F2"), volumeText, rateText, report.SuccessCount.ToString("N0"), report.Errors.Count.ToString("N0"), verifyText, staleText));
 

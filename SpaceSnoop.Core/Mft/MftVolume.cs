@@ -143,7 +143,7 @@ internal sealed class MftFileVolume : IMftVolume
         handle.Dispose();
 
         throw error == ErrorAccessDenied
-            ? new UnauthorizedAccessException(Strings.English.Format_Mft_Error_RequiresAdmin(name))
+            ? new UnauthorizedAccessException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Reading $MFT of volume {0}: requires administrator rights", name))
             : new IOException(Strings.Format_Mft_Error_OpenFailedCode(name, error));
     }
 

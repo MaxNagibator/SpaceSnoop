@@ -63,7 +63,8 @@ public class McpBridgeTests
     [Test]
     public void Возраст_и_задержка_точки_округляются_до_десятых()
     {
-        var history = McpFormat.DescribeHistory(History(), 60, 240);
+        using var monitor = TestDiagnostics.Monitor();
+        var history = McpFormat.DescribeHistory(History(), 60, 240, new(monitor));
 
         Assert.Multiple(() =>
         {
@@ -106,7 +107,9 @@ public class McpBridgeTests
     [Test]
     public void История_выходит_в_JSON_рядом_со_снимком()
     {
-        var json = JsonDocument.Parse(McpFormat.Serialize(Performance(McpFormat.DescribeHistory(History(), 60, 240)))).RootElement;
+        using var monitor = TestDiagnostics.Monitor();
+        var performance = Performance(McpFormat.DescribeHistory(History(), 60, 240, new(monitor)));
+        var json = JsonDocument.Parse(McpFormat.Serialize(performance)).RootElement;
         var history = json.GetProperty("history");
         var timeline = history.GetProperty("timeline");
 
@@ -121,7 +124,7 @@ public class McpBridgeTests
             Assert.That(timeline[0].GetProperty("gen0CollectionsTotal").GetInt32(), Is.EqualTo(1));
             Assert.That(json.GetProperty("workingSetPeakBytes").GetInt64(), Is.EqualTo(4096));
             Assert.That(timeline.GetArrayLength(), Is.EqualTo(2));
-            Assert.That(timeline[0].GetProperty("operation").GetString(), Is.EqualTo("Сканирование"));
+            Assert.That(timeline[0].GetProperty("operation").GetString(), Is.EqualTo("Scan"));
             Assert.That(timeline[1].TryGetProperty("operation", out _), Is.False);
         });
     }
@@ -362,7 +365,7 @@ public class McpBridgeTests
                     1,
                     0,
                     0,
-                    "Сканирование"),
+                    "Scan"),
                 new(
                     500.44,
                     0,

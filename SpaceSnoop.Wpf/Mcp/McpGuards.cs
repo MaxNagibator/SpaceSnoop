@@ -31,12 +31,12 @@ internal static class McpGuards
     {
         if (path.Length == 0)
         {
-            throw new McpException(Strings.English.Mcp_Guards_FolderRequired);
+            throw new McpException("A folder path must be provided.");
         }
 
         if (UncPath.IsIncompleteUnc(path))
         {
-            throw new McpException(Strings.English.Mcp_Guards_UncIncomplete);
+            throw new McpException("Specify a full network path in the form \\\\server\\share.");
         }
 
         string full;
@@ -47,12 +47,12 @@ internal static class McpGuards
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException or SecurityException)
         {
-            throw new McpException(Strings.English.Format_Mcp_Guards_PathInvalid(path, exception.Message));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Could not parse path \"{0}\": {1}", path, exception.Message));
         }
 
         if (!Directory.Exists(full))
         {
-            throw new McpException(Strings.English.Format_Mcp_Guards_DirNotFound(path));
+            throw new McpException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Folder \"{0}\" was not found or is inaccessible.", path));
         }
 
         if (refuseLink && DiskSpaceCalculator.DescribeRootRefusal(new(full)) is { } refusal)
@@ -67,12 +67,12 @@ internal static class McpGuards
     {
         if (left.Length == 0 || right.Length == 0)
         {
-            throw new McpException(Strings.English.Mcp_Guards_BothDirsRequired);
+            throw new McpException("Both folders must be provided.");
         }
 
         if (UncPath.IsIncompleteUnc(left) || UncPath.IsIncompleteUnc(right))
         {
-            throw new McpException(Strings.English.Mcp_Guards_UncIncomplete);
+            throw new McpException("Specify a full network path in the form \\\\server\\share.");
         }
 
         if (SyncRoots.Refusal(left, right) is { } refusal)
@@ -82,7 +82,7 @@ internal static class McpGuards
 
         if (SyncProfile.SourceMissing(left, right, mode))
         {
-            throw new McpException(Strings.English.Mcp_Guards_SourceMissing);
+            throw new McpException("The source folder is inaccessible.");
         }
     }
 
@@ -94,6 +94,6 @@ internal static class McpGuards
         }
 
         logger.McpToolRejected(tool, "mutations are disabled");
-        throw new McpException(Strings.English.Mcp_Guards_MutationsBlocked);
+        throw new McpException("Mutating operations are disabled. Enable \"Allow mutating operations\" in application settings.");
     }
 }

@@ -49,33 +49,33 @@ internal sealed class McpStateReader(IScanAutomation scan, ISyncAutomation sync,
         {
             List<string> parts =
             [
-                Strings.English.Format_Mcp_State_PagePart(McpFormat.DescribePage(navigator.CurrentSectionKey)),
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "page \"{0}\"", McpFormat.DescribePage(navigator.CurrentSectionKey)),
             ];
 
             if (scan.IsScanning)
             {
-                parts.Add(Strings.English.Format_Mcp_State_ScanningPart(scan.SelectedDrive));
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "scanning {0}", scan.SelectedDrive));
             }
             else if (scan.HasResult)
             {
                 parts.Add(
-                    Strings.English.Format_Mcp_State_OpenScanPart(scan.ResultPath,
+                    string.Format(System.Globalization.CultureInfo.InvariantCulture, "open scan {0} – {1}, files {2}", scan.ResultPath,
                         scan.ResultSizeText,
                         scan.ResultFileCountText));
             }
 
             if (scan.MarkedCount > 0)
             {
-                parts.Add(Strings.English.Format_Mcp_State_MarkedPart(scan.MarkedCount));
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "marked for deletion {0}", scan.MarkedCount));
             }
 
             if (sync.HasComparison)
             {
                 var diffCount = sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount;
-                parts.Add(Strings.English.Format_Mcp_State_ComparisonPart(sync.LeftPath, sync.RightPath, diffCount));
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "open comparison {0} → {1}, differences {2}", sync.LeftPath, sync.RightPath, diffCount));
             }
 
-            return Strings.English.Format_Mcp_State_Wrapper(string.Join("; ", parts));
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "[SpaceSnoop window state: {0}. Informational note – do not reply to it.]", string.Join("; ", parts));
         });
     }
 }

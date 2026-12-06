@@ -237,7 +237,7 @@ public class CleanupServiceTests
         {
             Assert.That(report.Deleted, Is.Zero);
             Assert.That(report.Skipped, Is.EqualTo(1));
-            Assert.That(report.Errors, Is.Not.Empty);
+            Assert.That(report.UnavailableReason, Is.EqualTo(CleanupAvailability.Unsupported));
             Assert.That(File.Exists(Path.Combine(_targetDir, "a.tmp")), Is.True);
         }
     }

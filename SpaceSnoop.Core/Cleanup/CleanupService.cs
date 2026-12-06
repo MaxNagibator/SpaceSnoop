@@ -17,7 +17,10 @@ public readonly record struct CleanupReport(
     int Deleted,
     int Skipped,
     IReadOnlyList<string> Errors,
-    bool Cancelled = false);
+    bool Cancelled = false)
+{
+    public CleanupAvailability UnavailableReason { get; init; }
+}
 
 public sealed class CleanupService(ILogger<CleanupService>? logger = null)
 {
@@ -76,7 +79,7 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
         {
             _logger.CleanupTargetUnavailable(target.Id, resolution.Availability);
 
-            return new(0, 0, 1, [Describe(target, resolution.Availability)]);
+            return new(0, 0, 1, []) { UnavailableReason = resolution.Availability };
         }
 
         _logger.CleanupStarted(target.Id);
@@ -195,11 +198,6 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
         var primary = readable.Count > 0 ? readable[0] : existing[0];
 
         return new(resolved, default, readable, unreadable, primary);
-    }
-
-    private static string Describe(CleanupTarget target, CleanupAvailability availability)
-    {
-        return $"«{target.Name}»: {CleanupText.Availability(availability)}";
     }
 
     private static bool IsSafeRoot(string path)

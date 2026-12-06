@@ -69,6 +69,7 @@ internal sealed class BackgroundScanProbe : IDisposable
             var phase = Describe(Progress.CreateSnapshot(), _stopwatch.Elapsed, null, _parallelism) with
             {
                 Name = name,
+                EnglishName = null,
             };
 
             if (_operations.TryReport(phase, _reported))
@@ -105,7 +106,10 @@ internal sealed class BackgroundScanProbe : IDisposable
             Basis: totalBytes.HasValue ? EtaBasis.Bytes : EtaBasis.None,
             Traversal: new(snapshot.DirectoriesScanned, snapshot.DirectoriesFailed, Math.Max(1, parallelism)),
             LogicalBytes: true,
-            Notes: notes);
+            Notes: notes)
+        {
+            EnglishName = "Scan (agent)",
+        };
     }
 
     internal bool Publish()

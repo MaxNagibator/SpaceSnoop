@@ -20,7 +20,7 @@ public sealed partial class ScanViewModel : IScanAutomation
     string IScanAutomation.ResultDirCountText => Summary.ResultDirCountText;
 
     string IScanAutomation.ResultRateText => CurrentRoot is { } root
-        ? PerformanceText.Rate(new(string.Empty, root.TotalFileCount, root.TotalSize, LastScanElapsed, LogicalBytes: true), english: true) ?? "–"
+        ? McpFormat.DescribeRate(new(string.Empty, root.TotalFileCount, root.TotalSize, LastScanElapsed, LogicalBytes: true)) ?? "–"
         : Summary.ResultRateText;
 
     TimeSpan IScanAutomation.LastScanElapsed => LastScanElapsed;

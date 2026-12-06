@@ -12,6 +12,8 @@ public sealed record PerformanceOperation(
     bool LogicalBytes = false,
     ScanNotes? Notes = null)
 {
+    internal string? EnglishName { get; init; }
+
     public double? ItemsPerSecond => Rate(Items);
 
     public double? BytesPerSecond => Rate(Bytes);

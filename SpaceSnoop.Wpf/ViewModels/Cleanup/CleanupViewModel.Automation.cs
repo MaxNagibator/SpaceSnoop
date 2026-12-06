@@ -82,7 +82,7 @@ public sealed partial class CleanupViewModel
                     0,
                     false,
                     false,
-                    Strings.English.Cleanup_Auto_AgeChanged);
+                    "File age threshold was changed during preparation – cleanup skipped, try again.");
             }
         }
 
@@ -90,7 +90,7 @@ public sealed partial class CleanupViewModel
 
         if (ready.Count == 0)
         {
-            return new(CleanupConsent.Nothing, 0, 0, 0, false, false, Strings.English.Mcp_Cleanup_NothingToClean);
+            return new(CleanupConsent.Nothing, 0, 0, 0, false, false, "Nothing to clean: the specified targets are empty or unavailable.");
         }
 
         var bytes = ready.Sum(static row => row.SizeBytes);
@@ -114,9 +114,9 @@ public sealed partial class CleanupViewModel
                 false,
                 consent switch
                 {
-                    CleanupConsent.Declined => Strings.English.Cleanup_Auto_Declined,
-                    CleanupConsent.Busy => Strings.English.Mcp_Cleanup_DialogBusy,
-                    _ => Strings.English.Cleanup_Auto_TimedOut,
+                    CleanupConsent.Declined => "User declined cleanup.",
+                    CleanupConsent.Busy => "Another dialog is open in the application window – confirmation cannot be shown.",
+                    _ => "User did not respond to confirmation in time.",
                 });
         }
 
@@ -131,7 +131,7 @@ public sealed partial class CleanupViewModel
             dialog.Skipped,
             dialog.WasCancelled,
             dialog.HasFailure,
-            dialog.HasFailure ? Strings.English.Dialog_Cleanup_FailedEnd : dialog.DescribeAutomationOutcome());
+            dialog.HasFailure ? "Failed to complete cleanup" : dialog.DescribeAutomationOutcome());
     }
 
     private List<CleanupTargetViewModel> SelectForAutomation(IReadOnlyList<string> targetIds)

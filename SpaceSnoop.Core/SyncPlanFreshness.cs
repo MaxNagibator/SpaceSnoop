@@ -17,24 +17,6 @@ public readonly record struct SyncPlanFreshnessState(
 {
     public bool IsExecutable => Freshness == SyncPlanFreshness.Fresh;
 
-    public string? RefusalMessage => DescribeRefusal(english: false);
-
-    public string? DescribeRefusal(bool english) => (Freshness, Cancelled, english) switch
-    {
-        (SyncPlanFreshness.Fresh, _, _) => null,
-        (SyncPlanFreshness.Applied, _, true) => Strings.English.SyncPlanFreshness_Applied,
-        (SyncPlanFreshness.Applied, _, false) => Strings.SyncPlanFreshness_Applied,
-        (SyncPlanFreshness.PartiallyApplied, true, true) => Strings.English.Format_SyncPlanFreshness_PartiallyAppliedCancelled(ErrorCount, MismatchCount),
-        (SyncPlanFreshness.PartiallyApplied, true, false) => Strings.Format_SyncPlanFreshness_PartiallyAppliedCancelled(ErrorCount, MismatchCount),
-        (SyncPlanFreshness.PartiallyApplied, false, true) => Strings.English.Format_SyncPlanFreshness_PartiallyApplied(ErrorCount, MismatchCount),
-        (SyncPlanFreshness.PartiallyApplied, false, false) => Strings.Format_SyncPlanFreshness_PartiallyApplied(ErrorCount, MismatchCount),
-        (SyncPlanFreshness.Interrupted, true, true) => Strings.English.SyncPlanFreshness_InterruptedCancelled,
-        (SyncPlanFreshness.Interrupted, true, false) => Strings.SyncPlanFreshness_InterruptedCancelled,
-        (SyncPlanFreshness.Interrupted, false, true) => Strings.English.SyncPlanFreshness_Interrupted,
-        (SyncPlanFreshness.Interrupted, false, false) => Strings.SyncPlanFreshness_Interrupted,
-        _ => english ? Strings.English.SyncPlanFreshness_None : Strings.SyncPlanFreshness_None,
-    };
-
     public SyncPlanFreshnessState AfterComparison()
     {
         return new(SyncPlanFreshness.Fresh);
@@ -60,4 +42,20 @@ public readonly record struct SyncPlanFreshnessState(
     }
 }
 
-public sealed class SyncPlanStaleException(string message) : InvalidOperationException(message);
+public sealed class SyncPlanStaleException(string message) : InvalidOperationException(message)
+{
+    public SyncPlanStaleException(SyncPlanFreshnessState state, string? detail = null)
+        : this(detail is null ? Describe(state) : $"{detail} {Describe(state)}")
+    {
+    }
+
+    private static string Describe(SyncPlanFreshnessState state) => (state.Freshness, state.Cancelled) switch
+    {
+        (SyncPlanFreshness.Applied, _) => "The plan has already been applied – run comparison again.",
+        (SyncPlanFreshness.PartiallyApplied, true) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "The plan was partially applied (cancelled, errors: {0:N0}, verification mismatches: {1:N0}) – run comparison again.", state.ErrorCount, state.MismatchCount),
+        (SyncPlanFreshness.PartiallyApplied, false) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "The plan was partially applied (errors: {0:N0}, verification mismatches: {1:N0}) – run comparison again.", state.ErrorCount, state.MismatchCount),
+        (SyncPlanFreshness.Interrupted, true) => "The run was cancelled and some files may have been transferred – run comparison again.",
+        (SyncPlanFreshness.Interrupted, false) => "The run was interrupted by an error and some files may have been transferred – run comparison again.",
+        _ => "Comparison has not been run yet.",
+    };
+}

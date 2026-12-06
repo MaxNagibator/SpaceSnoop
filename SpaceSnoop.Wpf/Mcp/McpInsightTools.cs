@@ -123,7 +123,7 @@ internal sealed class McpInsightTools(
 
         var points = McpGuards.ClampHistoryPoints(historyPoints);
 
-        return McpFormat.DescribeHistory(performance.CaptureHistory(TimeSpan.FromSeconds(seconds), points), seconds, points);
+        return McpFormat.DescribeHistory(performance.CaptureHistory(TimeSpan.FromSeconds(seconds), points), seconds, points, operations);
     }
 
     private async Task<McpDockerReport> BuildDockerReportAsync(

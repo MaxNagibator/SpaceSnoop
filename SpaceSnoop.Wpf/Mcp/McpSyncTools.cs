@@ -96,7 +96,7 @@ internal sealed class McpSyncTools(
                 McpFormat.DescribeDeferredNavigation(comparison.Deferred),
                 comparison.Ignored.Count == 0
                     ? null
-                    : Strings.English.Format_Mcp_Sync_IgnoredMutationsNotice(string.Join(", ", comparison.Ignored)))));
+                    : string.Format(System.Globalization.CultureInfo.InvariantCulture, "Options {0} were not applied: mutating operations are disabled in application settings.", string.Join(", ", comparison.Ignored)))));
     }
 
     public async Task<string> SyncCurrentAsync(bool dryRun, int entryLimit, CancellationToken cancellationToken)
@@ -111,7 +111,7 @@ internal sealed class McpSyncTools(
 
             if (captured.Plan is null)
             {
-                throw new McpException(Strings.English.Mcp_Sync_NoComparison);
+                throw new McpException("No comparison has been run on the Sync page yet. Run open_sync with compare=true or compare_directories.");
             }
 
             var model = await Task.Run(captured.Plan, cancellationToken).ConfigureAwait(false);
@@ -139,7 +139,7 @@ internal sealed class McpSyncTools(
             {
                 logger.McpToolRejected("sync_current", "network share has no Windows Recycle Bin and plan includes deletion");
 
-                throw new McpException(Strings.English.Mcp_Sync_NetworkDeleteRefused);
+                throw new McpException("MCP sync rejected: the network share has no Windows Recycle Bin, and the plan contains deletions.");
             }
 
             var run = McpDispatch.Run(() =>
@@ -162,7 +162,7 @@ internal sealed class McpSyncTools(
 
         if (outcome is null)
         {
-            throw new McpException(Strings.English.Mcp_Sync_Interrupted);
+            throw new McpException("Synchronization did not finish: operation was cancelled or the comparison was reset. Some files may already have been transferred – re-compare the folders.");
         }
 
         var report = outcome.Report;
@@ -191,11 +191,11 @@ internal sealed class McpSyncTools(
     private static string DescribeSummary(SyncRunResult outcome)
     {
         var report = outcome.Report;
-        var head = report.Cancelled ? Strings.English.Sync_Op_CancelledHead : Strings.English.Sync_Op_DoneHead;
+        var head = report.Cancelled ? "Cancelled" : "Done";
         var volume = report.CopiedBytes > 0
-            ? Strings.English.Format_Sync_Op_CopiedVolume(SizeFormatter.FormatEnglish(report.CopiedBytes))
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, " Copied: {0}.", SizeFormatter.FormatEnglish(report.CopiedBytes))
             : string.Empty;
-        return Strings.English.Format_Sync_Op_SyncSummary(head, outcome.Elapsed.TotalSeconds.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} in {1} s.{2}{3} Succeeded: {4}, errors: {5}{6}{7}", head, outcome.Elapsed.TotalSeconds.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
             volume, string.Empty, report.SuccessCount, report.Errors.Count, string.Empty, string.Empty);
     }
 
@@ -203,24 +203,24 @@ internal sealed class McpSyncTools(
     {
         if (!sync.HasComparison)
         {
-            throw new McpException(Strings.English.Mcp_Sync_CompareFirst);
+            throw new McpException("Run a comparison first: open_sync with compare=true.");
         }
 
         if (sync.IsBusy)
         {
-            throw new McpException(Strings.English.Mcp_Sync_PageBusy);
+            throw new McpException("The Sync page is currently busy with another operation.");
         }
 
         if (sync.HasPendingConflicts)
         {
-            throw new McpException(Strings.English.Mcp_Sync_UnresolvedConflicts);
+            throw new McpException("There are unresolved conflicts – resolve them in the application.");
         }
 
         if (sync.PlanFreshness != SyncPlanFreshness.Fresh)
         {
             logger.McpToolRejected("sync_current", "plan already executed");
 
-            throw new McpException(Strings.English.Mcp_Sync_PlanStale);
+            throw new McpException("The plan has already been executed – re-run comparison: open_sync with compare=true.");
         }
     }
 
@@ -237,7 +237,7 @@ internal sealed class McpSyncTools(
 
         if (build is null)
         {
-            throw new McpException(Strings.English.Mcp_Sync_NoComparison);
+            throw new McpException("No comparison has been run on the Sync page yet. Run open_sync with compare=true or compare_directories.");
         }
 
         return BuildJsonAsync(build, cancellationToken);
@@ -256,7 +256,7 @@ internal sealed class McpSyncTools(
         if (sync.IsBusy)
         {
             logger.McpToolRejected("open_sync", "page is busy with an operation");
-            throw new McpException(Strings.English.Mcp_Sync_PageBusy);
+            throw new McpException("The Sync page is currently busy with another operation.");
         }
 
         ApplySyncPaths(targetLeft, targetRight, targetMode, exclusions);

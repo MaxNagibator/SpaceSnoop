@@ -125,6 +125,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
     internal async Task<T?> RunAsync<T>(
         string caption,
+        string englishCaption,
         Func<CancellationToken, IProgress<OperationProgress>, T> work,
         int total = 0,
         CancellationToken external = default,
@@ -144,7 +145,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
         IsBusy = true;
 
-        _shape = new(caption, caption.TrimEnd(' ', ':'), total, totalBytes);
+        _shape = new(caption, caption.TrimEnd(' ', ':'), total, totalBytes, englishCaption.TrimEnd(' ', ':'));
         var operation = _shape.Operation;
 
         if (_shape.Determinate)
@@ -280,7 +281,10 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             elapsed,
             shape.Determinate ? shape.Total : null,
             shape.HasBytes ? shape.TotalBytes : null,
-            shape.HasBytes ? EtaBasis.Bytes : EtaBasis.Items);
+            shape.HasBytes ? EtaBasis.Bytes : EtaBasis.Items)
+        {
+            EnglishName = shape.EnglishName,
+        };
 
         ProgressRateText = PerformanceText.Rate(current) ?? string.Empty;
         ProgressRemainingText = PerformanceText.Remaining(current) ?? string.Empty;
@@ -314,7 +318,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
         StatusCaption = summary;
     }
 
-    private readonly record struct RunShape(string Caption, string Operation, int Total, long TotalBytes)
+    private readonly record struct RunShape(string Caption, string Operation, int Total, long TotalBytes, string? EnglishName = null)
     {
         public bool Determinate => Total > 0;
 

@@ -9,7 +9,7 @@ public static class SizeFormatter
 {
     private const decimal SizeUnit = 1024m;
     private static readonly string[] EnglishSuffixes =
-        [Strings.English.Size_Bytes, Strings.English.Size_KB, Strings.English.Size_MB, Strings.English.Size_GB, Strings.English.Size_TB];
+        ["B", "KB", "MB", "GB", "TB"];
 
     /// <summary>
     /// Форматирует размер в виде строки с суффиксом размера.

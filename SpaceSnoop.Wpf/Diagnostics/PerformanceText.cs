@@ -68,7 +68,7 @@ public static class PerformanceText
             Strings.Perf_Tile_EmptyRate);
     }
 
-    public static string? Operation(PerformanceOperation? operation, bool english = false)
+    public static string? Operation(PerformanceOperation? operation)
     {
         if (operation is null)
         {
@@ -80,20 +80,20 @@ public static class PerformanceText
             operation.Name,
         };
 
-        if (Rate(operation, english) is { } rate)
+        if (Rate(operation) is { } rate)
         {
             parts.Add(rate);
         }
 
         if (operation.Remaining() is { } remaining)
         {
-            parts.Add(english ? Strings.English.Format_Perf_Remaining(Duration(remaining)) : Strings.Format_Perf_Remaining(Duration(remaining)));
+            parts.Add(Strings.Format_Perf_Remaining(Duration(remaining)));
         }
 
         return string.Join(" · ", parts);
     }
 
-    public static string? Rate(PerformanceOperation? operation, bool english = false)
+    public static string? Rate(PerformanceOperation? operation)
     {
         if (operation is null)
         {
@@ -104,16 +104,12 @@ public static class PerformanceText
 
         if (operation.ItemsPerSecond is { } items)
         {
-            parts.Add(english
-                ? Strings.English.Format_Perf_RatePerSec(items, (long)items == 1 ? "file" : "files")
-                : Strings.Format_Perf_RatePerSec(items, Plural.Word((long)items, Strings.Perf_File)));
+            parts.Add(Strings.Format_Perf_RatePerSec(items, Plural.Word((long)items, Strings.Perf_File)));
         }
 
         if (!operation.LogicalBytes && operation.BytesPerSecond is { } bytes)
         {
-            parts.Add(english
-                ? Strings.English.Format_Perf_BytesPerSec(SizeFormatter.FormatEnglish((long)bytes))
-                : Strings.Format_Perf_BytesPerSec(SizeFormatter.Format((long)bytes)));
+            parts.Add(Strings.Format_Perf_BytesPerSec(SizeFormatter.Format((long)bytes)));
         }
 
         return parts.Count > 0 ? string.Join(" · ", parts) : null;

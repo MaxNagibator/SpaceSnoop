@@ -1,31 +1,48 @@
 ﻿namespace SpaceSnoop.Wpf.ViewModels.Cleanup;
 
+internal enum CleanupRunStatus
+{
+    None = 0,
+    Cancelled = 1,
+    Failed = 2,
+    Skipped = 3,
+    CompletedWithErrors = 4,
+    Completed = 5,
+}
+
 internal static class CleanupOutcomeText
 {
-    public static string For(CleanupReport report, bool english = false)
+    public static CleanupRunStatus Classify(int deleted, int skipped, bool hasErrors, bool cancelled)
     {
-        if (report.Cancelled)
+        if (cancelled)
         {
-            return english ? Strings.English.Cleanup_Outcome_Cancelled : Strings.Cleanup_Outcome_Cancelled;
+            return CleanupRunStatus.Cancelled;
         }
 
-        if (report.Deleted == 0 && (report.Skipped > 0 || report.Errors.Count > 0))
+        if (deleted == 0 && (skipped > 0 || hasErrors))
         {
-            return english ? Strings.English.Cleanup_Outcome_CleanFailed : Strings.Cleanup_Outcome_CleanFailed;
+            return CleanupRunStatus.Failed;
         }
 
-        if (report.Skipped > 0)
+        if (skipped > 0)
         {
-            return english ? Strings.English.Cleanup_Outcome_PartialSkipped : Strings.Cleanup_Outcome_PartialSkipped;
+            return CleanupRunStatus.Skipped;
         }
 
-        if (report.Errors.Count > 0)
-        {
-            return english ? Strings.English.Cleanup_Outcome_CompletedWithErrors : Strings.Cleanup_Outcome_CompletedWithErrors;
-        }
-
-        return english ? Strings.English.Cleanup_Outcome_Completed : Strings.Cleanup_Outcome_Completed;
+        return hasErrors ? CleanupRunStatus.CompletedWithErrors : CleanupRunStatus.Completed;
     }
+
+    public static string For(CleanupReport report) =>
+        For(Classify(report.Deleted, report.Skipped, report.Errors.Count > 0, report.Cancelled));
+
+    public static string For(CleanupRunStatus status) => status switch
+    {
+        CleanupRunStatus.Cancelled => Strings.Cleanup_Outcome_Cancelled,
+        CleanupRunStatus.Failed => Strings.Cleanup_Outcome_CleanFailed,
+        CleanupRunStatus.Skipped => Strings.Cleanup_Outcome_PartialSkipped,
+        CleanupRunStatus.CompletedWithErrors => Strings.Cleanup_Outcome_CompletedWithErrors,
+        _ => Strings.Cleanup_Outcome_Completed,
+    };
 
     public static string For(DotNetCliOutcome outcome)
     {

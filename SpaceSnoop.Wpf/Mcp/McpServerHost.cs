@@ -150,14 +150,14 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
         if (!McpAuth.IsOriginAllowed(context.Request.Headers.Origin.ToString()))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsync(Strings.English.Mcp_Server_OriginForbidden, context.RequestAborted).ConfigureAwait(false);
+            await context.Response.WriteAsync("SpaceSnoop MCP: cross-origin request rejected", context.RequestAborted).ConfigureAwait(false);
             return;
         }
 
         if (!IsAuthorized(context, token))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync(Strings.English.Mcp_Server_TokenRequired, context.RequestAborted).ConfigureAwait(false);
+            await context.Response.WriteAsync("SpaceSnoop MCP: access token required", context.RequestAborted).ConfigureAwait(false);
             return;
         }
 

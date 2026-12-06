@@ -326,19 +326,19 @@ public sealed class MftScanner
 
     internal static string FormatReport(MftStatistics statistics, long unknownSizeFiles)
     {
-        var report = Strings.English.Format_Mft_Stats_Report(
+        var report = string.Format(System.Globalization.CultureInfo.InvariantCulture, "records {0:N0}, in use {1:N0}, extensions {2:N0}, multi-name {3:N0}, skipped links {4:N0}, nameless {5:N0}, detached {6:N0}, damaged {7:N0}, partial {8:N0}, unknown size {9:N0}, stale parents {10:N0}, rehomed {11:N0}",
             statistics.RecordsScanned, statistics.RecordsInUse, statistics.Extensions,
             statistics.HardLinkedFiles, statistics.SkippedLinks, statistics.Nameless, statistics.Detached,
             statistics.Damaged, statistics.Partial, unknownSizeFiles, statistics.StaleParents, statistics.Rehomed);
 
         if (statistics.Detached > 0 || statistics.MissingParents > 0 || statistics.Unreachable > 0)
         {
-            report += Strings.English.Format_Mft_Stats_DetachedTail(statistics.MissingParents, statistics.Unreachable);
+            report += string.Format(System.Globalization.CultureInfo.InvariantCulture, ", missing parents {0:N0}, unreachable branches {1:N0}", statistics.MissingParents, statistics.Unreachable);
         }
 
         if (statistics.DetachedSamples.Count > 0)
         {
-            report += Strings.English.Format_Mft_Stats_Samples(string.Join(", ", statistics.DetachedSamples.Select(static x => x.Text)));
+            report += string.Format(System.Globalization.CultureInfo.InvariantCulture, " (samples: {0})", string.Join(", ", statistics.DetachedSamples.Select(static x => x.Text)));
         }
 
         return report;

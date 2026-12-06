@@ -5,6 +5,7 @@ using SpaceSnoop.Core.Cleanup;
 using SpaceSnoop.Tests;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Diagnostics;
+using SpaceSnoop.Wpf.ViewModels.Cleanup;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using System.Runtime.CompilerServices;
 

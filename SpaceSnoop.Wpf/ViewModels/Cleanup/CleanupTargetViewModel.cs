@@ -63,11 +63,11 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
 
     public PackIconLucideKind IconKind { get; }
 
-    public string Name => Model.Name;
+    public string Name => CleanupText.Name(Model);
 
     public string Description => Model.Kind == CleanupTargetKind.RecycleBin
         ? Strings.Cleanup_Target_RecycleBinDesc
-        : Model.Description;
+        : CleanupText.Description(Model);
 
     public bool UsesSystemTool => !Model.Supported;
     public bool ShowSystemTool => UsesSystemTool && Availability != CleanupAvailability.Missing;

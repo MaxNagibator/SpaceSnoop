@@ -11,6 +11,7 @@ using SpaceSnoop.Wpf.Mcp;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 using SpaceSnoop.Wpf.ViewModels.Settings;
 using SpaceSnoop.Wpf.ViewModels.Sync;
+using System.Globalization;
 using System.Text.Json;
 
 namespace SpaceSnoop.Wpf.Tests;
@@ -26,6 +27,7 @@ public class McpBridgeGuardTests
     private ScanAutomationDouble _scan = null!;
     private SyncAutomationDouble _sync = null!;
     private CleanupAutomationDouble _cleanup = null!;
+    private FakeUiDispatcher _dispatcher = null!;
     private PerformanceMonitor _monitor = null!;
     private PerformanceOperations _operations = null!;
     private NetworkDriveRestore _networkDrives = null!;
@@ -43,7 +45,8 @@ public class McpBridgeGuardTests
         _scan = new();
         _sync = new();
         _cleanup = new();
-        _monitor = TestDiagnostics.Monitor();
+        _dispatcher = new();
+        _monitor = new(new(), _dispatcher, NullLogger<PerformanceMonitor>.Instance);
         _operations = new(_monitor);
         _networkDrives = new();
 
@@ -494,28 +497,47 @@ public class McpBridgeGuardTests
     }
 
     [Test]
-    public void Текущая_операция_доезжает_до_get_performance_и_гаснет_вместе_со_слотом()
+    public void Get_performance_возвращает_одинаковые_английские_операции_и_фазы_при_EN_и_RU()
     {
-        var operation = new PerformanceOperation("Сканирование", 1000, 2048, TimeSpan.FromSeconds(2));
-
-        _operations.TryReport(operation, null);
-
-        using var busy = JsonDocument.Parse(_bridge.Insight.GetPerformance(0, 0));
-
-        _operations.Release(operation);
-
-        using var idle = JsonDocument.Parse(_bridge.Insight.GetPerformance(0, 0));
-
-        var reported = busy.RootElement.GetProperty("operation");
+        var en = CapturePerformance("en-US", "Scan");
+        var ru = CapturePerformance("ru-RU", "Сканирование");
 
         Assert.Multiple(() =>
         {
-            Assert.That(reported.GetProperty("name").GetString(), Is.EqualTo("Сканирование"));
-            Assert.That(reported.GetProperty("items").GetInt64(), Is.EqualTo(1000));
-            Assert.That(reported.GetProperty("elapsedSeconds").GetDouble(), Is.EqualTo(2));
-            Assert.That(reported.GetProperty("summary").GetString(), Does.StartWith("Сканирование"));
-            Assert.That(idle.RootElement.TryGetProperty("operation", out _), Is.False);
+            Assert.That(ru.Operation.GetRawText(), Is.EqualTo(en.Operation.GetRawText()));
+            Assert.That(ru.Operation.GetProperty("name").GetString(), Is.EqualTo("Scan"));
+            Assert.That(ru.Operation.GetProperty("items").GetInt64(), Is.EqualTo(1000));
+            Assert.That(ru.Operation.GetProperty("elapsedSeconds").GetDouble(), Is.EqualTo(2));
+            Assert.That(ru.Operation.GetProperty("summary").GetString(), Does.StartWith("Scan"));
+            Assert.That(ru.Phase, Is.EqualTo(en.Phase).And.EqualTo("Scan"));
         });
+    }
+
+    private (JsonElement Operation, string? Phase) CapturePerformance(string cultureName, string label)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(cultureName);
+            _monitor.Reset();
+            _monitor.Start();
+
+            var operation = new PerformanceOperation(label, 1000, 2048, TimeSpan.FromSeconds(2)) { EnglishName = "Scan" };
+            Assert.That(_operations.TryReport(operation, null), Is.True);
+            _dispatcher.Timers.Single().Tick();
+            using var busy = JsonDocument.Parse(_bridge.Insight.GetPerformance(10, 20));
+            _operations.Release(operation);
+
+            using var idle = JsonDocument.Parse(_bridge.Insight.GetPerformance(10, 20));
+            var phase = idle.RootElement.GetProperty("history").GetProperty("timeline").EnumerateArray().Last().GetProperty("operation").GetString();
+            Assert.That(idle.RootElement.TryGetProperty("operation", out _), Is.False);
+            Assert.That(_monitor.CaptureHistory(TimeSpan.FromSeconds(10), 20).Points[^1].Phase, Is.EqualTo(label));
+            return (busy.RootElement.GetProperty("operation").Clone(), phase);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 
     [Test]

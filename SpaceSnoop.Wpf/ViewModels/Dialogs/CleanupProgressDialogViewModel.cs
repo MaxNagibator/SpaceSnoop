@@ -105,7 +105,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         TargetName = request.Targets.Count == 1
-            ? request.Targets[0].Name
+            ? CleanupText.Name(request.Targets[0])
             : Strings.Format_Dialog_Cleanup_TargetSelected(request.Targets.Count);
 
         PlanText = Strings.Format_Dialog_Cleanup_PlanFormat(SizeFormatter.Format(request.EstimatedBytes), request.EstimatedFiles.ToString("N0"));
@@ -124,18 +124,15 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
     }
 
     internal string DescribeAutomationOutcome() =>
-        Summarize(Deleted, FreedBytes, Cancelled, _cancelMissedIndivisible, Skipped, FirstError, includeFirstError: false, english: true);
+        McpCleanupText.Summarize(Deleted, FreedBytes, Cancelled, _cancelMissedIndivisible, Skipped, FirstError.Length > 0);
 
-    internal static string Summarize(int deleted, long freed, bool cancelled, bool binClearedDespiteCancel, int skipped, string firstError, bool includeFirstError = true, bool english = false)
+    internal static string Summarize(int deleted, long freed, bool cancelled, bool binClearedDespiteCancel, int skipped, string firstError, bool includeFirstError = true)
     {
-        IReadOnlyList<string> errors = firstError.Length > 0 ? [firstError] : [];
-        var outcome = CleanupOutcomeText.For(new CleanupReport(freed, deleted, skipped, errors, cancelled), english);
-        var text = english
-            ? Strings.English.Format_Dialog_Cleanup_Summary(outcome, deleted, SizeFormatter.FormatEnglish(freed))
-            : Strings.Format_Dialog_Cleanup_Summary(outcome, deleted.ToString("N0"), SizeFormatter.Format(freed));
+        var outcome = CleanupOutcomeText.For(CleanupOutcomeText.Classify(deleted, skipped, firstError.Length > 0, cancelled));
+        var text = Strings.Format_Dialog_Cleanup_Summary(outcome, deleted.ToString("N0"), SizeFormatter.Format(freed));
         if (skipped > 0)
         {
-            text += english ? Strings.English.Format_Dialog_Cleanup_SummarySkipped(skipped) : Strings.Format_Dialog_Cleanup_SummarySkipped(skipped.ToString("N0"));
+            text += Strings.Format_Dialog_Cleanup_SummarySkipped(skipped.ToString("N0"));
         }
 
         if (includeFirstError && firstError.Length > 0)
@@ -152,7 +149,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
             return text;
         }
 
-        return english ? Strings.English.Format_Dialog_Cleanup_RecycleNotStopped(text.TrimEnd('.')) : Strings.Format_Dialog_Cleanup_RecycleNotStopped(text.TrimEnd('.'));
+        return Strings.Format_Dialog_Cleanup_RecycleNotStopped(text.TrimEnd('.'));
     }
 
     internal static bool ClearedDespiteCancel(CleanupTarget target, CleanupReport report, bool cancelRequested)
@@ -174,7 +171,11 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
                 linked.Token.ThrowIfCancellationRequested();
 
                 IsStepIndivisible = target.IsIndivisible;
-                ReportOperation(Strings.Format_Dialog_Cleanup_CleaningTarget(target.Name), Deleted, FreedBytes);
+                ReportOperation(
+                    Strings.Format_Dialog_Cleanup_CleaningTarget(CleanupText.Name(target)),
+                    $"Cleaning: {target.Id}",
+                    Deleted,
+                    FreedBytes);
 
                 var progress = new OffsetProgress(_progress, Deleted, FreedBytes);
                 var report = await Task.Run(() => _service.Clean(target, progress, linked.Token), linked.Token);
@@ -199,7 +200,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
     {
         _started = Stopwatch.GetTimestamp();
         _startedAtUtc = DateTime.UtcNow;
-        ReportOperation(Strings.Dialog_Cleanup_Preparing, 0, 0);
+        ReportOperation(Strings.Dialog_Cleanup_Preparing, "Preparing cleanup", 0, 0);
         _logger.CleanupRunStarted(_request.Targets.Count, _request.EstimatedBytes);
     }
 
@@ -255,11 +256,14 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
         Deleted += report.Deleted;
         Skipped += report.Skipped;
         var available = Math.Max(0, AppDefaults.CleanupReportedErrorsLimit - _reportedErrors.Count);
-        _reportedErrors.AddRange(report.Errors.Take(available));
+        var errors = report.UnavailableReason == CleanupAvailability.None
+            ? report.Errors
+            : [$"«{CleanupText.Name(target)}»: {CleanupText.Availability(report.UnavailableReason)}"];
+        _reportedErrors.AddRange(errors.Take(available));
 
-        if (FirstError.Length == 0 && report.Errors.Count > 0)
+        if (FirstError.Length == 0 && errors.Count > 0)
         {
-            FirstError = report.Errors[0];
+            FirstError = errors[0];
         }
     }
 
@@ -281,12 +285,19 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
         CurrentPath = update.Current;
         CountText = total > 0 ? $"{done:N0} / {total:N0}" : done.ToString("N0");
         ProgressValue = total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : 0d;
-        ReportOperation(_reported?.Name ?? Strings.Cleanup_Confirm_Title, done, update.Bytes);
+        ReportOperation(
+            _reported?.Name ?? Strings.Cleanup_Confirm_Title,
+            _reported?.EnglishName ?? "Disk cleanup",
+            done,
+            update.Bytes);
     }
 
-    private void ReportOperation(string name, int completed, long bytes)
+    private void ReportOperation(string name, string englishName, int completed, long bytes)
     {
-        var operation = new PerformanceOperation(name, completed, bytes, Stopwatch.GetElapsedTime(_started), LogicalBytes: true);
+        var operation = new PerformanceOperation(name, completed, bytes, Stopwatch.GetElapsedTime(_started), LogicalBytes: true)
+        {
+            EnglishName = englishName,
+        };
         if (_operations.TryReport(operation, _reported))
         {
             _reported = operation;
