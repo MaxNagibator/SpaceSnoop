@@ -1,16 +1,20 @@
 using KeepShell.Bootstrap;
+using KeepShell.Diagnostics;
 using KeepShell.Services;
 using KeepShell.Testing;
 using KeepShell.ViewModels;
 using KeepShell.Views;
+using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Core.Localization;
 using SpaceSnoop.Wpf.Agent;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Diagnostics;
 using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.Mcp;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Settings;
+using SpaceSnoop.Wpf.Views;
 using SpaceSnoop.Wpf.Views.Behaviors;
 using System.ComponentModel;
 using System.Windows;
@@ -210,6 +214,43 @@ public class LocalizationWpfTests
             Assert.That(AutomationProperties.GetName(toggleButton), Is.EqualTo("Развернуть навигацию"));
             Assert.That(settingsText.Text, Is.EqualTo("Настройки"));
             Assert.That(settingsButton.ToolTip, Is.EqualTo("Настройки"));
+        }
+    }
+
+    [Test]
+    public void DiagnosticsPage_switches_metrics_chart_and_view_labels_at_runtime()
+    {
+        _ = TestApplication.Ensure(AppResources.Sources);
+
+        using var monitor = TestDiagnostics.Monitor();
+        var data = PerformanceChartData.Empty;
+        var snapshot = monitor.Snapshot;
+
+        LocalizationSource.Instance.Apply(AppLanguage.English);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(LocalizationSource.Instance.Get("Diag.Page.Title"), Is.EqualTo("Diagnostics"));
+            Assert.That(DiagnosticsText.Delay(snapshot), Is.EqualTo("no samples"));
+            Assert.That(DiagnosticsText.MemoryHint(snapshot), Does.Contain("managed"));
+            Assert.That(DiagnosticsText.Frame(snapshot), Is.EqualTo("no frames yet"));
+            Assert.That(DiagnosticsText.ChartVerdict(data), Is.EqualTo("No samples yet: collection just started or reset"));
+            Assert.That(DiagnosticsText.ChartWindow(data, PerformanceChartWindow.Seconds60), Is.EqualTo("1 min"));
+        }
+
+        var view = new DiagnosticsPageView();
+        var blocks = EnumerateVisuals(view).OfType<TextBlock>().ToList();
+        Assert.That(blocks.Select(static b => b.Text), Does.Contain("UI responsiveness, peak"));
+        Assert.That(blocks.Select(static b => b.Text), Does.Contain("Save bundle"));
+
+        LocalizationSource.Instance.Apply(AppLanguage.Russian);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(LocalizationSource.Instance.Get("Diag.Page.Title"), Is.EqualTo("Диагностика"));
+            Assert.That(DiagnosticsText.Delay(snapshot), Is.EqualTo("нет замеров"));
+            Assert.That(DiagnosticsText.Frame(snapshot), Is.EqualTo("кадров ещё нет"));
+            Assert.That(DiagnosticsText.ChartWindow(data, PerformanceChartWindow.Seconds60), Is.EqualTo("1 мин"));
+            Assert.That(blocks.Select(static b => b.Text), Does.Contain("Отклик интерфейса, пик"));
+            Assert.That(blocks.Select(static b => b.Text), Does.Contain("Сохранить пакет"));
         }
     }
 

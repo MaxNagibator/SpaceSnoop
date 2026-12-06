@@ -1,0 +1,301 @@
+<UserControl x:Class="SpaceSnoop.Wpf.Views.DiagnosticsPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
+             xmlns:diag="clr-namespace:SpaceSnoop.Wpf.Views.Diagnostics"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
+             xmlns:keepshell="https://schemas.keepshell.dev/wpf"
+             xmlns:keepshellDiag="clr-namespace:KeepShell.Diagnostics;assembly=KeepShell"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:DiagnosticsPageViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="Diagnostics.Tile"
+               TargetType="Border"
+               BasedOn="{StaticResource Card.Inset}">
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style x:Key="Diagnostics.TileCaption"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource TextBlock.Subtle}">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="Diagnostics.TileValue"
+               TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource Font.Size.L}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Fg.Primary}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,0,12">
+            <keepshell:StretchWrapPanel ItemWidth="160"
+                                        Margin="0,0,0,12">
+                <TextBlock keepshell:StretchWrapPanel.Stretch="True"
+                           keepshell:StretchWrapPanel.StretchWidth="180"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0"
+                           Text="{Binding Notice}"
+                           ToolTip="{Binding Notice}"
+                           TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource State.WarningText}"
+                           Visibility="{Binding Notice, Converter={StaticResource NullToVisibility}}" />
+                <CheckBox Content="{loc:Tr Ui.Diag.RawPaths}"
+                          IsChecked="{Binding RawPaths}"
+                          VerticalAlignment="Center"
+                          Margin="0,2,8,2"
+                          ToolTip="{loc:Tr Ui.Diag.RawPathsTip}" />
+                <Button Style="{StaticResource Button.Ghost}"
+                        Command="{Binding ResetCommand}"
+                        Margin="0,2,8,2"
+                        ToolTip="{loc:Tr Ui.Diag.ResetTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="RotateCcw"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Diag.Reset}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Button.Secondary}"
+                        Command="{Binding CopySummaryCommand}"
+                        Margin="0,2,8,2"
+                        ToolTip="{loc:Tr Ui.Diag.CopySummaryTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Copy"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Diag.CopySummary}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Button.Primary}"
+                        Command="{Binding SaveBundleCommand}"
+                        Margin="0,2,0,2"
+                        ToolTip="{loc:Tr Ui.Diag.SaveBundleTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Package"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Diag.SaveBundle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </keepshell:StretchWrapPanel>
+
+            <Border Background="{DynamicResource State.WarningSoft}"
+                    BorderBrush="{DynamicResource State.Warning}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.M}"
+                    Padding="12,8"
+                    Margin="0,0,0,8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StaleText}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StaleText}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding StaleText}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource State.WarningText}" />
+            </Border>
+
+            <TextBlock Text="{Binding WindowText}"
+                       Style="{StaticResource TextBlock.Subtle}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,8" />
+
+            <keepshell:CardColumnsPanel MinColumnWidth="200"
+                                        AutomationProperties.Name="{loc:Tr Ui.Diag.MetricsName}">
+                <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,8,8">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Ui.Diag.Tile.Delay}" Style="{StaticResource Diagnostics.TileCaption}" />
+                        <TextBlock Text="{Binding DelayText}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Diagnostics.TileValue}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsHitch}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource State.WarningText}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding DelayHint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,8,8">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Ui.Diag.Tile.Memory}" Style="{StaticResource Diagnostics.TileCaption}" />
+                        <TextBlock Text="{Binding MemoryText}" Style="{StaticResource Diagnostics.TileValue}" />
+                        <TextBlock Text="{Binding MemoryHint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding MemoryPeakText}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding ChildrenText}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,8,8">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Ui.Diag.Tile.Collections}" Style="{StaticResource Diagnostics.TileCaption}" />
+                        <TextBlock Text="{Binding CollectionsText}" Style="{StaticResource Diagnostics.TileValue}" />
+                        <TextBlock Text="{Binding CollectionsWindowText}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding RuntimeText}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,8,8">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Ui.Diag.Tile.Frames}" Style="{StaticResource Diagnostics.TileCaption}" />
+                        <TextBlock Text="{Binding FrameText}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Diagnostics.TileValue}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFrameSlow}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource State.WarningText}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding FrameHint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Ui.Diag.Tile.Startup}" Style="{StaticResource Diagnostics.TileCaption}" />
+                        <TextBlock Text="{Binding StartupText}" Style="{StaticResource Diagnostics.TileValue}" />
+                        <TextBlock Text="{Binding StartupHint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </keepshell:CardColumnsPanel>
+
+            <ItemsControl ItemsSource="{Binding Cards}"
+                          Margin="0,8,0,0"
+                          Visibility="{Binding HasCards, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <keepshell:CardColumnsPanel MinColumnWidth="260" Grid.IsSharedSizeScope="True" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type keepshellDiag:IDiagnosticsCard}">
+                        <Border Style="{StaticResource Diagnostics.Tile}" Margin="0,0,8,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Border DockPanel.Dock="Right" CornerRadius="{DynamicResource Radius.S}" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource Bg.SurfaceMute}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Ok}">
+                                                        <Setter Property="Background" Value="{DynamicResource State.SuccessSoft}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Warning}">
+                                                        <Setter Property="Background" Value="{DynamicResource State.WarningSoft}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Error}">
+                                                        <Setter Property="Background" Value="{DynamicResource State.ErrorSoft}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock FontSize="{DynamicResource Font.Size.XS}" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{loc:Tr Ui.Diag.State.Unknown}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource Fg.Muted}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Ok}">
+                                                            <Setter Property="Text" Value="{loc:Tr Ui.Diag.State.Ok}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource State.SuccessText}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Warning}">
+                                                            <Setter Property="Text" Value="{loc:Tr Ui.Diag.State.Warning}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource State.WarningText}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding State}" Value="{x:Static keepshellDiag:DiagnosticsCardState.Error}">
+                                                            <Setter Property="Text" Value="{loc:Tr Ui.Diag.State.Error}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource State.ErrorText}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Diagnostics.TileCaption}" Margin="0" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type keepshellDiag:DiagnosticsCardRow}">
+                                            <StackPanel Margin="0,2">
+                                                <DockPanel Visibility="{Binding HasColumns, Converter={StaticResource InverseBoolToVisibility}}">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource TextBlock.Mono}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Key}" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Hint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" Margin="0,1,0,0" Visibility="{Binding Hint, Converter={StaticResource NullToVisibility}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Button Style="{StaticResource Button.Link}"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,8,0,0"
+                                        Content="{Binding CommandCaption}"
+                                        Command="{Binding Command}"
+                                        Visibility="{Binding Command, Converter={StaticResource NullToVisibility}}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Style="{StaticResource Card}" Margin="0,8,0,0" Padding="14">
+                <diag:DiagnosticsChartView />
+            </Border>
+
+            <TextBlock Text="{Binding HitchesCaption}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,16,0,4" />
+            <TextBlock Text="{Binding HitchesHint}" Style="{StaticResource TextBlock.Subtle}" TextWrapping="Wrap" />
+
+            <ItemsControl ItemsSource="{Binding Hitches}"
+                          Margin="0,8,0,0"
+                          Visibility="{Binding HasHitches, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type keepshellDiag:PerformanceHitchText}">
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Time}" Style="{StaticResource TextBlock.Mono}" Margin="0,0,16,0" />
+                            <TextBlock Grid.Column="1" Text="{Binding Delay}" Foreground="{DynamicResource State.WarningText}" Margin="0,0,16,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Phase}" Style="{StaticResource TextBlock.Subtle}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

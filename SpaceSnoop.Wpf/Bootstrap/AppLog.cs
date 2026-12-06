@@ -592,6 +592,9 @@ internal static partial class AppLog
     [LoggerMessage(EventId = 2303, Level = LogLevel.Information, Message = "Сеанс диагностики {SessionId}: процесс {ProcessId}, сборка {BuildVersion}")]
     public static partial void DiagnosticsSessionStarted(this ILogger logger, string sessionId, int processId, string buildVersion);
 
+    [LoggerMessage(EventId = 2304, Level = LogLevel.Error, Message = "Диагностика: не удалось сохранить пакет в «{Directory}»")]
+    public static partial void DiagnosticsBundleSaveFailed(this ILogger logger, Exception exception, string directory);
+
     [LoggerMessage(EventId = 2400, Level = LogLevel.Information, Message = "Очистка: запуск, целей {Targets}, ожидается {PlannedBytes} Б")]
     public static partial void CleanupRunStarted(this ILogger logger, int targets, long plannedBytes);
 

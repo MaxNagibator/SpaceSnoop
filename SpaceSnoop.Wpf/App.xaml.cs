@@ -133,6 +133,7 @@ public partial class App : Application
             });
 
         services.AddSingleton<PerformanceOperations>();
+        services.AddSingleton<DiagnosticsPageViewModel>();
         services.AddSingleton<PerformanceHudViewModel>();
         services.AddSingleton<ScanOperationsCard>();
         services.AddSingleton<IDiagnosticsCard>(static provider => provider.GetRequiredService<ScanOperationsCard>());

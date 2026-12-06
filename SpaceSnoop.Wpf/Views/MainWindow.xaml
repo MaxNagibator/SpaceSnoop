@@ -33,6 +33,9 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DiagnosticsPageViewModel}">
+            <views:DiagnosticsPageView />
+        </DataTemplate>
         <Style TargetType="keepshell:NavigationRailView">
             <Setter Property="behaviors:NavigationRailLocalization.Enabled"
                     Value="True" />
