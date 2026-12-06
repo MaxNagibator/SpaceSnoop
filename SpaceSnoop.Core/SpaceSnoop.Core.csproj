@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Localization\CoreStrings_en.json" />
+    <EmbeddedResource Include="Localization\CoreStrings_ru.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="SpaceSnoop.Benchmarks" />
     <InternalsVisibleTo Include="SpaceSnoop.Tests" />
     <InternalsVisibleTo Include="SpaceSnoop.Wpf" />

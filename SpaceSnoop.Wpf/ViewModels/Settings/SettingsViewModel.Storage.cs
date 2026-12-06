@@ -31,23 +31,23 @@ public sealed partial class SettingsViewModel
     {
         var source = AppStorage.DataDirectory;
         var destination = AppStorage.DirectoryFor(useAppData);
-        var place = useAppData ? "в папке AppData" : "рядом с программой";
+        var place = LocalizationSource.Instance.Get(useAppData ? "Settings.Storage.PlaceAppData" : "Settings.Storage.PlacePortable");
 
-        var migrate = new ConfirmChoice("Перенести файлы", ConfirmChoiceKind.Primary);
+        var migrate = new ConfirmChoice(LocalizationSource.Instance.Get("Settings.Storage.MoveFiles"), ConfirmChoiceKind.Primary);
 
         var confirm = new ConfirmDialogViewModel(
-            "Расположение данных",
+            LocalizationSource.Instance.Get("Settings.Storage.Title"),
             PackIconLucideKind.HardDrive,
             [
-                new ConfirmTextLine($"Файлы приложения будут храниться {place}:"),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Settings.Storage.ConfirmLine1", place)),
                 new ConfirmTextLine(destination, ConfirmTextTone.Muted),
                 new ConfirmGapLine(),
-                new ConfirmTextLine("Текущие настройки, темы, логи и журналы можно перенести туда или оставить на старом месте."),
-                new ConfirmTextLine("После смены приложение перезапустится."),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("Settings.Storage.ConfirmLine2")),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("Settings.Storage.ConfirmLine3")),
             ],
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Оставить файлы на месте", ConfirmChoiceKind.Secondary),
+                new(LocalizationSource.Instance.Get("Settings.Storage.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Settings.Storage.KeepFiles"), ConfirmChoiceKind.Secondary),
                 migrate,
             ]);
 
@@ -78,7 +78,9 @@ public sealed partial class SettingsViewModel
         catch (Exception exception)
         {
             _logger.StorageLocationChangeFailed(exception, destination);
-            _dialogs.Error("Расположение данных", $"Не удалось изменить расположение данных.{Environment.NewLine}{Environment.NewLine}{exception.Message}");
+            _dialogs.Error(
+                LocalizationSource.Instance.Get("Settings.Storage.Title"),
+                LocalizationSource.Instance.Format("Settings.Storage.MoveError", Environment.NewLine, exception.Message));
 
             return;
         }
@@ -92,7 +94,9 @@ public sealed partial class SettingsViewModel
 
             if (string.IsNullOrEmpty(executable) || !_shell.Start(executable))
             {
-                _dialogs.Error("Расположение данных", "Данные перенесены, но перезапустить программу не удалось – закройте и откройте её сами.");
+                _dialogs.Error(
+                    LocalizationSource.Instance.Get("Settings.Storage.Title"),
+                    LocalizationSource.Instance.Get("Settings.Storage.RestartError"));
 
                 return;
             }

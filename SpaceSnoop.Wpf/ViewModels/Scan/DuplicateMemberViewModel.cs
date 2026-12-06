@@ -23,12 +23,18 @@ public sealed partial class DuplicateMemberViewModel : ObservableObject
 
     public string KindText => Kind switch
     {
-        DuplicateMemberKind.HardLink => "жёсткая ссылка · тот же файл, места не вернёт",
-        DuplicateMemberKind.SymbolicLink => "символьная ссылка · тот же файл, места не вернёт",
-        _ => "копия",
+        DuplicateMemberKind.HardLink => LocalizationSource.Instance.Get("Scan.Duplicates.KindHardLink"),
+        DuplicateMemberKind.SymbolicLink => LocalizationSource.Instance.Get("Scan.Duplicates.KindSymLink"),
+        _ => LocalizationSource.Instance.Get("Scan.Duplicates.KindCopy"),
     };
 
-    public string StateText => ReclaimsSpace ? string.Empty : "ссылка · места не вернёт";
+    public string StateText => ReclaimsSpace ? string.Empty : LocalizationSource.Instance.Get("Scan.Duplicates.LinkState");
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(KindText));
+        OnPropertyChanged(nameof(StateText));
+    }
 
     public PackIconLucideKind KindIconKind => Kind switch
     {

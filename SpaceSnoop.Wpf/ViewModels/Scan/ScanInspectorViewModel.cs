@@ -19,6 +19,9 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
     private bool _reopenedAfterCompact;
     private bool _showedIgnored;
     private IReadOnlyList<ScanNodeViewModel> _selectedTopNodes = [];
+    private int _multiTotalCount;
+    private int _multiDirCount;
+    private int _multiFileCount;
 
     [ObservableProperty]
     private ScanNodeViewModel? _node;
@@ -264,7 +267,10 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
 
         var dirCount = nodes.Count(static n => n.IsDirectory);
         var fileCount = nodes.Count - dirCount;
-        Title = $"{nodes.Count:N0} {Plural.Word(nodes.Count, "объект", "объекта", "объектов")}";
+        _multiTotalCount = nodes.Count;
+        _multiDirCount = dirCount;
+        _multiFileCount = fileCount;
+        Title = $"{nodes.Count:N0} {LocalizationSource.Instance.PluralWord(nodes.Count, "Scan.Inspector.ObjectWord")}";
         KindText = ResolveMultiSelectionKind(dirCount, fileCount);
         IsDirectory = dirCount > 0;
         ShowCounts = true;
@@ -273,7 +279,7 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
         DirCountText = dirCount.ToString("N0");
         Path = topNodes.Count <= 4
             ? string.Join(Environment.NewLine, topNodes.Select(static n => n.AbsolutePath))
-            : $"{string.Join(Environment.NewLine, topNodes.Take(4).Select(static n => n.AbsolutePath))}{Environment.NewLine}…ещё {topNodes.Count - 4:N0}";
+            : $"{string.Join(Environment.NewLine, topNodes.Take(4).Select(static n => n.AbsolutePath))}{Environment.NewLine}{LocalizationSource.Instance.Format("Scan.Inspector.MoreItems", (topNodes.Count - 4).ToString("N0"))}";
 
         TotalSizeText = SizeFormatter.Format(CalculateCombinedBytes(topNodes));
         HasOwnSize = false;

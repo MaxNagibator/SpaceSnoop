@@ -283,6 +283,7 @@ public partial class App : Application
             var freshProfile = !AppStorage.HasSettings(AppStorage.DataDirectory);
             ISettingsStore settings = new SettingsStore(settingsPath);
             _settings = settings;
+            LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
 
             if (freshProfile)
             {
@@ -318,16 +319,21 @@ public partial class App : Application
 
             Log.Information("{Marker}...", AppInfo.SessionStartMarker);
 
-            splash = new(AppInfo.Name, AppInfo.Version, $"Запуск {AppInfo.Name}", 2, _logging.CreateLogger<StartupSplash>());
+            splash = new(
+                AppInfo.Name,
+                AppInfo.Version,
+                LocalizationSource.Instance.Format("App.SplashStarting", AppInfo.Name),
+                2,
+                _logging.CreateLogger<StartupSplash>());
 
-            using (splash.StartSpan("Подготовка сервисов..."))
+            using (splash.StartSpan(LocalizationSource.Instance.Get("App.SplashPrepareServices")))
             {
                 _services = ConfigureServices(settings, _logging);
             }
 
             ReportSettingsWriteFailures(settings, _services);
 
-            using (splash.StartSpan("Открытие главного окна..."))
+            using (splash.StartSpan(LocalizationSource.Instance.Get("App.SplashOpeningWindow")))
             {
                 var window = _services.GetRequiredService<MainWindow>();
                 MainWindow = window;
@@ -497,7 +503,7 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         var text = StartupFailureNote.Describe(exception, logsDirectory);
-        var caption = $"{AppInfo.Name} – ошибка запуска";
+        var caption = LocalizationSource.Instance.Format("App.StartupFailureTitle", AppInfo.Name);
 
         try
         {
@@ -522,7 +528,7 @@ public partial class App : Application
             logger.SettingsWriteFailed(failure.Exception, failure.FilePath);
 
             dispatcher.Invoke(() => notifier.Notify(
-                $"Настройка не сохранена: файл «{failure.FilePath}» не записан. Значение осталось только в окне и пропадёт при следующем запуске.",
+                LocalizationSource.Instance.Format("App.SettingsWriteFailed", failure.FilePath),
                 StatusSeverity.Error));
         };
     }
@@ -608,6 +614,7 @@ public partial class App : Application
                 var settingsPath = Path.Combine(fixture.Root, TomlSettingsFile.PrimaryFileName);
                 ISettingsStore settings = new SettingsStore(settingsPath);
                 _settings = settings;
+                LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
                 SyncProfileStore.Save(settings, GalleryFixtures.Profiles(fixture));
                 settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, false);
                 settings.SetDouble(SettingsKeys.FontScale, options.Arguments.FontScale);
@@ -641,6 +648,7 @@ public partial class App : Application
             var settingsPath = Path.Combine(AppStorage.DataDirectory, TomlSettingsFile.PrimaryFileName);
             ISettingsStore settings = new SettingsStore(settingsPath);
             _settings = settings;
+            LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
             exitCode = HeadlessSync.Run(settings, _logging!, profileId);
         }
         catch (Exception ex)
@@ -661,7 +669,7 @@ public partial class App : Application
             Log.Error(args.Exception, "Необработанное исключение UI-потока");
             StyledMessageBox.Show(
                 UnexpectedErrorNote.Describe(logsDirectory),
-                "Ошибка",
+                LocalizationSource.Instance.Get("App.UnexpectedErrorTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 

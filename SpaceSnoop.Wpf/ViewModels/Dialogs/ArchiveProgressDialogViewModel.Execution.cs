@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -46,61 +46,59 @@ public sealed partial class ArchiveProgressDialogViewModel
         {
             if (_deletingOriginal)
             {
-                return $"Удаление оригинала отменено. Архив {TargetName} сохранён, часть исходных файлов могла быть удалена.";
+                return LocalizationSource.Instance.Format("Dialog.Archive.CancelAfterPack", TargetName);
             }
 
             return _packed
-                ? $"Отменено на проверке: архив {TargetName} создан, но не проверен. Оригинал не тронут."
-                : "Отменено.";
+                ? LocalizationSource.Instance.Format("Dialog.Archive.CancelOnVerify", TargetName)
+                : LocalizationSource.Instance.Get("Dialog.Delete.ResultCancelled");
         }
 
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return LocalizationSource.Instance.Format("Dialog.Cleanup.Error", failure.Message);
         }
 
         if (_coverageIssue is { } issue)
         {
-            return $"Архив {_resultSummary} создан, но каталог покрыт не полностью: {issue}. Оригинал оставлен на месте.";
+            return LocalizationSource.Instance.Format("Dialog.Archive.DoneWithIssue", _resultSummary, issue);
         }
 
         if (_unreadableIssue is { } skipped)
         {
-            return $"Архив {_resultSummary}. Оригинал на месте: {skipped} – этих данных в архиве нет.";
+            return LocalizationSource.Instance.Format("Dialog.Archive.DoneOriginalKeptSkipped", _resultSummary, skipped);
         }
 
         if (!OriginalDeleted)
         {
-            return $"Готово. Архив {_resultSummary}.";
+            return LocalizationSource.Instance.Format("Dialog.Archive.DoneOnly", _resultSummary);
         }
 
         return NeedsPermanentOriginalConfirm
-            ? $"Готово. Архив {_resultSummary}. Оригинал удалён безвозвратно."
-            : $"Готово. Архив {_resultSummary}. Оригинал → в корзину.";
+            ? LocalizationSource.Instance.Format("Dialog.Archive.DoneDeletedPerm", _resultSummary)
+            : LocalizationSource.Instance.Format("Dialog.Archive.DoneDeletedBin", _resultSummary);
     }
 
     private string DescribeFate()
     {
         if (!_request.DeleteOriginal)
         {
-            return "Оригинал останется на месте.";
+            return LocalizationSource.Instance.Get("Dialog.Archive.FateKept");
         }
 
         if (!NeedsPermanentOriginalConfirm)
         {
-            return "Архив будет прочитан целиком с проверкой контрольных сумм, и только потом оригинал отправится в корзину.";
+            return LocalizationSource.Instance.Get("Dialog.Archive.FateBin");
         }
 
-        return ConfirmPermanentOriginalDelete
-            ? "Архив будет прочитан целиком с проверкой контрольных сумм, и только потом оригинал будет удалён безвозвратно."
-            : "Оригинал останется на месте. Корзина Windows на сетевом хранилище недоступна.";
+        return LocalizationSource.Instance.Get(ConfirmPermanentOriginalDelete ? "Dialog.Archive.FatePerm" : "Dialog.Archive.FateNetworkNoBin");
     }
 
     private static string Summarize(long compressed, long original)
     {
         var ratio = original > 0 ? (1 - ((double)compressed / original)) * 100 : 0;
 
-        return $"{SizeFormatter.Format(compressed)} (было {SizeFormatter.Format(original)}, −{ratio:F0} %)";
+        return LocalizationSource.Instance.Format("Dialog.Archive.ResultSummary", SizeFormatter.Format(compressed), SizeFormatter.Format(original), $"{ratio:F0}");
     }
 
     private void ExecuteZip(IProgress<ArchiveStageUpdate> stage, CancellationToken token)
@@ -114,8 +112,8 @@ public sealed partial class ArchiveProgressDialogViewModel
         if (content.Unreadable.Count > 0)
         {
             _unreadableIssue = content.Unreadable.Count > 1
-                ? $"не прочитано каталогов: {content.Unreadable.Count}, первый «{content.Unreadable[0]}»"
-                : $"не прочитан каталог «{content.Unreadable[0]}»";
+                ? LocalizationSource.Instance.Format("Dialog.Archive.UnreadableMany", content.Unreadable.Count, content.Unreadable[0])
+                : LocalizationSource.Instance.Format("Dialog.Archive.UnreadableOne", content.Unreadable[0]);
         }
 
         var stats = _service.ZipFiles(_request.SourcePath, content, _request.TargetPath, _request.Level, _packProgress, token);
@@ -182,7 +180,7 @@ public sealed partial class ArchiveProgressDialogViewModel
         {
             _logger.ArchiveVerifyFailed(_request.TargetPath, reason);
             _service.SafeDelete(_request.TargetPath);
-            throw new InvalidOperationException($"Архив не прошёл проверку ({reason}); оригинал не тронут.");
+            throw new InvalidOperationException(LocalizationSource.Instance.Format("Dialog.Archive.VerifyFailedThrow", reason));
         }
 
         void BeginCoverage()

@@ -19,7 +19,7 @@ internal static class OverviewNarrative
     {
         var incomplete = DescribeIncomplete(rows);
         var network = permanentNetwork
-            ? $"{SyncPlanNarrative.NetworkDeleteWarning}. Перед запуском каталоги будут сравнены заново."
+            ? $"{SyncPlanNarrative.NetworkDeleteWarning}{LocalizationSource.Instance.Get("Overview.Narrative.RecompareSuffix")}"
             : null;
 
         return string.Join(
@@ -111,12 +111,12 @@ internal static class OverviewNarrative
 
     internal static string DescribeCompared((int Compared, int Failed, int Skipped) tally)
     {
-        return $"Сравнено пар: {tally.Compared}, ошибок: {tally.Failed}, пропущено: {tally.Skipped}";
+        return LocalizationSource.Instance.Format("Overview.Narrative.Compared", tally.Compared, tally.Failed, tally.Skipped);
     }
 
     internal static string DescribeSynced((int Synced, int Failed, int Skipped) tally)
     {
-        return $"Синхронизировано профилей: {tally.Synced}, c ошибками: {tally.Failed}, пропущено: {tally.Skipped}";
+        return LocalizationSource.Instance.Format("Overview.Narrative.Synced", tally.Synced, tally.Failed, tally.Skipped);
     }
 
     internal static IReadOnlyList<ConfirmLine> BuildRowLines(OverviewRowViewModel row, PlannedActions? planned, bool permanentNetwork = false)
@@ -128,9 +128,8 @@ internal static class OverviewNarrative
             new ConfirmGapLine()
         ];
 
-        var fallback = permanentNetwork
-            ? "Файлы будут скопированы по направлению профиля, удаления на сетевом хранилище – безвозвратно."
-            : "Файлы будут скопированы по направлению профиля, удаления – в корзину.";
+        var fallback = LocalizationSource.Instance.Get(
+            permanentNetwork ? "Overview.Narrative.RowFallbackPerm" : "Overview.Narrative.RowFallbackBin");
         AddPlanLines(lines, planned, fallback, permanentNetwork);
 
         return lines;
@@ -138,18 +137,17 @@ internal static class OverviewNarrative
 
     internal static IReadOnlyList<ConfirmLine> BuildBatchLines(int count, int excluded, PlannedActions? planned, bool permanentNetwork = false)
     {
-        List<ConfirmLine> lines = [new ConfirmMetricLine("Профилей в пакете", $"{count:N0}", string.Empty)];
+        List<ConfirmLine> lines = [new ConfirmMetricLine(LocalizationSource.Instance.Get("Overview.Narrative.BatchProfilesMetric"), $"{count:N0}", string.Empty)];
 
         if (excluded > 0)
         {
-            lines.Add(new ConfirmMetricLine("Исключено", $"{excluded:N0}", string.Empty, ConfirmMetricTone.Sub));
+            lines.Add(new ConfirmMetricLine(LocalizationSource.Instance.Get("Overview.Narrative.BatchExcludedMetric"), $"{excluded:N0}", string.Empty, ConfirmMetricTone.Sub));
         }
 
         lines.Add(new ConfirmGapLine());
 
-        var fallback = permanentNetwork
-            ? "Файлы будут скопированы по направлению каждого профиля, удаления на сетевом хранилище – безвозвратно."
-            : "Файлы будут скопированы по направлению каждого профиля, удаления – в корзину.";
+        var fallback = LocalizationSource.Instance.Get(
+            permanentNetwork ? "Overview.Narrative.BatchFallbackPerm" : "Overview.Narrative.BatchFallbackBin");
         AddPlanLines(lines, planned, fallback, permanentNetwork);
 
         return lines;
@@ -167,9 +165,13 @@ internal static class OverviewNarrative
             return null;
         }
 
-        var tail = affected.Count > 1 ? $" и ещё {Plural.Format(affected.Count - 1, "профиль", "профиля", "профилей")}" : string.Empty;
+        var tail = affected.Count > 1
+            ? LocalizationSource.Instance.Format(
+                "Sync.Plan.IncompleteAndMore",
+                LocalizationSource.Instance.PluralFormat(affected.Count - 1, "Overview.Narrative.IncompleteProfilePlural"))
+            : string.Empty;
 
-        return $"Сравнение неполное у профиля «{affected[0]}»{tail}. Удаления в непрочитанных ветках отключены.";
+        return LocalizationSource.Instance.Format("Overview.Narrative.Incomplete", affected[0], tail);
     }
 
     internal static (string Message, StatusSeverity Severity) DescribeOutcome(string caption, int ok, int failed)

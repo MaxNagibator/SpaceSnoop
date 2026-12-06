@@ -86,12 +86,12 @@ public abstract class SpaceBase
     /// <returns>Информация о директории в формате tooltip.</returns>
     public virtual string GetTooltipText()
     {
-        return $"""
-            Название: {Name}
-            Путь: {AbsolutePath}
-            Дата создания: {CreationDate}
-            Последний доступ: {LastAccessTime}
-            """;
+        return string.Join(
+            Environment.NewLine,
+            CoreLoc.Format("Tooltip.Name", Name),
+            CoreLoc.Format("Tooltip.Path", AbsolutePath),
+            CoreLoc.Format("Tooltip.Created", CreationDate),
+            CoreLoc.Format("Tooltip.LastAccess", LastAccessTime));
     }
 
     public void Delete()

@@ -7,7 +7,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Cleanup;
 
 public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IPageRefresh, IPageStatus, ICleanupAutomation
 {
-    internal const string MeasuringStatus = "Замеряю…";
+    internal static string MeasuringStatus => LocalizationSource.Instance.Get("Cleanup.Windows.Measuring");
 
     private readonly CleanupProgressDialogFactory _dialogFactory;
     private readonly IDialogService _dialogs;
@@ -67,11 +67,11 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
 
     public ObservableCollection<CleanupTargetViewModel> Targets { get; } = [];
 
-    public string PageTitle => "Windows";
+    public string PageTitle => LocalizationSource.Instance.Get("Cleanup.Windows.PageTitle");
 
-    public string PageDescription => "Временные файлы, кэши и корзина. Удаление безвозвратно, мимо корзины.";
+    public string PageDescription => LocalizationSource.Instance.Get("Cleanup.Windows.PageDescription");
 
-    public string? RefreshTooltip => "Замерить корзины заново";
+    public string? RefreshTooltip => LocalizationSource.Instance.Get("Cleanup.Windows.RefreshTooltip");
 
     public string? StatusCaption => StatusText;
 
@@ -140,6 +140,21 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
 
         LoadSettings();
         BuildTargets();
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(SelectedText));
+
+        foreach (var target in Targets)
+        {
+            target.RefreshLanguage();
+        }
     }
 
     public async Task EnsureLoadedAsync()
@@ -291,11 +306,11 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
             }
 
             _loadedOnce = true;
-            StatusText = $"Найдено {SizeFormatter.Format(TotalBytes)}.";
+            StatusText = LocalizationSource.Instance.Format("Cleanup.Windows.FoundTotal", SizeFormatter.Format(TotalBytes));
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён.";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Windows.MeasureCancelled");
         }
         finally
         {
@@ -321,7 +336,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
                 return;
             }
 
-            StatusText = $"Замер {ProgressValue + 1} из {ProgressMax}: {row.Name}";
+            StatusText = LocalizationSource.Instance.Format("Cleanup.Windows.MeasureProgress", ProgressValue + 1, ProgressMax, row.Name);
             await MeasureRowAsync(row, token);
             ProgressValue++;
         }
@@ -367,7 +382,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
             while (true)
             {
                 ProgressValue = 0;
-                StatusText = $"Замер: {current.Name}";
+                StatusText = LocalizationSource.Instance.Format("Cleanup.Windows.MeasureTarget", current.Name);
                 await MeasureRowAsync(current, cancellation.Token);
                 ProgressValue = 1;
 
@@ -388,7 +403,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён.";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Windows.MeasureCancelled");
         }
         finally
         {

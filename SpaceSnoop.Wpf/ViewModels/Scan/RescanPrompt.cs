@@ -5,7 +5,8 @@ namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed class RescanPrompt(IDialogService dialogs, ScanPreferences preferences)
 {
-    internal static readonly ConfirmChoice StopAsking = new("Сканировать и больше не спрашивать", ConfirmChoiceKind.Secondary);
+    internal static ConfirmChoice StopAsking =>
+        new(LocalizationSource.Instance.Get("Scan.Rescan.StopAsking"), ConfirmChoiceKind.Secondary);
 
     public bool ShouldAsk(IEnumerable<ScanNodeViewModel> roots, string path, bool marksPresent)
     {
@@ -29,7 +30,7 @@ public sealed class RescanPrompt(IDialogService dialogs, ScanPreferences prefere
             return false;
         }
 
-        if (ReferenceEquals(dialog.Chosen, StopAsking))
+        if (dialog.Chosen?.Kind == ConfirmChoiceKind.Secondary)
         {
             preferences.ConfirmRescan = false;
         }
@@ -40,20 +41,20 @@ public sealed class RescanPrompt(IDialogService dialogs, ScanPreferences prefere
     internal static ConfirmDialogViewModel BuildConfirm(string path)
     {
         return new(
-            "Сканировать заново?",
+            LocalizationSource.Instance.Get("Scan.Rescan.Title"),
             PackIconLucideKind.RefreshCw,
             [
-                "У этой папки уже есть результат сканирования. Он уберётся с экрана, как только начнётся новое сканирование, – так программе хватает памяти.",
-                "Новый результат появится, когда сканирование закончится.",
+                LocalizationSource.Instance.Get("Scan.Rescan.Line1"),
+                LocalizationSource.Instance.Get("Scan.Rescan.Line2"),
             ],
             [
-                new("Не сканировать", ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Scan.Rescan.Cancel"), ConfirmChoiceKind.Dismissive),
                 StopAsking,
-                new("Сканировать заново", ConfirmChoiceKind.Primary),
+                new(LocalizationSource.Instance.Get("Scan.Rescan.Confirm"), ConfirmChoiceKind.Primary),
             ])
         {
             Summary = path,
-            Warning = "Если остановить сканирование раньше времени, прежнего результата уже не будет – папку придётся сканировать ещё раз.",
+            Warning = LocalizationSource.Instance.Get("Scan.Rescan.Warning"),
         };
     }
 }

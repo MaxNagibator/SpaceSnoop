@@ -14,11 +14,11 @@ public sealed partial class OverviewViewModel : ObservableObject, IPageHeader, I
 
     public OverviewBatchViewModel Batch { get; }
 
-    public string PageTitle => "Все профили";
+    public string PageTitle => LocalizationSource.Instance.Get("Overview.PageTitle");
 
-    public string PageDescription => "Все профили синхронизации разом: где папки разошлись и что куда нужно скопировать. Сравнение ничего не меняет на диске.";
+    public string PageDescription => LocalizationSource.Instance.Get("Overview.PageDescription");
 
-    public string? RefreshTooltip => "Перечитать профили";
+    public string? RefreshTooltip => LocalizationSource.Instance.Get("Overview.RefreshTooltip");
 
     public bool IsBusy => Batch.IsBusy;
 
@@ -45,6 +45,19 @@ public sealed partial class OverviewViewModel : ObservableObject, IPageHeader, I
         Batch.PropertyChanged += OnBatchPropertyChanged;
 
         ReloadRows();
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+
+        foreach (var row in Rows.Rows)
+        {
+            row.RefreshLanguage();
+        }
     }
 
     public void ApplyProfileRun(SyncProfileRun run)

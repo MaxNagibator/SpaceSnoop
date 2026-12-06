@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.DuplicateProgressDialogView"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
@@ -56,7 +57,7 @@
                                                   Foreground="{DynamicResource Fg.Muted}" />
                         <TextBlock Grid.Column="1"
                                    behaviors:PathTrimmer.FullPath="{Binding RootPath}"
-                                   AutomationProperties.Name="Где ищем"
+                                   AutomationProperties.Name="{loc:Tr Ui.Dialog.Duplicate.ScopeName}"
                                    VerticalAlignment="Center"
                                    TextWrapping="NoWrap"
                                    FontFamily="{DynamicResource Font.Mono}"
@@ -98,11 +99,11 @@
                              Minimum="0"
                              Maximum="1"
                              IsIndeterminate="{Binding IsIndeterminate}"
-                             AutomationProperties.Name="Ход поиска"
+                             AutomationProperties.Name="{loc:Tr Ui.Dialog.Duplicate.ProgressName}"
                              Value="{Binding ProgressValue, Mode=OneWay}" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding CountText}"
-                           AutomationProperties.Name="Сличено"
+                           AutomationProperties.Name="{loc:Tr Ui.Dialog.Duplicate.ComparedName}"
                            AutomationProperties.LiveSetting="Polite"
                            Margin="12,0,0,0"
                            VerticalAlignment="Center"
@@ -112,7 +113,7 @@
             </Grid>
 
             <TextBlock behaviors:PathTrimmer.FullPath="{Binding CurrentPath}"
-                       AutomationProperties.Name="Текущий файл"
+                       AutomationProperties.Name="{loc:Tr Ui.Dialog.CurrentFile}"
                        Margin="0,8,0,0"
                        TextWrapping="NoWrap"
                        FontFamily="{DynamicResource Font.Mono}"
@@ -129,7 +130,7 @@
                         Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Отмена"
+                        Content="{loc:Tr Ui.Schedule.Card.Cancel}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6"
@@ -156,7 +157,7 @@
                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CancelRunCommand}"
-                        Content="Остановить"
+                        Content="{loc:Tr Ui.Overview.Stop}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6" />
@@ -167,7 +168,7 @@
                         Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Закрыть"
+                        Content="{loc:Tr Ui.TitleBar.CloseTip}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="16,6"

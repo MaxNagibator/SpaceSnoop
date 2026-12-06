@@ -10,10 +10,9 @@ namespace SpaceSnoop.Core;
 
 public static class SyncRoots
 {
-    public const string OverlapMessage = "Каталоги совпадают или вложены друг в друга – синхронизация невозможна.";
+    public static string OverlapMessage => CoreLoc.Get("SyncRoots.Overlap");
 
-    public const string UnresolvedLinkMessage =
-        "Путь к каталогу проходит через ссылку, цель которой сейчас недоступна. Синхронизация отменена, пока ссылку нельзя проверить.";
+    public static string UnresolvedLinkMessage => CoreLoc.Get("SyncRoots.UnresolvedLink");
 
     private const uint FileReadAttributes = 0x80;
     private const uint ShareAll = 0x7;

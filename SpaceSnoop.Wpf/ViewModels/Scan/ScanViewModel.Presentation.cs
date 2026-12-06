@@ -30,10 +30,10 @@ public sealed partial class ScanViewModel
         && !ScanTreeEditor.SamePath(root.AbsolutePath, ScanTargetPath);
 
     public string StaleResultCaption => CurrentRoot is { } root
-        ? $"Прежний результат: {root.AbsolutePath}{OtherRootsSuffix} – новый появится после обхода {ScanTargetPath}"
+        ? LocalizationSource.Instance.Format("Scan.Presentation.StaleResult", root.AbsolutePath, OtherRootsSuffix, ScanTargetPath)
         : string.Empty;
 
-    public string CancelledCaption => $"Сканирование {CancelledPath} остановлено";
+    public string CancelledCaption => LocalizationSource.Instance.Format("Scan.Presentation.CancelledCaption", CancelledPath);
 
     public bool IsIncompleteUncTarget => UncPath.IsIncompleteUnc(SelectedDrive);
 
@@ -45,16 +45,18 @@ public sealed partial class ScanViewModel
         {
             if (IsIncompleteUncTarget)
             {
-                return @"Укажите \\сервер\шару";
+                return LocalizationSource.Instance.Get("Scan.Presentation.IncompleteUncShort");
             }
 
             return HasTarget
-                ? $"Сканировать {DriveItem.ShortName(SelectedDrive)}"
-                : "Выберите диск или каталог";
+                ? LocalizationSource.Instance.Format("Scan.Presentation.ScanTarget", DriveItem.ShortName(SelectedDrive))
+                : LocalizationSource.Instance.Get("Scan.Presentation.PickTarget");
         }
     }
 
-    private string OtherRootsSuffix => Roots.Count > 1 ? $" и ещё {Roots.Count - 1}" : string.Empty;
+    private string OtherRootsSuffix => Roots.Count > 1
+        ? LocalizationSource.Instance.Format("Scan.Presentation.OtherRootsSuffix", Roots.Count - 1)
+        : string.Empty;
 
     private bool CanRescanCancelled()
     {
@@ -90,14 +92,16 @@ public sealed partial class ScanViewModel
 
         if (probe.Status == PathProbeStatus.TimedOut)
         {
-            _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", ScanTargetProbe.FormatTimeoutMessage(path)));
+            _uiDispatcher.Invoke(() => _dialogs.Warning(LocalizationSource.Instance.Get("Scan.Title"), ScanTargetProbe.FormatTimeoutMessage(path)));
             return;
         }
 
         if (probe.Status != PathProbeStatus.Exists)
         {
             ScanWasCancelled = false;
-            _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", $"Папка {path} не найдена: её удалили, переименовали или диск отключён. Выберите для сканирования другую папку."));
+            _uiDispatcher.Invoke(() => _dialogs.Warning(
+                LocalizationSource.Instance.Get("Scan.Title"),
+                LocalizationSource.Instance.Format("Scan.Presentation.CancelledMissing", path)));
             return;
         }
 
@@ -109,5 +113,46 @@ public sealed partial class ScanViewModel
     private void DismissCancelled()
     {
         ScanWasCancelled = false;
+    }
+
+    private void OnLanguageChanged()
+    {
+        var viewIndex = SelectedViewIndex;
+        ViewModes = BuildViewModes(DuplicatesEnabled);
+        if (viewIndex >= 0 && viewIndex < ViewModes.Count)
+        {
+            SelectedViewIndex = viewIndex;
+        }
+
+        OnPropertyChanged(nameof(SelectedViewIndex));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(StartCaption));
+        OnPropertyChanged(nameof(StaleResultCaption));
+        OnPropertyChanged(nameof(CancelledCaption));
+        OnPropertyChanged(nameof(ResetIgnoredCaption));
+
+        foreach (var drive in Drives.Items)
+        {
+            drive.RefreshLanguage();
+        }
+
+        Sort.RefreshLanguage();
+        Marks.RefreshLanguage();
+        Summary.RefreshLanguage(CurrentRoot);
+        Inspector.RefreshLanguage();
+        Treemap.RefreshLanguage();
+        Duplicates.RefreshLanguage();
+
+        foreach (var root in Roots)
+        {
+            root.RefreshLanguage();
+        }
+
+        if (_selectedNodes.Count > 1)
+        {
+            SelectionSummaryText = LocalizationSource.Instance.Format("Scan.Presentation.SelectionSummary", Inspector.Title, Inspector.TotalSizeText);
+            OnPropertyChanged(nameof(SelectionSummaryText));
+        }
     }
 }

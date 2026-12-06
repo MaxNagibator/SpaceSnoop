@@ -33,27 +33,17 @@ public sealed partial class SyncProfileViewModel : ObservableObject
     private string _exclusions;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Summary))]
-    [NotifyPropertyChangedFor(nameof(MirrorApplicable))]
-    [NotifyPropertyChangedFor(nameof(MirrorWarning))]
-    [NotifyPropertyChangedFor(nameof(MirrorTargetWithoutRecycleBin))]
-    [NotifyPropertyChangedFor(nameof(MirrorWarningText))]
+    [NotifyPropertyChangedFor(nameof(Summary), nameof(MirrorApplicable), nameof(MirrorWarning), nameof(MirrorTargetWithoutRecycleBin), nameof(MirrorWarningText), nameof(WinnerApplicable))]
     [NotifyPropertyChangedFor(nameof(CanAllowPermanentNetworkDelete), nameof(AllowPermanentNetworkDelete))]
-    [NotifyPropertyChangedFor(nameof(WinnerApplicable))]
     private int _selectedModeIndex;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MirrorApplicable))]
-    [NotifyPropertyChangedFor(nameof(MirrorWarning))]
-    [NotifyPropertyChangedFor(nameof(MirrorTargetWithoutRecycleBin))]
-    [NotifyPropertyChangedFor(nameof(MirrorWarningText))]
+    [NotifyPropertyChangedFor(nameof(MirrorApplicable), nameof(MirrorWarning), nameof(MirrorTargetWithoutRecycleBin), nameof(MirrorWarningText))]
     [NotifyPropertyChangedFor(nameof(CanAllowPermanentNetworkDelete), nameof(AllowPermanentNetworkDelete))]
     private int _selectedWinnerIndex;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MirrorWarning))]
-    [NotifyPropertyChangedFor(nameof(MirrorTargetWithoutRecycleBin))]
-    [NotifyPropertyChangedFor(nameof(MirrorWarningText))]
+    [NotifyPropertyChangedFor(nameof(MirrorWarning), nameof(MirrorTargetWithoutRecycleBin), nameof(MirrorWarningText))]
     [NotifyPropertyChangedFor(nameof(CanAllowPermanentNetworkDelete), nameof(AllowPermanentNetworkDelete))]
     private bool _mirror;
 
@@ -128,7 +118,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
     public bool PathSuggest => _parent.PathSuggest;
 
-    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? "Без названия" : Name;
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? LocalizationSource.Instance.Get("Sync.Quick.Untitled") : Name;
 
     public bool TimeApplicable => SelectedIntervalIndex != 2;
 
@@ -149,7 +139,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(LeftPath) || string.IsNullOrWhiteSpace(RightPath))
             {
-                return "Каталоги не заданы.";
+                return LocalizationSource.Instance.Get("Schedule.Profile.NoFolders");
             }
 
             var arrow = SelectedModeIndex switch
@@ -165,9 +155,9 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
     public string ScheduleSummary => SelectedIntervalIndex switch
     {
-        1 => $"Каждый час, начиная с {Time}",
-        2 => "При входе в систему",
-        _ => $"Ежедневно в {Time}",
+        1 => LocalizationSource.Instance.Format("Schedule.Profile.HourlySummary", Time),
+        2 => LocalizationSource.Instance.Get("Schedule.Interval.AtLogon"),
+        _ => LocalizationSource.Instance.Format("Schedule.Profile.DailySummary", Time),
     };
 
     internal int EnableAttempt { get; private set; }
@@ -280,22 +270,19 @@ public sealed partial class SyncProfileViewModel : ObservableObject
     {
         if (!outcome.Ok)
         {
-            Message = $"Не удалось применить расписание: {outcome.Error}";
+            Message = LocalizationSource.Instance.Format("Schedule.Profile.ApplyFailed", outcome.Error);
             _parent.LogTaskFailed(DisplayName, outcome.Error);
             return;
         }
 
-        Message = Enabled
-            ? "Расписание сохранено."
-            : "Профиль сохранён, автозапуск выключен.";
-
+        Message = LocalizationSource.Instance.Get(Enabled ? "Schedule.Profile.Saved" : "Schedule.Profile.SavedDisabled");
         _parent.LogSaved(DisplayName, Enabled);
         ApplyStatus(outcome.Status);
     }
 
     private void Browse(Action<string> assign)
     {
-        if (_parent.FilePicker.PickFolder("Выберите каталог") is { } path)
+        if (_parent.FilePicker.PickFolder(LocalizationSource.Instance.Get("Sync.Setup.PickFolder")) is { } path)
         {
             assign(path);
         }
@@ -344,7 +331,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            Message = $"Не удалось применить расписание: {exception.Message}";
+            Message = LocalizationSource.Instance.Format("Schedule.Profile.ApplyFailed", exception.Message);
             _parent.LogTaskFailed(DisplayName, exception.Message);
         }
     }
@@ -466,19 +453,30 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(exe))
         {
-            Message = "Не удалось определить путь к приложению.";
+            Message = LocalizationSource.Instance.Get("Schedule.Profile.AppPathUnknown");
             return;
         }
 
         if (_parent.Shell.Start(exe, AppInfo.SyncArgument, Id))
         {
             _parent.LogRunNow(DisplayName);
-            Message = "Запущено в фоне – результат появится в истории.";
+            Message = LocalizationSource.Instance.Get("Schedule.Profile.StartedBackground");
         }
         else
         {
-            Message = "Не удалось запустить";
+            Message = LocalizationSource.Instance.Get("Schedule.Profile.StartFailed");
         }
+    }
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Modes));
+        OnPropertyChanged(nameof(Winners));
+        OnPropertyChanged(nameof(IntervalOptions));
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(ScheduleSummary));
+        OnPropertyChanged(nameof(MirrorWarningText));
     }
 
     private void Apply()

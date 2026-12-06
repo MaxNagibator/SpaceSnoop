@@ -20,14 +20,14 @@ public readonly record struct SyncPlanFreshnessState(
     public string? RefusalMessage => Freshness switch
     {
         SyncPlanFreshness.Fresh => null,
-        SyncPlanFreshness.Applied => "План уже исполнен – выполните сравнение заново.",
+        SyncPlanFreshness.Applied => CoreLoc.Get("SyncPlanFreshness.Applied"),
         SyncPlanFreshness.PartiallyApplied => Cancelled
-            ? $"План исполнен частично (отменён, ошибок: {ErrorCount:N0}, расхождений проверки: {MismatchCount:N0}) – выполните сравнение заново."
-            : $"План исполнен частично (ошибок: {ErrorCount:N0}, расхождений проверки: {MismatchCount:N0}) – выполните сравнение заново.",
+            ? CoreLoc.Format("SyncPlanFreshness.PartiallyAppliedCancelled", ErrorCount, MismatchCount)
+            : CoreLoc.Format("SyncPlanFreshness.PartiallyApplied", ErrorCount, MismatchCount),
         SyncPlanFreshness.Interrupted => Cancelled
-            ? "Прогон отменён, часть файлов могла быть перенесена – выполните сравнение заново."
-            : "Прогон прерван ошибкой, часть файлов могла быть перенесена – выполните сравнение заново.",
-        _ => "Сравнение ещё не выполнялось.",
+            ? CoreLoc.Get("SyncPlanFreshness.InterruptedCancelled")
+            : CoreLoc.Get("SyncPlanFreshness.Interrupted"),
+        _ => CoreLoc.Get("SyncPlanFreshness.None"),
     };
 
     public SyncPlanFreshnessState AfterComparison()

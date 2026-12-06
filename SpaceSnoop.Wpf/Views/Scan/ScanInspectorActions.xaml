@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -23,7 +24,7 @@
         <Border BorderBrush="{DynamicResource Border.Subtle}"
                 BorderThickness="0,1,0,0"
                 Margin="0,14,0,8" />
-        <TextBlock Text="Действия"
+        <TextBlock Text="{loc:Tr Ui.Scan.Inspector.ActionsTitle}"
                    Style="{StaticResource SectionTitle}"
                    Margin="0,0,0,4" />
 
@@ -37,7 +38,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.InfoText}" />
-                <TextBlock Text="Открыть в проводнике"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.OpenExplorer}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -50,14 +51,14 @@
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.IgnoreCommand}"
                 Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}"
-                ToolTip="Не учитывать размер в долях, подсветке и карте">
+                ToolTip="{loc:Tr Ui.Scan.Inspector.IgnoreTip}">
             <StackPanel Orientation="Horizontal">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}"
                                           Width="15"
                                           Height="15"
                                           Margin="0,0,8,0"
                                           VerticalAlignment="Center" />
-                <TextBlock Text="Игнорировать"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.Ignore}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -78,7 +79,7 @@
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.MarkDeletedCommand}"
-                ToolTip="Пометить узел и всё вложенное на удаление"
+                ToolTip="{loc:Tr Ui.Scan.Common.MarkDeleteTip}"
                 Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
@@ -87,14 +88,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.ErrorText}" />
-                <TextBlock Text="Пометить на удаление"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.MarkDelete}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.UnmarkDeletedCommand}"
-                ToolTip="Снять пометку с узла и всего вложенного"
+                ToolTip="{loc:Tr Ui.Scan.Common.UnmarkDeleteTip}"
                 Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
@@ -103,14 +104,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.SuccessText}" />
-                <TextBlock Text="Снять пометку на удаление"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.UnmarkDelete}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.MarkContentsDeletedCommand}"
-                ToolTip="Пометить на удаление всё вложенное; сама папка останется"
+                ToolTip="{loc:Tr Ui.Scan.Common.MarkContentsTip}"
                 Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderX}"
@@ -119,14 +120,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.ErrorText}" />
-                <TextBlock Text="Пометить содержимое"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.MarkContents}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.UnmarkContentsCommand}"
-                ToolTip="Снять пометку со всего содержимого папки"
+                ToolTip="{loc:Tr Ui.Scan.Common.UnmarkContentsTip}"
                 Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
@@ -135,7 +136,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.SuccessText}" />
-                <TextBlock Text="Снять пометку с содержимого"
+                <TextBlock Text="{loc:Tr Ui.Scan.Common.UnmarkContents}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -148,7 +149,7 @@
             <Button Style="{StaticResource InspectorAction}"
                     Command="{Binding CopyPathCommand}"
                     Margin="0,2,4,2"
-                    ToolTip="Скопировать путь в буфер обмена">
+                    ToolTip="{loc:Tr Ui.Scan.Common.CopyPathTip}">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Copy}"
                                               Width="15"
@@ -159,12 +160,12 @@
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text"
-                                        Value="Путь" />
+                                        Value="{loc:Tr Ui.Scan.Inspector.PathOne}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsMultiSelection}"
                                                  Value="True">
                                         <Setter Property="Text"
-                                                Value="Пути" />
+                                                Value="{loc:Tr Ui.Scan.Inspector.PathMany}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -176,14 +177,14 @@
             <Button Style="{StaticResource InspectorAction}"
                     Command="{Binding CopyDetailsCommand}"
                     Margin="4,2,0,2"
-                    ToolTip="Скопировать сводку деталей в буфер обмена">
+                    ToolTip="{loc:Tr Ui.Scan.Common.CopyDetailsTip}">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clipboard}"
                                               Width="15"
                                               Height="15"
                                               VerticalAlignment="Center"
                                               Margin="0,0,8,0" />
-                    <TextBlock Text="Детали"
+                    <TextBlock Text="{loc:Tr Ui.Scan.Inspector.DetailsShort}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

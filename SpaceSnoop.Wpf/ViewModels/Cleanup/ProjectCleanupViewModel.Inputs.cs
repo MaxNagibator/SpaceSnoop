@@ -20,7 +20,7 @@ public sealed partial class ProjectCleanupViewModel
             return;
         }
 
-        var path = _picker.PickFolder("Каталог проектов для поиска артефактов", RootPath);
+        var path = _picker.PickFolder(LocalizationSource.Instance.Get("Cleanup.Proj.PickRoot"), RootPath);
         if (path is null)
         {
             return;
@@ -38,7 +38,7 @@ public sealed partial class ProjectCleanupViewModel
             return;
         }
 
-        var path = _picker.PickFolder("Дополнительный корень проектов", RootPath);
+        var path = _picker.PickFolder(LocalizationSource.Instance.Get("Cleanup.Proj.PickExtra"), RootPath);
         if (path is not null)
         {
             AdditionalRoots.Add(path);
@@ -53,7 +53,7 @@ public sealed partial class ProjectCleanupViewModel
             return;
         }
 
-        var path = _picker.PickFolder("Каталог нестандартных результатов сборки", RootPath);
+        var path = _picker.PickFolder(LocalizationSource.Instance.Get("Cleanup.Proj.PickCustom"), RootPath);
         if (path is not null)
         {
             CustomOutputs.Add(path);
@@ -111,7 +111,7 @@ public sealed partial class ProjectCleanupViewModel
         ResultText = null;
         ClearRows();
         PersistInputs();
-        StatusText = "Пути изменились. Повторите поиск.";
+        StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.PathsChangedSimple");
         FindCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanClean));
     }

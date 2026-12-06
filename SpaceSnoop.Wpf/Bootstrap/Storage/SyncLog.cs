@@ -18,9 +18,10 @@ public static class SyncLog
 {
     public const string FileGlob = "sync-log*.txt";
 
-    private const string NoErrors = ", 0 ошибок";
-
-    private const string NoMismatches = $"{NoErrors}, расхождений: 0";
+    private const string NoErrorsRu = ", 0 ошибок";
+    private const string NoMismatchesRu = ", 0 ошибок, расхождений: 0";
+    private const string NoErrorsEn = ", 0 errors";
+    private const string NoMismatchesEn = ", 0 errors, mismatches: 0";
 
     public static string FilePath => Path.Combine(AppStorage.DataDirectory, AppInfo.SyncLogFileName);
 
@@ -45,13 +46,13 @@ public static class SyncLog
     {
         var scope = string.IsNullOrEmpty(name) ? string.Empty : $" [{name}]";
         var outcome = SyncPlanNarrative.DescribeVerify(verify, report.Mismatches.Count);
-        var cancelled = report.Cancelled ? ", отменено" : string.Empty;
-        return $"[{timestamp:yyyy-MM-dd HH:mm:ss}] {Marker(origin)}{scope}: {report.SuccessCount} успешно, {report.Errors.Count} ошибок{outcome}{cancelled}";
+        var cancelled = report.Cancelled ? LocalizationSource.Instance.Get("SyncLog.CancelledSuffix") : string.Empty;
+        return LocalizationSource.Instance.Format("SyncLog.Header", timestamp, Marker(origin), scope, report.SuccessCount, report.Errors.Count, outcome, cancelled);
     }
 
     internal static bool MatchesOrigin(string line, SyncLogOrigin origin)
     {
-        if (Marker(origin) is not { Length: > 0 } marker || !line.StartsWith('['))
+        if (origin == SyncLogOrigin.None || !line.StartsWith('['))
         {
             return false;
         }
@@ -64,15 +65,24 @@ public static class SyncLog
         }
 
         var head = line.AsSpan(start + 2);
+        var (ruMarker, enMarker) = OriginMarkers(origin);
+        var (ruMcp, enMcp) = OriginMarkers(SyncLogOrigin.Mcp);
 
-        return head.StartsWith(marker, StringComparison.Ordinal)
-            && (origin != SyncLogOrigin.Manual || !head.StartsWith(Marker(SyncLogOrigin.Mcp), StringComparison.Ordinal));
+        if (origin == SyncLogOrigin.Manual)
+        {
+            return (head.StartsWith(ruMarker, StringComparison.Ordinal) && !head.StartsWith(ruMcp, StringComparison.Ordinal))
+                || (head.StartsWith(enMarker, StringComparison.Ordinal) && !head.StartsWith(enMcp, StringComparison.Ordinal));
+        }
+
+        return head.StartsWith(ruMarker, StringComparison.Ordinal) || head.StartsWith(enMarker, StringComparison.Ordinal);
     }
 
     internal static bool LineHasErrors(string line)
     {
-        return !line.EndsWith(NoErrors, StringComparison.Ordinal)
-            && !line.EndsWith(NoMismatches, StringComparison.Ordinal);
+        return !line.EndsWith(NoErrorsRu, StringComparison.Ordinal)
+            && !line.EndsWith(NoMismatchesRu, StringComparison.Ordinal)
+            && !line.EndsWith(NoErrorsEn, StringComparison.Ordinal)
+            && !line.EndsWith(NoMismatchesEn, StringComparison.Ordinal);
     }
 
     internal static void Append(string filePath, string header, SyncReport report)
@@ -137,11 +147,23 @@ public static class SyncLog
     {
         return origin switch
         {
-            SyncLogOrigin.Scheduled => "Автосинхронизация",
-            SyncLogOrigin.Overview => "Обзор",
-            SyncLogOrigin.Mcp => "Синхронизация (запуск агентом через MCP)",
-            SyncLogOrigin.Manual => "Синхронизация",
+            SyncLogOrigin.Scheduled => LocalizationSource.Instance.Get("SyncLog.Origin.Scheduled"),
+            SyncLogOrigin.Overview => LocalizationSource.Instance.Get("SyncLog.Origin.Overview"),
+            SyncLogOrigin.Mcp => LocalizationSource.Instance.Get("SyncLog.Origin.Mcp"),
+            SyncLogOrigin.Manual => LocalizationSource.Instance.Get("SyncLog.Origin.Manual"),
             _ => string.Empty,
+        };
+    }
+
+    private static (string Ru, string En) OriginMarkers(SyncLogOrigin origin)
+    {
+        return origin switch
+        {
+            SyncLogOrigin.Scheduled => ("Автосинхронизация", "Scheduled Sync"),
+            SyncLogOrigin.Overview => ("Обзор", "Overview"),
+            SyncLogOrigin.Mcp => ("Синхронизация (запуск агентом через MCP)", "Sync (started by agent via MCP)"),
+            SyncLogOrigin.Manual => ("Синхронизация", "Sync"),
+            _ => (string.Empty, string.Empty),
         };
     }
 }

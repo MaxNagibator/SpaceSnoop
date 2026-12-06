@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Sync.SyncEndpointsRow"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
@@ -38,8 +39,8 @@
                     Margin="0,0,8,0"
                     Background="{DynamicResource Accent.Soft}"
                     BorderBrush="{DynamicResource Sync.LeftOnly}"
-                    ToolTip="Левая сторона">
-                <TextBlock Text="Л"
+                    ToolTip="{loc:Tr Ui.Sync.Endpoints.LeftSideTip}">
+                <TextBlock Text="{loc:Tr Ui.Sync.Endpoints.LeftChip}"
                            FontWeight="Bold"
                            FontSize="{DynamicResource Font.Size.XS}"
                            HorizontalAlignment="Center"
@@ -53,8 +54,8 @@
                     MinWidth="0"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
-                    ToolTip="Выбрать каталог"
-                    AutomationProperties.Name="Выбрать каталог слева">
+                    ToolTip="{loc:Tr Ui.Schedule.Batch.PickFolderTip}"
+                    AutomationProperties.Name="{loc:Tr Ui.Sync.Endpoints.LeftPickName}">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
                                           Width="15"
                                           Height="15" />
@@ -63,7 +64,7 @@
                 <TextBox Text="{Binding Setup.LeftPath, UpdateSourceTrigger=PropertyChanged}"
                          behaviors:PathSuggest.Enabled="{Binding Setup.Preferences.SyncPathSuggest}"
                          Style="{StaticResource TextBox.Toolbar}"
-                         ToolTip="Каталог слева" />
+                         ToolTip="{loc:Tr Ui.Sync.Endpoints.LeftBoxTip}" />
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
                                           Width="14"
                                           Height="14"
@@ -72,7 +73,7 @@
                                           Margin="0,0,10,0"
                                           IsHitTestVisible="False"
                                           Foreground="{DynamicResource State.ErrorText}"
-                                          ToolTip="Каталог не найден"
+                                          ToolTip="{loc:Tr Ui.Sync.Endpoints.NotFoundTip}"
                                           Visibility="{Binding Setup.LeftPathInvalid, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
             </Grid>
         </DockPanel>
@@ -129,8 +130,8 @@
                     Margin="8,0,0,0"
                     Background="{DynamicResource State.InfoSoft}"
                     BorderBrush="{DynamicResource Sync.RightOnly}"
-                    ToolTip="Правая сторона">
-                <TextBlock Text="П"
+                    ToolTip="{loc:Tr Ui.Sync.Endpoints.RightSideTip}">
+                <TextBlock Text="{loc:Tr Ui.Sync.Endpoints.RightChip}"
                            FontWeight="Bold"
                            FontSize="{DynamicResource Font.Size.XS}"
                            HorizontalAlignment="Center"
@@ -144,8 +145,8 @@
                     MinWidth="0"
                     Margin="0,0,6,0"
                     VerticalAlignment="Center"
-                    ToolTip="Выбрать каталог"
-                    AutomationProperties.Name="Выбрать каталог справа">
+                    ToolTip="{loc:Tr Ui.Schedule.Batch.PickFolderTip}"
+                    AutomationProperties.Name="{loc:Tr Ui.Sync.Endpoints.RightPickName}">
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
                                           Width="15"
                                           Height="15" />
@@ -154,7 +155,7 @@
                 <TextBox Text="{Binding Setup.RightPath, UpdateSourceTrigger=PropertyChanged}"
                          behaviors:PathSuggest.Enabled="{Binding Setup.Preferences.SyncPathSuggest}"
                          Style="{StaticResource TextBox.Toolbar}"
-                         ToolTip="Каталог справа" />
+                         ToolTip="{loc:Tr Ui.Sync.Endpoints.RightBoxTip}" />
                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
                                           Width="14"
                                           Height="14"
@@ -163,7 +164,7 @@
                                           Margin="0,0,10,0"
                                           IsHitTestVisible="False"
                                           Foreground="{DynamicResource State.ErrorText}"
-                                          ToolTip="Каталог не найден"
+                                          ToolTip="{loc:Tr Ui.Sync.Endpoints.NotFoundTip}"
                                           Visibility="{Binding Setup.RightPathInvalid, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
             </Grid>
         </DockPanel>

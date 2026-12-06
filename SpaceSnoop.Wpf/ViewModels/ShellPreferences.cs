@@ -14,6 +14,9 @@ public sealed partial class ShellPreferences : ShellPreferencesBase
     [ObservableProperty]
     private bool _showPerformanceHud = AppDefaults.PerformanceHudDefault;
 
+    [ObservableProperty]
+    private AppLanguage _language = AppDefaults.LanguageDefault;
+
     public string? LastPage
     {
         get => Settings.GetStringValue(SettingsKeys.LastPage);
@@ -28,6 +31,7 @@ public sealed partial class ShellPreferences : ShellPreferencesBase
         NavCollapsed = Settings.GetBool(SettingsKeys.NavCollapsed);
         StartupAdmin = MigrateStartupAdmin(Settings);
         ShowPerformanceHud = Settings.GetBool(SettingsKeys.PerformanceHud);
+        Language = Settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault);
         SuppressPersist = false;
     }
 
@@ -84,5 +88,14 @@ public sealed partial class ShellPreferences : ShellPreferencesBase
     partial void OnShowPerformanceHudChanged(bool value)
     {
         PersistBool(SettingsKeys.PerformanceHud, value);
+    }
+
+    partial void OnLanguageChanged(AppLanguage value)
+    {
+        if (!SuppressPersist)
+        {
+            Settings.SetEnum(SettingsKeys.Language, value);
+            LocalizationSource.Instance.Apply(value);
+        }
     }
 }

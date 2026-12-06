@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -53,33 +53,56 @@ public sealed partial class DeleteProgressDialogViewModel
     {
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return LocalizationSource.Instance.Format("Dialog.Cleanup.Error", failure.Message);
         }
 
-        var head = Cancelled ? "Отменено." : "Готово.";
+        var head = LocalizationSource.Instance.Get(Cancelled ? "Dialog.Delete.ResultCancelled" : "Dialog.Delete.ResultDone");
         if (!Cancelled && _failed > 0)
         {
-            head = "Завершено с ошибками.";
+            head = LocalizationSource.Instance.Get("Dialog.Delete.ResultWithErrors");
         }
 
-        var errors = _failed > 0 ? $" Ошибок: {_failed}." : string.Empty;
+        var errors = _failed > 0 ? LocalizationSource.Instance.Format("Dialog.Delete.ResultErrorsSuffix", _failed) : string.Empty;
         var partial = Items.Any(static row => row.IsPermanent && row.IsDirectory && row.State == DeleteRowState.Failed)
-            ? " Каталоги с ошибкой могли быть удалены частично. Повторите сканирование оставшихся данных."
+            ? LocalizationSource.Instance.Get("Dialog.Delete.ResultPartialSuffix")
             : string.Empty;
 
         if (IsMixed)
         {
             var recycledDone = Items.Count(static row => !row.IsPermanent && row.State == DeleteRowState.Done);
             var permanentDone = Items.Count(static row => row.IsPermanent && row.State == DeleteRowState.Done);
-            return $"{head} В корзину: {recycledDone} из {_recycleCount}, безвозвратно: {permanentDone} из {_permanentCount}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+            return LocalizationSource.Instance.Format(
+                "Dialog.Delete.SummaryMixed",
+                head,
+                recycledDone,
+                _recycleCount,
+                permanentDone,
+                _permanentCount,
+                SizeFormatter.Format(_freedBytes),
+                errors,
+                partial);
         }
 
         if (_allPermanent)
         {
-            return $"{head} Удалено безвозвратно: {_deleted} из {Items.Count}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+            return LocalizationSource.Instance.Format(
+                "Dialog.Delete.SummaryPerm",
+                head,
+                _deleted,
+                Items.Count,
+                SizeFormatter.Format(_freedBytes),
+                errors,
+                partial);
         }
 
-        return $"{head} Перемещено в корзину: {_deleted} из {Items.Count}. Размер: {SizeFormatter.Format(_recycledBytes)}.{errors}{partial}";
+        return LocalizationSource.Instance.Format(
+            "Dialog.Delete.SummaryBin",
+            head,
+            _deleted,
+            Items.Count,
+            SizeFormatter.Format(_recycledBytes),
+            errors,
+            partial);
     }
 
     private static string DescribeRange(in DeleteChunkInfo chunk)
@@ -141,11 +164,9 @@ public sealed partial class DeleteProgressDialogViewModel
         try
         {
             var modeLabel = isMixed
-                ? $"в корзину: {_recycleCount}, безвозвратно: {_permanentCount}"
-                : _allPermanent
-                    ? "безвозвратно"
-                    : "в корзину";
-            Journal($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Удаление {Items.Count} элемент(ов) ({modeLabel})");
+                ? LocalizationSource.Instance.Format("Dialog.Delete.JournalMixed", _recycleCount, _permanentCount)
+                : LocalizationSource.Instance.Get(_allPermanent ? "Dialog.Delete.JournalPerm" : "Dialog.Delete.JournalBin");
+            Journal(LocalizationSource.Instance.Format("Dialog.Delete.JournalHeader", $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}", Items.Count, modeLabel));
 
             DeleteBatch.RunSegments(
                 paths,
@@ -234,7 +255,7 @@ public sealed partial class DeleteProgressDialogViewModel
             {
                 case DeleteItemStatus.Removed:
                     var row = Items[result.Index];
-                    Journal(isMixed ? $"{(row.IsPermanent ? "БЕЗВОЗВРАТНО" : "В КОРЗИНУ")} {path}" : path);
+                    Journal(isMixed ? $"{LocalizationSource.Instance.Get(row.IsPermanent ? "Dialog.Delete.JournalRowPerm" : "Dialog.Delete.JournalRowBin")} {path}" : path);
                     completed++;
                     var size = row.Space.TotalSize;
 
@@ -252,14 +273,14 @@ public sealed partial class DeleteProgressDialogViewModel
                     break;
 
                 case DeleteItemStatus.Missing:
-                    Journal($"ПРОПУЩЕНО (не найден) {path}");
+                    Journal(LocalizationSource.Instance.Format("Dialog.Delete.JournalSkipped", path));
                     _logger.DeleteItemMissing(path);
                     failed++;
-                    progress.Report(new(result.Index, DeleteRowState.Failed, "Путь не найден", freed, recycled, completed, failed));
+                    progress.Report(new(result.Index, DeleteRowState.Failed, LocalizationSource.Instance.Get("Dialog.Delete.PathNotFound"), freed, recycled, completed, failed));
                     break;
 
                 case DeleteItemStatus.Failed when result.Failure is { } failure:
-                    Journal($"ОШИБКА {path}: {failure.Message}");
+                    Journal(LocalizationSource.Instance.Format("Dialog.Delete.JournalError", path, failure.Message));
                     _logger.DeleteItemFailed(failure, path);
                     failed++;
                     progress.Report(new(result.Index, DeleteRowState.Failed, failure.Message, freed, recycled, completed, failed));

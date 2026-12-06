@@ -52,16 +52,16 @@ public sealed record ScheduleStatus
     {
         return code switch
         {
-            0 => "Успех",
-            1 => "Завершилась с ошибками",
-            2 => "Каталоги не настроены",
-            3 => "Каталог недоступен",
-            4 => "Зеркало отменено: источник пуст",
-            5 => "Каталоги пересекаются",
-            6 => "Проверка нашла расхождения",
-            NeverRun => "Ещё не запускалась",
-            Running => "Выполняется",
-            _ => $"Код {code}",
+            0 => LocalizationSource.Instance.Get("Schedule.Status.Success"),
+            1 => LocalizationSource.Instance.Get("Schedule.Status.Errors"),
+            2 => LocalizationSource.Instance.Get("Schedule.Status.NotConfigured"),
+            3 => LocalizationSource.Instance.Get("Schedule.Status.Unavailable"),
+            4 => LocalizationSource.Instance.Get("Schedule.Status.MirrorEmpty"),
+            5 => LocalizationSource.Instance.Get("Schedule.Status.Overlap"),
+            6 => LocalizationSource.Instance.Get("Schedule.Status.Mismatches"),
+            NeverRun => LocalizationSource.Instance.Get("Schedule.Status.NeverRun"),
+            Running => LocalizationSource.Instance.Get("Schedule.Status.Running"),
+            _ => LocalizationSource.Instance.Format("Schedule.Status.Code", code),
         };
     }
 

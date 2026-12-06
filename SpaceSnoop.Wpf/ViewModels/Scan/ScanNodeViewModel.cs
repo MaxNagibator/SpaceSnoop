@@ -80,7 +80,11 @@ public sealed partial class ScanNodeViewModel : ObservableObject
         : 0;
 
     public string DriveHint => ShowsDriveShare
-        ? $"Диск {Drive!.Value.Name} – занято {SizeFormatter.Format(Drive.Value.UsedBytes)} из {SizeFormatter.Format(Drive.Value.TotalBytes)}"
+        ? LocalizationSource.Instance.Format(
+            "Scan.Node.DriveHint",
+            Drive!.Value.Name,
+            SizeFormatter.Format(Drive.Value.UsedBytes),
+            SizeFormatter.Format(Drive.Value.TotalBytes))
         : string.Empty;
 
     public double Weight => Space is null || IsIgnored ? 0 : VisibleSize(Space);
@@ -104,26 +108,26 @@ public sealed partial class ScanNodeViewModel : ObservableObject
 
             if (_factory?.Visibility.Count > 0)
             {
-                return $"{Name}{Environment.NewLine}{AbsolutePath}{Environment.NewLine}Размер в отображении: {SizeText}";
+                return $"{Name}{Environment.NewLine}{AbsolutePath}{Environment.NewLine}{LocalizationSource.Instance.Format("Scan.Node.DisplayedSize", SizeText)}";
             }
 
             return ShowsDriveShare
-                ? $"{Space!.GetTooltipText()}{Environment.NewLine}Доля диска: {ShareFormatter.Format(DriveShare)} – {DriveHint}"
+                ? $"{Space!.GetTooltipText()}{Environment.NewLine}{LocalizationSource.Instance.Format("Scan.Node.DriveShareTooltip", ShareFormatter.Format(DriveShare), DriveHint)}"
                 : Space?.GetTooltipText() ?? string.Empty;
         }
     }
 
     public string ShareHint => ShowsDriveShare
-        ? $"Доля диска: {ShareText} ({DriveHint})"
-        : $"Доля от родителя: {ShareText}";
+        ? LocalizationSource.Instance.Format("Scan.Node.ShareDriveHint", ShareText, DriveHint)
+        : LocalizationSource.Instance.Format("Scan.Node.ShareParentHint", ShareText);
 
-    public string FileCountHint => $"Файлов: {FileCountText} – вместе с вложенными папками";
+    public string FileCountHint => LocalizationSource.Instance.Format("Scan.Node.FileCountHint", FileCountText);
 
     public string SizeHint => IsDirectory
-        ? $"Размер: {SizeText} – вместе с вложенными папками"
-        : $"Размер: {SizeText}";
+        ? LocalizationSource.Instance.Format("Scan.Node.DirSizeHint", SizeText)
+        : LocalizationSource.Instance.Format("Scan.Node.FileSizeHint", SizeText);
 
-    public string KindText => IsDirectory ? "Каталог" : "Файл";
+    public string KindText => LocalizationSource.Instance.Get(IsDirectory ? "Scan.Node.KindDirectory" : "Scan.Node.KindFile");
 
     public bool HasOwnSize => OwnSize > 0;
 

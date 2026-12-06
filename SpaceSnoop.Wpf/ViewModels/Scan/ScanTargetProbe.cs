@@ -61,7 +61,7 @@ internal static class ScanTargetProbe
             }
             catch (TimeoutException)
             {
-                return $"Сетевой каталог «{path}» не отвечает (превышено время ожидания).";
+                return LocalizationSource.Instance.Format("Scan.Probe.NetworkTimeout", path);
             }
             catch (Exception exception)
             {
@@ -69,14 +69,14 @@ internal static class ScanTargetProbe
             }
         }
 
-        return $"Каталог не найден: {path}";
+        return LocalizationSource.Instance.Format("Scan.Probe.NotFound", path);
     }
 
     public static string FormatTimeoutMessage(string path)
     {
-        return UncPath.IsUnc(path)
-            ? $"Сетевой каталог «{path}» не отвечает (превышено время ожидания)."
-            : $"Каталог «{path}» не отвечает (превышено время ожидания).";
+        return LocalizationSource.Instance.Format(
+            UncPath.IsUnc(path) ? "Scan.Probe.NetworkTimeout" : "Scan.Probe.LocalTimeout",
+            path);
     }
 
     public static string DescribeScanError(Exception exception, string path)

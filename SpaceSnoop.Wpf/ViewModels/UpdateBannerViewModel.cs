@@ -37,23 +37,24 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
         _launcher = launcher;
         _lifetime = lifetime;
         _logger = logger;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
     }
 
     public bool IsPillVisible => Stage is UpdateStage.Available or UpdateStage.Downloading or UpdateStage.ReadyToApply;
 
     public string PillText => Stage switch
     {
-        UpdateStage.Downloading => $"Загрузка {Progress}%",
-        UpdateStage.ReadyToApply => "Готово к установке",
-        UpdateStage.Available when Coordinator.Candidate is { } candidate => $"Доступна версия {candidate.Version}",
+        UpdateStage.Downloading => LocalizationSource.Instance.Format("UpdateBanner.Downloading", Progress),
+        UpdateStage.ReadyToApply => LocalizationSource.Instance.Get("UpdateBanner.ReadyToApply"),
+        UpdateStage.Available when Coordinator.Candidate is { } candidate => LocalizationSource.Instance.Format("UpdateBanner.Available", candidate.Version),
         _ => string.Empty,
     };
 
     public string PillTooltip => Stage switch
     {
-        UpdateStage.Downloading => "Загружается обновление приложения",
-        UpdateStage.ReadyToApply => "Нажмите, чтобы установить обновление и перезапустить программу",
-        _ => "Открыть окно установки обновления",
+        UpdateStage.Downloading => LocalizationSource.Instance.Get("UpdateBanner.Tooltip.Downloading"),
+        UpdateStage.ReadyToApply => LocalizationSource.Instance.Get("UpdateBanner.Tooltip.ReadyToApply"),
+        _ => LocalizationSource.Instance.Get("UpdateBanner.Tooltip.Default"),
     };
 
     protected override bool SupportsApplyNow => true;
@@ -121,8 +122,8 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
                 if (Coordinator.Stage == UpdateStage.Failed)
                 {
                     _dialogs.Error(
-                        "Ошибка обновления",
-                        Coordinator.Error ?? "Не удалось скачать обновление.");
+                        LocalizationSource.Instance.Get("UpdateBanner.ErrorTitle"),
+                        Coordinator.Error ?? LocalizationSource.Instance.Get("UpdateBanner.DownloadFailed"));
                 }
             }
         }
@@ -166,15 +167,15 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
         }
 
         var confirm = new ConfirmDialogViewModel(
-            "Установка обновления",
+            LocalizationSource.Instance.Get("UpdateBanner.ConfirmTitle"),
             PackIconLucideKind.Download,
             [
-                new ConfirmTextLine($"Версия {pending.Version} уже загружена и готова к установке."),
-                new ConfirmTextLine("Приложение закроется, обновит файл и запустится заново."),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("UpdateBanner.ConfirmReadyLine", pending.Version)),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("UpdateBanner.ConfirmRestartLine")),
             ],
             [
-                new("Не сейчас", ConfirmChoiceKind.Dismissive),
-                new("Установить сейчас", ConfirmChoiceKind.Primary),
+                new(LocalizationSource.Instance.Get("UpdateBanner.ConfirmNotNow"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("UpdateBanner.ConfirmInstallNow"), ConfirmChoiceKind.Primary),
             ]);
 
         return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
@@ -214,5 +215,11 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
         {
             await OpenNotesCommand.ExecuteAsync(null).ConfigureAwait(true);
         }
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(PillText));
+        OnPropertyChanged(nameof(PillTooltip));
     }
 }

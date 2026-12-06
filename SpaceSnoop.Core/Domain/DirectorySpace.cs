@@ -292,12 +292,12 @@ public class DirectorySpace : SpaceBase
 
     public override string GetTooltipText()
     {
-        return $"""
-            {base.GetTooltipText()}
-            Общий размер: {TotalSizeText}
-            Размер файлов в директории: {SizeText}
-            Вложенных файлов: {TotalFileCount:N0} · каталогов: {TotalDirectoryCount:N0}
-            """;
+        return string.Join(
+            Environment.NewLine,
+            base.GetTooltipText(),
+            CoreLoc.Format("Tooltip.TotalSize", TotalSizeText),
+            CoreLoc.Format("Tooltip.DirectoryFilesSize", SizeText),
+            CoreLoc.Format("Tooltip.ContainedCounts", TotalFileCount, TotalDirectoryCount));
     }
 
     /// <summary>

@@ -38,13 +38,13 @@ internal static partial class SyncPlanNarrative
 
         if (direction is not null)
         {
-            lines.Add(new ConfirmTextLine($"Направление: {direction}."));
+            lines.Add(new ConfirmTextLine(LocalizationSource.Instance.Format("Sync.Plan.DirectionLine", direction)));
             lines.Add(new ConfirmGapLine());
         }
 
         if (planned.Total == 0)
         {
-            lines.Add(new ConfirmTextLine("Изменений нет."));
+            lines.Add(new ConfirmTextLine(LocalizationSource.Instance.Get("Sync.Plan.NoChanges")));
             return lines;
         }
 
@@ -52,7 +52,7 @@ internal static partial class SyncPlanNarrative
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    "Скопировать файлов",
+                    LocalizationSource.Instance.Get("Sync.Plan.CopyFiles"),
                     $"{planned.Copies:N0}",
                     SizeFormatter.Format(planned.CopyBytes)));
 
@@ -60,14 +60,14 @@ internal static partial class SyncPlanNarrative
             {
                 lines.Add(
                     new ConfirmMetricLine(
-                        "новых",
+                        LocalizationSource.Instance.Get("Sync.Plan.CopyNew"),
                         $"{planned.NewCopies:N0}",
                         SizeFormatter.Format(planned.NewCopyBytes),
                         ConfirmMetricTone.Sub));
 
                 lines.Add(
                     new ConfirmMetricLine(
-                        "изменённых",
+                        LocalizationSource.Instance.Get("Sync.Plan.CopyModified"),
                         $"{planned.ModifiedCopies:N0}",
                         SizeFormatter.Format(planned.ModifiedCopyBytes),
                         ConfirmMetricTone.Sub));
@@ -76,14 +76,14 @@ internal static partial class SyncPlanNarrative
 
         if (planned.DirCopies > 0)
         {
-            lines.Add(new ConfirmMetricLine("Создать каталогов", $"{planned.DirCopies:N0}", string.Empty));
+            lines.Add(new ConfirmMetricLine(LocalizationSource.Instance.Get("Sync.Plan.CreateDirs"), $"{planned.DirCopies:N0}", string.Empty));
         }
 
         if (planned.Deletes > 0)
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    permanentNetwork ? "Удалить файлов безвозвратно" : "Удалить файлов в корзину",
+                    LocalizationSource.Instance.Get(permanentNetwork ? "Sync.Plan.DeleteFilesPerm" : "Sync.Plan.DeleteFilesBin"),
                     $"{planned.Deletes:N0}",
                     SizeFormatter.Format(planned.DeleteFileBytes),
                     ConfirmMetricTone.Danger));
@@ -93,7 +93,7 @@ internal static partial class SyncPlanNarrative
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    "Удалить каталогов целиком",
+                    LocalizationSource.Instance.Get("Sync.Plan.DeleteDirs"),
                     $"{planned.DirDeletes:N0}",
                     SizeFormatter.Format(planned.DeleteDirBytes),
                     ConfirmMetricTone.Danger));
@@ -103,7 +103,7 @@ internal static partial class SyncPlanNarrative
             lines.Add(
                 new ConfirmTextLine(
                     planned.Deletes > 0
-                        ? $"{whole} – эти файлы в число {planned.Deletes:N0} не входят."
+                        ? LocalizationSource.Instance.Format("Sync.Plan.DeleteDirsNote", whole, planned.Deletes.ToString("N0"))
                         : $"{whole}.",
                     ConfirmTextTone.Muted));
         }
@@ -121,9 +121,7 @@ internal static partial class SyncPlanNarrative
             lines.Add(new ConfirmGapLine());
             lines.Add(
                 new ConfirmTextLine(
-                    permanentNetwork
-                        ? "Удалённое на сетевом хранилище нельзя вернуть из корзины – удаление необратимо."
-                        : "Удалённое уходит в корзину – место освободится после её очистки.",
+                    LocalizationSource.Instance.Get(permanentNetwork ? "Sync.Plan.DeletePermNote" : "Sync.Plan.DeleteBinNote"),
                     ConfirmTextTone.Muted));
         }
 
@@ -134,14 +132,10 @@ internal static partial class SyncPlanNarrative
     {
         if (permanentNetwork)
         {
-            return count == 1
-                ? "Каталог удаляется безвозвратно со всем содержимым"
-                : "Каталоги удаляются безвозвратно со всем содержимым";
+            return LocalizationSource.Instance.Get(count == 1 ? "Sync.Plan.WholeDirPermOne" : "Sync.Plan.WholeDirPermMany");
         }
 
-        return count == 1
-            ? "Каталог уходит в корзину со всем содержимым"
-            : "Каталоги уходят в корзину со всем содержимым";
+        return LocalizationSource.Instance.Get(count == 1 ? "Sync.Plan.WholeDirBinOne" : "Sync.Plan.WholeDirBinMany");
     }
 
     internal static string DescribePlanVolume(PlannedActions planned, bool permanentNetwork = false)
@@ -150,17 +144,19 @@ internal static partial class SyncPlanNarrative
 
         if (planned.CopyBytes > 0)
         {
-            parts.Add($"копирование ≈{SizeFormatter.Format(planned.CopyBytes)}");
+            parts.Add(LocalizationSource.Instance.Format("Sync.Plan.VolumeCopy", SizeFormatter.Format(planned.CopyBytes)));
         }
 
         if (planned.DeleteBytes > 0)
         {
-            parts.Add(permanentNetwork
-                ? $"удаление ≈{SizeFormatter.Format(planned.DeleteBytes)}"
-                : $"в корзину ≈{SizeFormatter.Format(planned.DeleteBytes)}");
+            parts.Add(LocalizationSource.Instance.Format(
+                permanentNetwork ? "Sync.Plan.VolumeDeletePerm" : "Sync.Plan.VolumeDeleteBin",
+                SizeFormatter.Format(planned.DeleteBytes)));
         }
 
-        return parts.Count > 0 ? string.Join(" · ", parts) : $"действий: {planned.Total:N0}";
+        return parts.Count > 0
+            ? string.Join(" · ", parts)
+            : LocalizationSource.Instance.Format("Sync.Plan.VolumeFallback", planned.Total.ToString("N0"));
     }
 
     internal static SyncVerifyState ResolveVerify(bool requested, SyncReport report)
@@ -177,8 +173,8 @@ internal static partial class SyncPlanNarrative
     {
         return state switch
         {
-            SyncVerifyState.Completed => $", расхождений: {mismatches:N0}",
-            SyncVerifyState.Interrupted => $", проверка прервана (расхождений к тому моменту: {mismatches:N0})",
+            SyncVerifyState.Completed => LocalizationSource.Instance.Format("Sync.Plan.VerifyCompleted", mismatches.ToString("N0")),
+            SyncVerifyState.Interrupted => LocalizationSource.Instance.Format("Sync.Plan.VerifyInterrupted", mismatches.ToString("N0")),
             _ => string.Empty,
         };
     }
@@ -188,7 +184,7 @@ internal static partial class SyncPlanNarrative
         var (_, newest) = SyncFreshness.DeletionRecency(result.Root);
 
         return newest is { } when
-            ? $"Новейшее из удаляемого изменено {SyncGitViewModel.FormatStamp(when)} ({SyncGitViewModel.FormatAge(when)}) – убедитесь, что зеркалите не более свежую папку."
+            ? LocalizationSource.Instance.Format("Sync.Plan.DeletionRecency", SyncGitViewModel.FormatStamp(when), SyncGitViewModel.FormatAge(when))
             : null;
     }
 
@@ -201,16 +197,20 @@ internal static partial class SyncPlanNarrative
             return null;
         }
 
-        var tail = paths.Count > 1 ? $" и ещё {Plural.Format(paths.Count - 1, "каталог", "каталога", "каталогов")}" : string.Empty;
+        var tail = paths.Count > 1
+            ? LocalizationSource.Instance.Format("Sync.Plan.IncompleteAndMore", LocalizationSource.Instance.PluralFormat(paths.Count - 1, "Sync.Plan.IncompletePlural"))
+            : string.Empty;
 
-        return $"Сравнение неполное: не удалось прочитать «{paths[0]}»{tail}. Удаления в этих ветках отключены – содержимое могло быть не увидено, а не отсутствовать.";
+        return LocalizationSource.Instance.Format("Sync.Plan.Incomplete", paths[0], tail);
     }
 
     internal static string DescribeSkippedLinks(IReadOnlyList<string> paths)
     {
-        var tail = paths.Count > 1 ? $" и ещё {Plural.Format(paths.Count - 1, "ссылка", "ссылки", "ссылок")}" : string.Empty;
+        var tail = paths.Count > 1
+            ? LocalizationSource.Instance.Format("Sync.Plan.IncompleteAndMore", LocalizationSource.Instance.PluralFormat(paths.Count - 1, "Sync.Plan.LinksPlural"))
+            : string.Empty;
 
-        return $"Ссылки не сравниваются: пропущено «{paths[0]}»{tail}. Junction, symlink и облачные заглушки в сравнение не попадают и не синхронизируются.";
+        return LocalizationSource.Instance.Format("Sync.Plan.LinksSkipped", paths[0], tail);
     }
 
     internal static List<PlanReceiver> BuildReceivers(ComparisonResult? result, PlannedActions planned, (long? Left, long? Right) free)
@@ -317,12 +317,12 @@ internal static partial class SyncPlanNarrative
                 lines.Add(new ConfirmGapLine());
             }
 
-            lines.Add(new ConfirmTextLine($"Приёмник {receiver.Path}", ConfirmTextTone.Muted));
-            lines.Add(new ConfirmMetricLine("Потребуется", string.Empty, $"≈{SizeFormatter.Format(receiver.Required)}"));
+            lines.Add(new ConfirmTextLine(LocalizationSource.Instance.Format("Sync.Plan.Receiver", receiver.Path), ConfirmTextTone.Muted));
+            lines.Add(new ConfirmMetricLine(LocalizationSource.Instance.Get("Sync.Plan.Required"), string.Empty, $"≈{SizeFormatter.Format(receiver.Required)}"));
 
             if (receiver.Free is not { } free)
             {
-                lines.Add(new ConfirmMetricLine("Свободно", string.Empty, "неизвестно"));
+                lines.Add(new ConfirmMetricLine(LocalizationSource.Instance.Get("Sync.Plan.Free"), string.Empty, LocalizationSource.Instance.Get("Sync.Plan.FreeUnknown")));
                 continue;
             }
 
@@ -330,7 +330,7 @@ internal static partial class SyncPlanNarrative
 
             lines.Add(
                 new ConfirmMetricLine(
-                    "Свободно",
+                    LocalizationSource.Instance.Get("Sync.Plan.Free"),
                     string.Empty,
                     SizeFormatter.Format(free),
                     enough ? ConfirmMetricTone.None : ConfirmMetricTone.Danger));
@@ -339,14 +339,14 @@ internal static partial class SyncPlanNarrative
             {
                 lines.Add(
                     new ConfirmTextLine(
-                        $"Не хватает ≈{SizeFormatter.Format(receiver.Required - free)}.",
+                        LocalizationSource.Instance.Format("Sync.Plan.NotEnoughSpace", SizeFormatter.Format(receiver.Required - free)),
                         ConfirmTextTone.Danger));
             }
         }
 
         if (bothWays && lines.Count > 0 && receivers.Count(static receiver => receiver.Required > 0) == 1)
         {
-            lines.Add(new ConfirmTextLine("Во встречном направлении копирования нет.", ConfirmTextTone.Muted));
+            lines.Add(new ConfirmTextLine(LocalizationSource.Instance.Get("Sync.Plan.NoReverseCopy"), ConfirmTextTone.Muted));
         }
 
         return lines;

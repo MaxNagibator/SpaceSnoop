@@ -207,14 +207,14 @@ public sealed partial class ScanViewModel : IScanAutomation
         if (notes.HasDrops)
         {
             _notifier.Notify(
-                "Скан неполон: "
+                LocalizationSource.Instance.Get("Scan.Automation.IncompletePrefix")
                 + ScanDropNote.Explain(notes.DroppedObjects, notes.DroppedBytes, notes.UnknownSizeFiles, notes.PartialRecords),
                 StatusSeverity.Warning);
         }
 
         if (lost > 0)
         {
-            _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
+            _notifier.Notify(LocalizationSource.Instance.Format("Scan.Automation.LostMarks", lost), StatusSeverity.Warning);
         }
 
         return true;

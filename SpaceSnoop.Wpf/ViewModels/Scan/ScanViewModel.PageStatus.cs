@@ -5,9 +5,9 @@ namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed partial class ScanViewModel
 {
-    public string PageTitle => "Сканирование";
+    public string PageTitle => LocalizationSource.Instance.Get("Scan.PageTitle");
 
-    public string PageDescription => "Анализ занятого места по дискам и каталогам.";
+    public string PageDescription => LocalizationSource.Instance.Get("Scan.PageDescription");
 
     public bool IsIndeterminate => IsExporting ? ExportProgressPercent == 0 : Progress.IsIndeterminate;
 

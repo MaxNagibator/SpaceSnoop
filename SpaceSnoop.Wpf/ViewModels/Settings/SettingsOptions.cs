@@ -5,49 +5,66 @@ namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
 public static class SettingsOptions
 {
+    private static readonly (PackIconLucideKind Kind, string Text, string TooltipKey)[] AgentBackendDescriptors =
+    [
+        (PackIconLucideKind.Bot, "Claude Code", "Settings.Option.Backend.ClaudeTip"),
+        (PackIconLucideKind.SquareTerminal, "Codex", "Settings.Option.Backend.CodexTip"),
+        (PackIconLucideKind.SquareCode, "OpenCode", "Settings.Option.Backend.OpenCodeTip"),
+        (PackIconLucideKind.Bot, "Antigravity", "Settings.Option.Backend.AntigravityTip"),
+    ];
+
+    private static IReadOnlyList<SegmentOption> _agentBackends = CreateAndSubscribeAgentBackends();
+
+    private static IReadOnlyList<SegmentOption> CreateAndSubscribeAgentBackends()
+    {
+        LocalizationSource.Instance.LanguageChanged += static (_, _) => _agentBackends = BuildAgentBackends();
+        return BuildAgentBackends();
+    }
+
+    public static IReadOnlyList<EnumOption<AppLanguage>> Languages { get; } =
+    [
+        EnumOption<AppLanguage>.Localized(AppLanguage.System, "Language.System", PackIconLucideKind.Monitor, tooltipKey: "Language.SystemTooltip"),
+        EnumOption<AppLanguage>.Localized(AppLanguage.English, "Language.English", PackIconLucideKind.Languages, tooltipKey: "Language.EnglishTooltip"),
+        EnumOption<AppLanguage>.Localized(AppLanguage.Russian, "Language.Russian", PackIconLucideKind.Languages, tooltipKey: "Language.RussianTooltip"),
+    ];
+
     public static IReadOnlyList<EnumOption<StartupPage>> StartupPages { get; } =
     [
-        new(StartupPage.LastUsed, "Последняя активная", PackIconLucideKind.Clock, "Последняя", "Открывать последнюю активную страницу перед закрытием"),
-        new(StartupPage.Scan, "Сканирование", PackIconLucideKind.HardDrive, Tooltip: "Открывать страницу сканирования дисков"),
-        new(StartupPage.Sync, "Синхронизация", PackIconLucideKind.FolderSync, Tooltip: "Открывать страницу сравнения и синхронизации"),
-        new(StartupPage.Logs, "Логи", PackIconLucideKind.FileText, Tooltip: "Открывать журнал событий приложения"),
+        EnumOption<StartupPage>.Localized(StartupPage.LastUsed, "Settings.Option.Startup.LastUsed", PackIconLucideKind.Clock, "Settings.Option.Startup.LastUsedShort", "Settings.Option.Startup.LastUsedTip"),
+        EnumOption<StartupPage>.Localized(StartupPage.Scan, "Settings.Option.Startup.Scan", PackIconLucideKind.HardDrive, tooltipKey: "Settings.Option.Startup.ScanTip"),
+        EnumOption<StartupPage>.Localized(StartupPage.Sync, "Settings.Option.Startup.Sync", PackIconLucideKind.FolderSync, tooltipKey: "Settings.Option.Startup.SyncTip"),
+        EnumOption<StartupPage>.Localized(StartupPage.Logs, "Settings.Option.Startup.Logs", PackIconLucideKind.FileText, tooltipKey: "Settings.Option.Startup.LogsTip"),
     ];
 
     public static IReadOnlyList<EnumOption<StartupAdminMode>> StartupAdminModes { get; } =
     [
-        new(StartupAdminMode.Ask, "Спрашивать", PackIconLucideKind.ShieldAlert, Tooltip: "Спрашивать при запуске без прав администратора"),
-        new(StartupAdminMode.WithoutAdmin, "Продолжать без прав", PackIconLucideKind.Shield, "Без прав", "Всегда запускать без прав администратора и не спрашивать"),
-        new(StartupAdminMode.AlwaysAdmin, "Всегда с правами", PackIconLucideKind.ShieldCheck, Tooltip: "Автоматически перезапускать от имени администратора"),
+        EnumOption<StartupAdminMode>.Localized(StartupAdminMode.Ask, "Settings.Option.Admin.Ask", PackIconLucideKind.ShieldAlert, tooltipKey: "Settings.Option.Admin.AskTip"),
+        EnumOption<StartupAdminMode>.Localized(StartupAdminMode.WithoutAdmin, "Settings.Option.Admin.WithoutAdmin", PackIconLucideKind.Shield, "Settings.Option.Admin.WithoutAdminShort", "Settings.Option.Admin.WithoutAdminTip"),
+        EnumOption<StartupAdminMode>.Localized(StartupAdminMode.AlwaysAdmin, "Settings.Option.Admin.AlwaysAdmin", PackIconLucideKind.ShieldCheck, tooltipKey: "Settings.Option.Admin.AlwaysAdminTip"),
     ];
 
     public static IReadOnlyList<EnumOption<DeleteMode>> DeleteModes { get; } =
     [
-        new(DeleteMode.RecycleBin, "В корзину", PackIconLucideKind.Trash2, Tooltip: "Перемещать в корзину Windows – файлы можно восстановить"),
-        new(DeleteMode.Permanent, "Безвозвратно", PackIconLucideKind.TriangleAlert, Tooltip: "Удалять сразу мимо корзины – быстрее, но отменить нельзя"),
+        EnumOption<DeleteMode>.Localized(DeleteMode.RecycleBin, "Settings.Option.Delete.RecycleBin", PackIconLucideKind.Trash2, tooltipKey: "Settings.Option.Delete.RecycleBinTip"),
+        EnumOption<DeleteMode>.Localized(DeleteMode.Permanent, "Settings.Option.Delete.Permanent", PackIconLucideKind.TriangleAlert, tooltipKey: "Settings.Option.Delete.PermanentTip"),
     ];
 
     public static IReadOnlyList<EnumOption<CompressionLevel>> CompressionLevels { get; } =
     [
-        new(CompressionLevel.NoCompression, "Без сжатия (только упаковка)", PackIconLucideKind.Package, "Без сжатия", "Только упаковка в .zip без сжатия – максимально быстро"),
-        new(CompressionLevel.Fastest, "Быстрое", PackIconLucideKind.Zap, Tooltip: "Быстрое сжатие с умеренным уменьшением размера"),
-        new(CompressionLevel.Optimal, "Оптимальное", PackIconLucideKind.Sparkles, Tooltip: "Сбалансированное соотношение скорости и размера архива"),
-        new(CompressionLevel.SmallestSize, "Максимальное (медленно)", PackIconLucideKind.Shrink, "Максимальное", "Минимальный размер архива – упаковка идёт медленнее"),
+        EnumOption<CompressionLevel>.Localized(CompressionLevel.NoCompression, "Settings.Option.Compression.None", PackIconLucideKind.Package, "Settings.Option.Compression.NoneShort", "Settings.Option.Compression.NoneTip"),
+        EnumOption<CompressionLevel>.Localized(CompressionLevel.Fastest, "Settings.Option.Compression.Fastest", PackIconLucideKind.Zap, tooltipKey: "Settings.Option.Compression.FastestTip"),
+        EnumOption<CompressionLevel>.Localized(CompressionLevel.Optimal, "Settings.Option.Compression.Optimal", PackIconLucideKind.Sparkles, tooltipKey: "Settings.Option.Compression.OptimalTip"),
+        EnumOption<CompressionLevel>.Localized(CompressionLevel.SmallestSize, "Settings.Option.Compression.Smallest", PackIconLucideKind.Shrink, "Settings.Option.Compression.SmallestShort", "Settings.Option.Compression.SmallestTip"),
     ];
 
     public static IReadOnlyList<EnumOption<GitFolderPromptChoice>> GitFolders { get; } =
     [
-        new(GitFolderPromptChoice.Ask, "Спрашивать", PackIconLucideKind.MessageCircle, Tooltip: "Спрашивать перед синхронизацией при обнаружении папок .git"),
-        new(GitFolderPromptChoice.Skip, "Всегда пропускать", PackIconLucideKind.Ban, "Пропускать", "Всегда исключать папки .git из синхронизации"),
-        new(GitFolderPromptChoice.Keep, "Синхронизировать", PackIconLucideKind.FolderGit2, Tooltip: "Синхронизировать папки .git без предупреждения"),
+        EnumOption<GitFolderPromptChoice>.Localized(GitFolderPromptChoice.Ask, "Settings.Option.Git.Ask", PackIconLucideKind.MessageCircle, tooltipKey: "Settings.Option.Git.AskTip"),
+        EnumOption<GitFolderPromptChoice>.Localized(GitFolderPromptChoice.Skip, "Settings.Option.Git.Skip", PackIconLucideKind.Ban, "Settings.Option.Git.SkipShort", "Settings.Option.Git.SkipTip"),
+        EnumOption<GitFolderPromptChoice>.Localized(GitFolderPromptChoice.Keep, "Settings.Option.Git.Keep", PackIconLucideKind.FolderGit2, tooltipKey: "Settings.Option.Git.KeepTip"),
     ];
 
-    public static IReadOnlyList<SegmentOption> AgentBackends { get; } =
-    [
-        new(PackIconLucideKind.Bot, "Claude Code", "CLI claude – встроенные инструменты отключаются целиком, у агента только инструменты приложения"),
-        new(PackIconLucideKind.SquareTerminal, "Codex", "CLI codex – встроенная оболочка отключена, у агента только инструменты приложения"),
-        new(PackIconLucideKind.SquareCode, "OpenCode", "CLI opencode – работает по локально настроенной авторизации, встроенные инструменты отключены, у агента только инструменты приложения"),
-        new(PackIconLucideKind.Bot, "Antigravity", "CLI agy – доступ к инструментам приложения задаёт SpaceSnoop; встроенные инструменты и другие MCP-серверы зависят от настроек CLI"),
-    ];
+    public static IReadOnlyList<SegmentOption> AgentBackends => _agentBackends;
 
     public static string LabelOf<T>(IReadOnlyList<EnumOption<T>> options, T value)
         where T : struct, Enum
@@ -60,5 +77,12 @@ public static class SettingsOptions
     public static string LabelOf(AgentBackendKind backend)
     {
         return AgentBackends[AgentBackendChoice.Order.IndexOf(backend)].Text;
+    }
+
+    private static SegmentOption[] BuildAgentBackends()
+    {
+        return Array.ConvertAll(
+            AgentBackendDescriptors,
+            static entry => new SegmentOption(entry.Kind, entry.Text, LocalizationSource.Instance.Get(entry.TooltipKey)));
     }
 }

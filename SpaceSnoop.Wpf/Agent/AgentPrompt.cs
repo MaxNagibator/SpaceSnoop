@@ -10,7 +10,7 @@ public static class AgentPrompt
 
     private const string ServerPrefix = $"{ServerName}_";
 
-    private const string Common = $"""
+    private static string Common => $"""
         Тебя зовут {AgentPersona.Name}, и человек в окне обращается к тебе по имени.
         Ты – дотошный детектив дискового места внутри программы SpaceSnoop: это анализатор дискового
         пространства для Windows, который сканирует диски, сравнивает и синхронизирует каталоги.
@@ -210,37 +210,46 @@ public static class AgentPrompt
 
         return shortName switch
         {
-            "get_app_state" => "состояние программы",
-            "get_performance" => "производительность приложения",
-            "prepare_diagnostics" => "состав диагностического пакета",
-            "save_diagnostics" => "сохранение диагностического пакета",
-            "list_profiles" => "профили синхронизации",
-            "list_drives" => "диски машины",
-            "scan_directory" => "сканирование каталога",
-            "get_current_scan" => "открытое сканирование",
-            "find_duplicates" => "поиск дубликатов",
-            "compare_directories" => "сравнение каталогов",
-            "get_current_comparison" => "открытое сравнение",
-            "docker_usage" => "занятое Docker место",
-            "cleanup_scan" => "замер системных корзин",
-            "open_scan" => "страница «Сканирование»",
-            "open_sync" => "страница «Синхронизация»",
-            "capture_view" => "снимок окна",
-            "sync_current" => "синхронизация",
-            "archive_directory" => "упаковка в архив",
-            "mark_for_deletion" => "пометка на удаление",
-            "cleanup_run" => "очистка системных корзин",
-            ShellTool => "команда в системе",
+            "get_app_state" => LocalizationSource.Instance.Get("Agent.Tool.get_app_state"),
+            "get_performance" => LocalizationSource.Instance.Get("Agent.Tool.get_performance"),
+            "prepare_diagnostics" => LocalizationSource.Instance.Get("Agent.Tool.prepare_diagnostics"),
+            "save_diagnostics" => LocalizationSource.Instance.Get("Agent.Tool.save_diagnostics"),
+            "list_profiles" => LocalizationSource.Instance.Get("Agent.Tool.list_profiles"),
+            "list_drives" => LocalizationSource.Instance.Get("Agent.Tool.list_drives"),
+            "scan_directory" => LocalizationSource.Instance.Get("Agent.Tool.scan_directory"),
+            "get_current_scan" => LocalizationSource.Instance.Get("Agent.Tool.get_current_scan"),
+            "find_duplicates" => LocalizationSource.Instance.Get("Agent.Tool.find_duplicates"),
+            "compare_directories" => LocalizationSource.Instance.Get("Agent.Tool.compare_directories"),
+            "get_current_comparison" => LocalizationSource.Instance.Get("Agent.Tool.get_current_comparison"),
+            "docker_usage" => LocalizationSource.Instance.Get("Agent.Tool.docker_usage"),
+            "cleanup_scan" => LocalizationSource.Instance.Get("Agent.Tool.cleanup_scan"),
+            "open_scan" => LocalizationSource.Instance.Get("Agent.Tool.open_scan"),
+            "open_sync" => LocalizationSource.Instance.Get("Agent.Tool.open_sync"),
+            "capture_view" => LocalizationSource.Instance.Get("Agent.Tool.capture_view"),
+            "sync_current" => LocalizationSource.Instance.Get("Agent.Tool.sync_current"),
+            "archive_directory" => LocalizationSource.Instance.Get("Agent.Tool.archive_directory"),
+            "mark_for_deletion" => LocalizationSource.Instance.Get("Agent.Tool.mark_for_deletion"),
+            "cleanup_run" => LocalizationSource.Instance.Get("Agent.Tool.cleanup_run"),
+            ShellTool => LocalizationSource.Instance.Get("Agent.Tool.command_execution"),
             _ => shortName,
         };
     }
 
     public static string Build(bool mutations, bool shell)
     {
+        if (CoreLoc.CurrentCode == LanguageResolver.RussianCode)
+        {
+            return string.Join(
+                "\n\n",
+                Common,
+                shell ? ShellRules : NoShellRules,
+                mutations ? MutationRules : ReadOnlyRules);
+        }
+
         return string.Join(
             "\n\n",
-            Common,
-            shell ? ShellRules : NoShellRules,
-            mutations ? MutationRules : ReadOnlyRules);
+            AgentPromptEnglish.Common,
+            shell ? AgentPromptEnglish.ShellRules : AgentPromptEnglish.NoShellRules,
+            mutations ? AgentPromptEnglish.MutationRules : AgentPromptEnglish.ReadOnlyRules);
     }
 }

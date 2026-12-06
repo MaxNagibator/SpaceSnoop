@@ -5,7 +5,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed class AdminRestartPrompt(IDialogService dialogs, ToastNotifier notifier, Func<int> markedCount, Func<bool> restart)
 {
-    public const string RefusedMessage = "Перезапуск отменён – права администратора не выданы";
+    public static string RefusedMessage => LocalizationSource.Instance.Get("Scan.AdminRestart.Refused");
 
     public async Task<bool> RunAsync()
     {
@@ -27,20 +27,22 @@ public sealed class AdminRestartPrompt(IDialogService dialogs, ToastNotifier not
 
     internal static ConfirmDialogViewModel BuildConfirm(int marked)
     {
+        var items = LocalizationSource.Instance.PluralFormat(marked, "Scan.AdminRestart.MarkedWord");
+        var verb = LocalizationSource.Instance.PluralWord(marked, "Scan.AdminRestart.WillNotRecycleWord");
+
         return new(
-            "Перезапуск с правами администратора",
+            LocalizationSource.Instance.Get("Scan.AdminRestart.Title"),
             PackIconLucideKind.ShieldAlert,
             [
-                "Программа закроется и откроется снова с правами администратора.",
-                "Результат сканирования не сохранится – сканирование нужно будет запустить заново.",
+                LocalizationSource.Instance.Get("Scan.AdminRestart.Line1"),
+                LocalizationSource.Instance.Get("Scan.AdminRestart.Line2"),
             ],
             [
-                new("Не перезапускать", ConfirmChoiceKind.Dismissive),
-                new("Перезапустить", ConfirmChoiceKind.Destructive),
+                new(LocalizationSource.Instance.Get("Scan.AdminRestart.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Scan.AdminRestart.Confirm"), ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning =
-                $"Пометки на удаление пропадут: {Plural.Format(marked, "объект", "объекта", "объектов")} {Plural.Word(marked, "не уйдёт", "не уйдут", "не уйдут")} в корзину.",
+            Warning = LocalizationSource.Instance.Format("Scan.AdminRestart.Warning", items, verb),
         };
     }
 }

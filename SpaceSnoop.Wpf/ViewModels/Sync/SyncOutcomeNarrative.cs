@@ -12,10 +12,12 @@ internal static class SyncOutcomeNarrative
 
             if (report.Errors.Count > MaxShown)
             {
-                list += $"{Environment.NewLine}  …и ещё {report.Errors.Count - MaxShown}";
+                list += $"{Environment.NewLine}  {LocalizationSource.Instance.Format("Sync.Outcome.AndMore", report.Errors.Count - MaxShown)}";
             }
 
-            return ("Ошибки", $"Ошибки при синхронизации:{Environment.NewLine}{list}");
+            return (
+                LocalizationSource.Instance.Get("Sync.Outcome.ErrorsTitle"),
+                LocalizationSource.Instance.Format("Sync.Outcome.ErrorsMessage", Environment.NewLine, list));
         }
 
         if (report.Mismatches.Count > 0)
@@ -24,10 +26,12 @@ internal static class SyncOutcomeNarrative
 
             if (report.Mismatches.Count > MaxShown)
             {
-                list += $"{Environment.NewLine}  …и ещё {report.Mismatches.Count - MaxShown}";
+                list += $"{Environment.NewLine}  {LocalizationSource.Instance.Format("Sync.Outcome.AndMore", report.Mismatches.Count - MaxShown)}";
             }
 
-            return ("Расхождения после синхронизации", $"После применения проверка нашла расхождения:{Environment.NewLine}{list}");
+            return (
+                LocalizationSource.Instance.Get("Sync.Outcome.MismatchTitle"),
+                LocalizationSource.Instance.Format("Sync.Outcome.MismatchMessage", Environment.NewLine, list));
         }
 
         return null;
@@ -39,10 +43,10 @@ internal static class SyncOutcomeNarrative
 
         var message = report switch
         {
-            { Errors.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}",
-            { Mismatches.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0} · расхождений: {report.Mismatches.Count:N0}",
-            { Cancelled: true } => $"Синхронизация отменена: применено {report.SuccessCount:N0}{toastVolume}",
-            _ => $"Синхронизация завершена: применено {report.SuccessCount:N0}{toastVolume}",
+            { Errors.Count: > 0 } => LocalizationSource.Instance.Format("Sync.Outcome.ToastErrors", report.SuccessCount.ToString("N0"), report.Errors.Count.ToString("N0")),
+            { Mismatches.Count: > 0 } => LocalizationSource.Instance.Format("Sync.Outcome.ToastMismatches", report.SuccessCount.ToString("N0"), report.Mismatches.Count.ToString("N0")),
+            { Cancelled: true } => LocalizationSource.Instance.Format("Sync.Outcome.ToastCancelled", report.SuccessCount.ToString("N0"), toastVolume),
+            _ => LocalizationSource.Instance.Format("Sync.Outcome.ToastCompleted", report.SuccessCount.ToString("N0"), toastVolume),
         };
 
         var severity = report switch

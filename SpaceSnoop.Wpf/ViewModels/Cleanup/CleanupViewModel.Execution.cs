@@ -14,7 +14,7 @@ public sealed partial class CleanupViewModel
 
         if (!_shell.Open(row.Path))
         {
-            _notifier.Notify($"Не удалось открыть «{row.Path}».", StatusSeverity.Warning);
+            _notifier.Notify(LocalizationSource.Instance.Format("Cleanup.Windows.OpenFailed", row.Path), StatusSeverity.Warning);
         }
     }
 
@@ -32,7 +32,7 @@ public sealed partial class CleanupViewModel
 
         if (string.IsNullOrEmpty(drive) || !_shell.Start(tool, "/d", drive))
         {
-            _notifier.Notify("Не удалось запустить «Очистку диска» Windows.", StatusSeverity.Warning);
+            _notifier.Notify(LocalizationSource.Instance.Get("Cleanup.Windows.DiskCleanupFailed"), StatusSeverity.Warning);
         }
     }
 
@@ -141,7 +141,7 @@ public sealed partial class CleanupViewModel
             foreach (var row in rows)
             {
                 cancellation.Token.ThrowIfCancellationRequested();
-                StatusText = $"{summary} Повторный замер {ProgressValue + 1} из {ProgressMax}: {row.Name}";
+                StatusText = LocalizationSource.Instance.Format("Cleanup.Windows.RemeasureProgress", summary, ProgressValue + 1, ProgressMax, row.Name);
                 await MeasureRowAsync(row, cancellation.Token);
                 ProgressValue++;
             }
@@ -150,7 +150,7 @@ public sealed partial class CleanupViewModel
         }
         catch (OperationCanceledException)
         {
-            StatusText = $"{summary} Повторный замер остановлен.";
+            StatusText = LocalizationSource.Instance.Format("Cleanup.Windows.RemeasureCancelled", summary);
         }
         finally
         {

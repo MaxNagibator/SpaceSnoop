@@ -10,7 +10,7 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
     private readonly IAppNavigator _navigator;
 
     [ObservableProperty]
-    private string _summaryText = "Сравнение не выполнялось.";
+    private string _summaryText = LocalizationSource.Instance.Get("Sync.NotCompared");
 
     public event Action<SyncProfileRun>? ProfileRunCompleted;
 
@@ -28,9 +28,9 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
 
     public SyncLedgerViewModel Ledger { get; }
 
-    public string PageTitle => "Синхронизация";
+    public string PageTitle => LocalizationSource.Instance.Get("Sync.PageTitle");
 
-    public string PageDescription => "Сравнение и синхронизация двух каталогов.";
+    public string PageDescription => LocalizationSource.Instance.Get("Sync.PageDescription");
 
     public bool IsBusy => Session.IsBusy;
 
@@ -108,6 +108,23 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
         Rows.ActionsChanged += UpdateSummary;
 
         _settings.Changed += OnSettingsChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        Setup.RefreshLanguage();
+        Git.RefreshLanguage();
+        Ledger.RefreshLanguage();
+        Operations.NotifyPlanChanged();
+        UpdateSummaryText();
+
+        if (Operations.Result is not null)
+        {
+            Rows.Rebuild();
+        }
     }
 
     public void ApplyProfile(SyncProfile profile)
@@ -122,12 +139,12 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
 
         if (comparison is null)
         {
-            Session.StatusCaption = $"Профиль применён: {profile.Name}.";
+            Session.StatusCaption = LocalizationSource.Instance.Format("Sync.ProfileApplied", profile.Name);
             return;
         }
 
         Operations.AdoptComparison(comparison);
-        Session.StatusCaption = $"Профиль применён: {profile.Name}. Результат сравнения перенесён.";
+        Session.StatusCaption = LocalizationSource.Instance.Format("Sync.ProfileAppliedWithComparison", profile.Name);
     }
 
     private void OnSettingsChanged(object? sender, string key)
@@ -227,11 +244,13 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
     private void UpdateSummaryText()
     {
         SummaryText = Operations.Result is null
-            ? "Сравнение не выполнялось."
-            : $"Одинаковых: {Ledger.IdenticalCount}, "
-            + $"только слева: {Ledger.LeftOnlyCount}, "
-            + $"только справа: {Ledger.RightOnlyCount}, "
-            + $"изменённых: {Ledger.ModifiedCount}, "
-            + $"конфликтов: {Ledger.ConflictCount}";
+            ? LocalizationSource.Instance.Get("Sync.NotCompared")
+            : LocalizationSource.Instance.Format(
+                "Sync.SummaryLine",
+                Ledger.IdenticalCount,
+                Ledger.LeftOnlyCount,
+                Ledger.RightOnlyCount,
+                Ledger.ModifiedCount,
+                Ledger.ConflictCount);
     }
 }

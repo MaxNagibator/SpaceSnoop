@@ -5,9 +5,11 @@ using KeepShell.Updates.Wpf;
 using KeepShell.ViewModels;
 using MahApps.Metro.IconPacks;
 using Microsoft.Extensions.Logging.Abstractions;
+using SpaceSnoop.Core.Localization;
 using SpaceSnoop.Wpf.Agent;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using SpaceSnoop.Wpf.ViewModels.Scan;
@@ -22,6 +24,29 @@ namespace SpaceSnoop.Wpf.Tests;
 [TestFixture]
 public class SettingsResetTests
 {
+    private AppLanguage _originalSetting;
+    private string _originalCode = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _originalSetting = LocalizationSource.Instance.CurrentSetting;
+        _originalCode = LocalizationSource.Instance.CurrentCode;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_originalSetting == AppLanguage.System)
+        {
+            LocalizationSource.Instance.Apply(AppLanguage.System);
+        }
+        else
+        {
+            LocalizationSource.Instance.Apply(_originalCode == LanguageResolver.RussianCode ? AppLanguage.Russian : AppLanguage.English);
+        }
+    }
+
     public static IEnumerable<ResetCase> Cases =>
     [
         new(
@@ -33,6 +58,7 @@ public class SettingsResetTests
                 store.SetDouble(SettingsKeys.FontScale, 1.4);
                 store.SetBool(SettingsKeys.PerformanceHud, true);
                 store.SetValue(SettingsKeys.Theme, AppThemes.DarkKey);
+                store.SetEnum(SettingsKeys.Language, AppLanguage.English);
             },
             (bench, store) =>
             {
@@ -47,11 +73,13 @@ public class SettingsResetTests
                 Assert.That(shell.EnableToastNotifications, Is.EqualTo(AppDefaults.ToastNotificationsDefault));
                 Assert.That(shell.FontScale, Is.EqualTo(FontScaleManager.DefaultScale));
                 Assert.That(shell.ShowPerformanceHud, Is.EqualTo(AppDefaults.PerformanceHudDefault));
+                Assert.That(shell.Language, Is.EqualTo(AppDefaults.LanguageDefault));
 
                 Assert.That(store.GetBool(SettingsKeys.ShowPageHeader), Is.EqualTo(AppDefaults.ShowPageHeaderDefault));
                 Assert.That(store.GetBool(SettingsKeys.EnableToastNotifications), Is.EqualTo(AppDefaults.ToastNotificationsDefault));
                 Assert.That(store.GetDouble(SettingsKeys.FontScale), Is.EqualTo(FontScaleManager.DefaultScale));
                 Assert.That(store.GetBool(SettingsKeys.PerformanceHud), Is.EqualTo(AppDefaults.PerformanceHudDefault));
+                Assert.That(store.GetEnum(SettingsKeys.Language, AppLanguage.English), Is.EqualTo(AppDefaults.LanguageDefault));
             }),
 
         new(
@@ -480,52 +508,75 @@ public class SettingsResetTests
     [Test]
     public void Поиск_находит_раздел_по_любому_слову_из_видимых_подписей_его_строк()
     {
-        var sections = SettingsViewModel.CreateSections();
-        var plans = Build(new MemorySettings()).Plans;
         var cards = Directory.GetFiles(SettingsDirectory(), "Settings*Card.xaml");
         var resetParameter = XName.Get("Form.ResetCommandParameter", "https://schemas.keepshell.dev/wpf");
         var missing = new List<string>();
 
-        Assert.That(cards, Has.Length.EqualTo(sections.Items.Count));
-
-        foreach (var file in cards)
+        foreach (var language in new[] { AppLanguage.Russian, AppLanguage.English })
         {
-            var document = XDocument.Load(file);
-            var sectionKey = document.Descendants()
-                .Select(element => element.Attribute(resetParameter)?.Value)
-                .First(static value => !string.IsNullOrEmpty(value))!;
+            LocalizationSource.Instance.Apply(language);
+            var sections = SettingsViewModel.CreateSections();
+            var plans = Build(new MemorySettings()).Plans;
 
-            var xamlLabels = document.Descendants()
-                .Select(static element => element.Name.LocalName switch
-                {
-                    "TextBlock" when element.Attribute("Style")?.Value is "{StaticResource Form.Label}" or "{StaticResource Form.SectionTitle}"
-                        => element.Attribute("Text")?.Value,
-                    "CheckBox" => element.Attribute("Content")?.Value,
-                    _ => null,
-                })
-                .Where(static text => !string.IsNullOrWhiteSpace(text) && !text.StartsWith('{'))
-                .Select(static text => text!);
+            Assert.That(cards, Has.Length.EqualTo(sections.Items.Count));
 
-            var plan = plans[sectionKey];
-            var labels = xamlLabels.Concat(plan.Restored).Concat(plan.Untouched).Distinct(StringComparer.Ordinal);
-
-            foreach (var label in labels)
+            foreach (var file in cards)
             {
-                var words = label.Split([' ', ',', '–', '(', ')'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var document = XDocument.Load(file);
+                var sectionKey = document.Descendants()
+                    .Select(element => element.Attribute(resetParameter)?.Value)
+                    .First(static value => !string.IsNullOrEmpty(value))!;
 
-                foreach (var word in words)
-                {
-                    sections.Filter(word);
-
-                    if (!sections[sectionKey].IsVisible)
+                var xamlLabels = document.Descendants()
+                    .Select(static element => element.Name.LocalName switch
                     {
-                        missing.Add($"{sectionKey}: подпись «{label}» не находится по слову «{word}»");
+                        "TextBlock" when element.Attribute("Style")?.Value is "{StaticResource Form.Label}" or "{StaticResource Form.SectionTitle}"
+                            => element.Attribute("Text")?.Value,
+                        "CheckBox" => element.Attribute("Content")?.Value,
+                        _ => null,
+                    })
+                    .Select(ResolveXamlText)
+                    .Where(static text => !string.IsNullOrWhiteSpace(text))
+                    .Select(static text => text!);
+
+                var plan = plans[sectionKey];
+                var labels = xamlLabels.Concat(plan.Restored).Concat(plan.Untouched).Distinct(StringComparer.Ordinal);
+
+                foreach (var label in labels)
+                {
+                    var words = label.Split([' ', ',', '–', '(', ')'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                    foreach (var word in words)
+                    {
+                        sections.Filter(word);
+
+                        if (!sections[sectionKey].IsVisible)
+                        {
+                            missing.Add($"[{language}] {sectionKey}: подпись «{label}» не находится по слову «{word}»");
+                        }
                     }
                 }
             }
         }
 
         Assert.That(missing, Is.Empty, () => string.Join(Environment.NewLine, missing));
+    }
+
+    private static string? ResolveXamlText(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        const string prefix = "{loc:Tr ";
+        if (raw.StartsWith(prefix, StringComparison.Ordinal) && raw.EndsWith('}'))
+        {
+            var key = raw[prefix.Length..^1].Trim();
+            return LocalizationSource.Instance.Get(key);
+        }
+
+        return raw.StartsWith('{') ? null : raw;
     }
 
     private static string SettingsDirectory([CallerFilePath] string caller = "")
@@ -540,6 +591,7 @@ public class SettingsResetTests
         store.SetDouble(SettingsKeys.FontScale, 1.4);
         store.SetBool(SettingsKeys.PerformanceHud, true);
         store.SetValue(SettingsKeys.Theme, AppThemes.DarkKey);
+        store.SetEnum(SettingsKeys.Language, AppLanguage.English);
 
         store.SetEnum(SettingsKeys.StartupPage, StartupPage.Logs);
         store.SetBool(SettingsKeys.NavCollapsed, true);

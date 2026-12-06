@@ -51,7 +51,7 @@ internal sealed partial class McpScanTools
         {
             if (outcome.ArchivePath is null)
             {
-                throw new McpException($"Архив не создан: {outcome.StatusText}");
+                throw new McpException(LocalizationSource.Instance.Format("Mcp.Archive.Failed", outcome.StatusText));
             }
 
             return McpFormat.Serialize(
@@ -69,7 +69,7 @@ internal sealed partial class McpScanTools
     {
         if (!await Task.Run(() => SupportsRecycleBin(path), token).WaitAsync(token).ConfigureAwait(false))
         {
-            throw new McpException($"Путь «{path}» не поддерживает корзину Windows – удаление оригинала без корзины через MCP запрещено.");
+            throw new McpException(LocalizationSource.Instance.Format("Mcp.Archive.NoRecycleBin", path));
         }
     }
 
@@ -102,7 +102,7 @@ internal sealed partial class McpScanTools
             ArchiveTool,
             $"«{request.SourcePath}» → «{request.TargetPath}», файлов ≈{request.EstimatedFiles}, оригинал в корзину {request.DeleteOriginal}");
 
-        notifier.Notify($"Агент упаковывает в архив: {request.SourcePath}", StatusSeverity.Warning);
+        notifier.Notify(LocalizationSource.Instance.Format("Mcp.Archive.Toast", request.SourcePath), StatusSeverity.Warning);
 
         return scan.ArchiveFromAutomationAsync(verifiedDirectory, request, cancellationToken);
     }
@@ -111,7 +111,7 @@ internal sealed partial class McpScanTools
     {
         if (!ReferenceEquals(ResolveArchiveDirectory(path), verifiedDirectory))
         {
-            throw new McpException("Сканирование изменилось во время проверки пути. Повторите вызов.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Archive.TreeChanged"));
         }
 
     }
@@ -120,23 +120,22 @@ internal sealed partial class McpScanTools
     {
         if (path.Length == 0)
         {
-            throw new McpException("Путь к каталогу должен быть задан.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Archive.PathRequired"));
         }
 
         if (scan.FindForAutomation(path) is not { } space)
         {
-            throw new McpException(
-                $"Каталог «{path}» не найден в открытом сканировании. Упаковывается только то, что уже отсканировано: откройте дерево через open_scan с scan=true.");
+            throw new McpException(LocalizationSource.Instance.Format("Mcp.Archive.NotInScan", path));
         }
 
         if (space is not DirectorySpace dir)
         {
-            throw new McpException($"«{path}» – файл, а упаковать можно только каталог.");
+            throw new McpException(LocalizationSource.Instance.Format("Mcp.Archive.NotADirectory", path));
         }
 
         if (scan.IsScanRoot(space) || dir.Parent is not DirectorySpace)
         {
-            throw new McpException($"«{path}» – корень сканирования, архив некуда положить. Выберите подкаталог.");
+            throw new McpException(LocalizationSource.Instance.Format("Mcp.Archive.RootRefusal", path));
         }
 
         return dir;

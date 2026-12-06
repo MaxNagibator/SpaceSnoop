@@ -1,4 +1,4 @@
-﻿namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
+namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
 public readonly record struct DuplicateRequest(
     DirectorySpace Root,
@@ -13,9 +13,9 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
     private readonly OperationProgressState _progress = new();
     private readonly UiProgressPoller _progressPoller;
 
-    public override string Title => "Поиск дубликатов";
+    public override string Title => LocalizationSource.Instance.Get("Dialog.Duplicate.Title");
 
-    public string ActionText => "Искать";
+    public string ActionText => LocalizationSource.Instance.Get("Dialog.Duplicate.Action");
 
     public string RootPath { get; }
 
@@ -23,13 +23,13 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
 
     public string PlanText { get; }
 
-    public string FateText => "Файлы только читаются: поиск ничего не удаляет и ничего не помечает.";
+    public string FateText => LocalizationSource.Instance.Get("Dialog.Duplicate.Fate");
 
     public DuplicateReport? Report { get; private set; }
 
     public bool IsIndeterminate => true;
 
-    protected override string RunningStatus => "Сличение файлов…";
+    protected override string RunningStatus => LocalizationSource.Instance.Get("Dialog.Duplicate.Running");
 
     protected override bool CloseResult => Report is { Groups.Count: > 0 };
 
@@ -43,7 +43,7 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         RootPath = request.Root.AbsolutePath;
-        ThresholdText = $"от {SizeFormatter.Format(request.Options.MinSize)}";
+        ThresholdText = LocalizationSource.Instance.Format("Dialog.Duplicate.Threshold", SizeFormatter.Format(request.Options.MinSize));
         PlanText = $"{RootPath} · {ThresholdText}";
     }
 
@@ -88,29 +88,29 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
     {
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return LocalizationSource.Instance.Format("Dialog.Cleanup.Error", failure.Message);
         }
 
         if (Cancelled)
         {
-            return "Отменено: результат неполон.";
+            return LocalizationSource.Instance.Get("Dialog.Duplicate.Cancelled");
         }
 
         if (Report is not { } report)
         {
-            return "Готово.";
+            return LocalizationSource.Instance.Get("Dialog.Duplicate.Done");
         }
 
         if (report.Groups.Count == 0)
         {
-            return $"Дубликатов не найдено, проверено файлов: {report.Examined:N0}.";
+            return LocalizationSource.Instance.Format("Dialog.Duplicate.NoneFound", $"{report.Examined:N0}");
         }
 
-        var summary = $"Групп: {report.Groups.Count:N0}, вернёт {SizeFormatter.Format(report.ReclaimableBytes)}";
+        var summary = LocalizationSource.Instance.Format("Dialog.Duplicate.Summary", $"{report.Groups.Count:N0}", SizeFormatter.Format(report.ReclaimableBytes));
 
         return report.Errors.Count > 0
-            ? $"Готово: {summary}. Не прочитано файлов: {report.Errors.Count:N0}."
-            : $"Готово: {summary}.";
+            ? LocalizationSource.Instance.Format("Dialog.Duplicate.DoneWithErrors", summary, $"{report.Errors.Count:N0}")
+            : LocalizationSource.Instance.Format("Dialog.Duplicate.DoneOk", summary);
     }
 
     private void OnProgressTick()

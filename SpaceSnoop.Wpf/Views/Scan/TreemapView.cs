@@ -895,7 +895,7 @@ public sealed class TreemapView : FrameworkElement
         protected override string GetNameCore()
         {
             var name = base.GetNameCore();
-            return string.IsNullOrEmpty(name) ? "Карта диска" : name;
+            return string.IsNullOrEmpty(name) ? LocalizationSource.Instance.Get("Ui.Scan.Treemap.AutomationName") : name;
         }
 
         protected override string GetClassNameCore()

@@ -23,4 +23,14 @@ public static class Plural
             _ => many,
         };
     }
+
+    public static string FormatKey(long count, string locKey)
+    {
+        return LocalizationSource.Instance.PluralFormat(count, locKey);
+    }
+
+    public static string WordKey(long count, string locKey)
+    {
+        return LocalizationSource.Instance.PluralWord(count, locKey);
+    }
 }

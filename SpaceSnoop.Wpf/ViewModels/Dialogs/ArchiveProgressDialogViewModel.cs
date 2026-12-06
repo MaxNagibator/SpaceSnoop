@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -28,7 +28,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
     private string? _unreadableIssue;
 
     [ObservableProperty]
-    private string _countLabel = "Упаковано";
+    private string _countLabel = LocalizationSource.Instance.Get("Dialog.Archive.CountPacked");
 
     [ObservableProperty]
     private string _sourceSize;
@@ -37,9 +37,9 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
     [NotifyPropertyChangedFor(nameof(FateText))]
     private bool _confirmPermanentOriginalDelete;
 
-    public override string Title => "Упаковка в архив";
+    public override string Title => LocalizationSource.Instance.Get("Dialog.Archive.Title");
 
-    public string ActionText => "Упаковать";
+    public string ActionText => LocalizationSource.Instance.Get("Dialog.Archive.Action");
 
     public string SourceName { get; }
 
@@ -59,7 +59,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
     public bool IsIndeterminate => _phaseTotal == 0;
 
-    protected override string RunningStatus => "Обход каталога…";
+    protected override string RunningStatus => LocalizationSource.Instance.Get("Dialog.Archive.Running");
 
     protected override bool CloseResult => OriginalDeleted;
 
@@ -87,7 +87,11 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         SourceName = Path.GetFileName(request.SourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        SourceSize = $"≈ {SizeFormatter.Format(request.TotalBytes)} · ≈ {request.EstimatedFiles:N0} {Plural.Word(request.EstimatedFiles, "файл", "файла", "файлов")}";
+        SourceSize = LocalizationSource.Instance.Format(
+            "Dialog.Archive.SourceEstimate",
+            SizeFormatter.Format(request.TotalBytes),
+            $"{request.EstimatedFiles:N0}",
+            LocalizationSource.Instance.PluralWord(request.EstimatedFiles, "Perf.File"));
         TargetName = Path.GetFileName(request.TargetPath);
         NeedsPermanentOriginalConfirm = request.DeleteOriginal && request.Interactive
             && (needsPermanentConfirm ?? RequiresPermanentConfirmation(request.SourcePath));
@@ -163,8 +167,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
                     CurrentPath = string.Empty;
                     CountText = string.Empty;
                     ProgressValue = 0d;
-                    CountLabel = "Сверено";
-                    StatusText = "Сверка архива с каталогом…";
+                    CountLabel = LocalizationSource.Instance.Get("Dialog.Archive.CountVerified");
+                    StatusText = LocalizationSource.Instance.Get("Dialog.Archive.VerifyingArchiveFolder");
                 }
 
                 return;
@@ -178,8 +182,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
                 CurrentPath = string.Empty;
                 CountText = string.Empty;
                 ProgressValue = 0d;
-                CountLabel = "Сверено";
-                StatusText = "Перемещение в корзину…";
+                CountLabel = LocalizationSource.Instance.Get("Dialog.Archive.CountVerified");
+                StatusText = LocalizationSource.Instance.Get("Dialog.Archive.MovingToBin");
                 return;
 
             case ArchiveStage.Finished:
@@ -199,7 +203,11 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
             default:
                 _packTotal = update.Entries;
-                SourceSize = $"{SizeFormatter.Format(update.Bytes)} · {update.Files:N0} {Plural.Word(update.Files, "файл", "файла", "файлов")}";
+                SourceSize = LocalizationSource.Instance.Format(
+                    "Dialog.Archive.SourceProgress",
+                    SizeFormatter.Format(update.Bytes),
+                    $"{update.Files:N0}",
+                    LocalizationSource.Instance.PluralWord(update.Files, "Perf.File"));
                 SetPhaseTotal(update.Entries);
                 return;
         }
@@ -240,13 +248,13 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
         }
 
         SetPhaseTotal(totalFiles > 0 ? totalFiles : 1);
-        CountLabel = "Сверено";
+        CountLabel = LocalizationSource.Instance.Get("Dialog.Archive.CountVerified");
         CurrentPath = update.Current;
         CountText = totalBytes > 0
             ? $"{update.Completed} / {totalFiles} · {SizeFormatter.Format(update.Bytes)} / {SizeFormatter.Format(totalBytes)}"
             : $"{update.Completed} / {totalFiles}";
         ProgressValue = CoverageFraction(update, totalFiles, totalBytes);
-        StatusText = "Сверка архива с каталогом…";
+        StatusText = LocalizationSource.Instance.Get("Dialog.Archive.VerifyingArchiveFolder");
     }
 
     private static double CoverageFraction(OperationProgress update, int totalFiles, long totalBytes)
@@ -268,8 +276,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
         var total = verifying ? _verifyTotal : _packTotal;
 
-        StatusText = verifying ? "Проверка архива…" : "Упаковка…";
-        CountLabel = verifying ? "Проверено" : "Упаковано";
+        StatusText = LocalizationSource.Instance.Get(verifying ? "Dialog.Archive.VerifyingStatus" : "Dialog.Archive.PackingStatus");
+        CountLabel = LocalizationSource.Instance.Get(verifying ? "Dialog.Archive.CountChecked" : "Dialog.Archive.CountPacked");
         CurrentPath = update.Current;
         CountText = total > 0 ? $"{update.Completed} / {total}" : update.Completed.ToString("N0");
         ProgressValue = total > 0 ? Math.Clamp((double)update.Completed / total, 0d, 1d) : 0d;

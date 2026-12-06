@@ -63,11 +63,11 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
 
     public PackIconLucideKind IconKind { get; }
 
-    public string Name => Model.Name;
+    public string Name => CleanupCatalog.NameFor(Model);
 
     public string Description => Model.Kind == CleanupTargetKind.RecycleBin
-        ? "Удалённые файлы всех томов · Очищается целиком, фильтр возраста не применяется"
-        : Model.Description;
+        ? LocalizationSource.Instance.Get("Cleanup.Target.RecycleBinDesc")
+        : CleanupCatalog.DescriptionFor(Model);
 
     public bool UsesSystemTool => !Model.Supported;
     public bool ShowSystemTool => UsesSystemTool && Availability != CleanupAvailability.Missing;
@@ -87,11 +87,12 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
 
     public bool ShowPending => !ShowNumbers;
 
-    public string PendingText => IsMeasuring ? "замеряю…" : "не замерено";
+    public string PendingText => LocalizationSource.Instance.Get(
+        IsMeasuring ? "Cleanup.Target.Measuring" : "Cleanup.Target.NotMeasured");
 
     public bool HasUnreadable => Unreadable > 0;
 
-    public string UnreadableText => $"не прочитано каталогов: {Unreadable:N0} – этих данных в замере нет";
+    public string UnreadableText => LocalizationSource.Instance.Format("Cleanup.Target.UnreadableDirs", Unreadable.ToString("N0"));
 
     public bool IsUnsupported => Availability == CleanupAvailability.Unsupported;
 
@@ -102,10 +103,21 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
     public string SizeText => SizeFormatter.Format(SizeBytes);
 
     public string FilesText => Model.Kind == CleanupTargetKind.RecycleBin
-        ? $"{Files:N0} {Plural.Word(Files, "объект", "объекта", "объектов")}"
-        : $"{Files:N0} {Plural.Word(Files, "файл", "файла", "файлов")}";
+        ? $"{Files:N0} {LocalizationSource.Instance.PluralWord(Files, "Cleanup.Target.ObjectWord")}"
+        : $"{Files:N0} {LocalizationSource.Instance.PluralWord(Files, "Cleanup.Target.FileWord")}";
 
     public string AvailabilityText => FormatAvailabilityText();
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(PendingText));
+        OnPropertyChanged(nameof(UnreadableText));
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(FilesText));
+        OnPropertyChanged(nameof(AvailabilityText));
+    }
 
     public CleanupTargetViewModel(CleanupTarget target)
     {

@@ -101,7 +101,7 @@ public sealed partial class SyncGitViewModel : ObservableObject
         {
             if (LeftState is null || RightState is null)
             {
-                return "одна сторона не репозиторий";
+                return LocalizationSource.Instance.Get("Sync.Git.OneNotRepo");
             }
 
             if (!LeftState.HasCommits || !RightState.HasCommits)
@@ -113,10 +113,13 @@ public sealed partial class SyncGitViewModel : ObservableObject
             {
                 var newer = DescribeNewer(LeftState.CommittedAt, RightState.CommittedAt);
 
-                return newer.Length == 0 ? "разные коммиты" : $"разные коммиты, {newer}";
+                return newer.Length == 0
+                    ? LocalizationSource.Instance.Get("Sync.Git.DifferentCommits")
+                    : LocalizationSource.Instance.Format("Sync.Git.DifferentCommitsWithNewer", newer);
             }
 
-            return LeftState.IsDirty || RightState.IsDirty ? "тот же коммит, есть изменения" : "синхронны";
+            return LocalizationSource.Instance.Get(
+                LeftState.IsDirty || RightState.IsDirty ? "Sync.Git.SameCommitDirty" : "Sync.Git.SameCommitClean");
         }
     }
 
@@ -132,9 +135,9 @@ public sealed partial class SyncGitViewModel : ObservableObject
 
     public bool RightGitLogEmpty => _gitHistoryLoaded && RightGitLog.Count == 0;
 
-    public string LeftGitLogEmptyText => LeftState is null ? "не репозиторий" : SyncGitText.NoCommits;
+    public string LeftGitLogEmptyText => LeftState is null ? LocalizationSource.Instance.Get("Sync.Git.NotRepo") : SyncGitText.NoCommits;
 
-    public string RightGitLogEmptyText => RightState is null ? "не репозиторий" : SyncGitText.NoCommits;
+    public string RightGitLogEmptyText => RightState is null ? LocalizationSource.Instance.Get("Sync.Git.NotRepo") : SyncGitText.NoCommits;
 
     public string? GitTooltip
     {
@@ -147,8 +150,11 @@ public sealed partial class SyncGitViewModel : ObservableObject
                 return null;
             }
 
-            return $"Коммит слева: {FormatStamp(left.CommittedAt?.LocalDateTime)}, справа: {FormatStamp(right.CommittedAt?.LocalDateTime)}.{Environment.NewLine}"
-                + "«Новее» – по дате коммита, не по истории веток.";
+            return LocalizationSource.Instance.Format(
+                "Sync.Git.Tooltip",
+                FormatStamp(left.CommittedAt?.LocalDateTime),
+                FormatStamp(right.CommittedAt?.LocalDateTime),
+                Environment.NewLine);
         }
     }
 
@@ -190,15 +196,14 @@ public sealed partial class SyncGitViewModel : ObservableObject
             return string.Empty;
         }
 
-        var side = l > r ? "слева новее" : "справа новее";
+        var side = LocalizationSource.Instance.Get(l > r ? "Sync.Git.LeftNewer" : "Sync.Git.RightNewer");
 
-        return $"{side} на {FormatAge((l - r).Duration())}";
+        return LocalizationSource.Instance.Format("Sync.Git.NewerBy", side, FormatAge((l - r).Duration()));
     }
 
-    internal static string FormatStamp(DateTime? value)
-    {
-        return value is { } stamp ? stamp.ToString("yyyy-MM-dd HH:mm") : "–";
-    }
+    internal void RefreshLanguage() => NotifyChanged(notifyListeners: false);
+
+    internal static string FormatStamp(DateTime? value) => value is { } stamp ? stamp.ToString("yyyy-MM-dd HH:mm") : "–";
 
     internal static string FormatAge(DateTime value)
     {
@@ -206,24 +211,18 @@ public sealed partial class SyncGitViewModel : ObservableObject
 
         if (days <= 0)
         {
-            return "сегодня";
+            return LocalizationSource.Instance.Get("Sync.Git.Today");
         }
 
         if (days == 1)
         {
-            return "вчера";
+            return LocalizationSource.Instance.Get("Sync.Git.Yesterday");
         }
 
-        var word = days % 100 is >= 11 and <= 14
-            ? "дней"
-            : (days % 10) switch
-            {
-                1 => "день",
-                2 or 3 or 4 => "дня",
-                _ => "дней",
-            };
-
-        return $"{days:N0} {word} назад";
+        var word = LocalizationSource.Instance.PluralWord(days, "Sync.Git.DaysAgoPlural");
+        return word.Contains("{0}", StringComparison.Ordinal)
+            ? string.Format(CoreLoc.CurrentCulture, word, days.ToString("N0"))
+            : $"{days:N0} {word}";
     }
 
     internal async Task ReadAsync(string left, string right, CancellationToken cancellationToken)
@@ -382,15 +381,17 @@ public sealed partial class SyncGitViewModel : ObservableObject
     {
         if (span.TotalDays >= 1)
         {
-            return $"{(int)span.TotalDays} дн.";
+            return LocalizationSource.Instance.Format("Sync.Git.AgeDays", (int)span.TotalDays);
         }
 
         if (span.TotalHours >= 1)
         {
-            return $"{(int)span.TotalHours} ч.";
+            return LocalizationSource.Instance.Format("Sync.Git.AgeHours", (int)span.TotalHours);
         }
 
-        return span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes} мин." : "<1 мин.";
+        return span.TotalMinutes >= 1
+            ? LocalizationSource.Instance.Format("Sync.Git.AgeMinutes", (int)span.TotalMinutes)
+            : LocalizationSource.Instance.Get("Sync.Git.AgeLessThanMinute");
     }
 
     [RelayCommand]
@@ -467,14 +468,14 @@ public sealed partial class SyncGitViewModel : ObservableObject
         nameof(LeftGitLogEmpty), nameof(RightGitLogEmpty), nameof(LeftGitLogEmptyText), nameof(RightGitLogEmptyText),
     ];
 
-    private void NotifyChanged()
+    private void NotifyChanged(bool notifyListeners = true)
     {
         foreach (var property in ChangedProperties)
         {
             OnPropertyChanged(property);
         }
 
-        StateChanged?.Invoke();
+        if (notifyListeners) { StateChanged?.Invoke(); }
     }
 
     partial void OnGitHistoryCountChanged(int value)

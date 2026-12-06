@@ -11,7 +11,7 @@ public static class AppThemes
     public const string LightKey = "light";
     public const string DarkKey = "dark";
     public const string SystemKey = "system";
-    public const string SystemDisplayName = "Как в системе";
+    public static string SystemDisplayName => LocalizationSource.Instance.Get("Themes.SystemDisplayName");
 
     private static readonly Lazy<ThemePackLoader> PackLoader = new(() =>
         new ThemePackLoader(Path.Combine(AppStorage.DataDirectory, AppStorage.ThemesFolderName), LogThemeLoadFailure));
@@ -34,6 +34,13 @@ public static class AppThemes
         }
 
         HeatColor.SyncFromActiveTheme();
+        LocalizationSource.Instance.LanguageChanged -= OnLanguageChanged;
+        LocalizationSource.Instance.LanguageChanged += OnLanguageChanged;
+    }
+
+    private static void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        RegisterSystem(SystemTheme.AppsUseLightTheme());
     }
 
     public static void RegisterSystem(bool appsUseLightTheme)

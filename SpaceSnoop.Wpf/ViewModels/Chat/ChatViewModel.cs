@@ -1,4 +1,4 @@
-﻿using KeepShell.Services;
+using KeepShell.Services;
 using MahApps.Metro.IconPacks;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -34,10 +34,10 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
     public static IReadOnlyList<ChatExample> Examples { get; } =
     [
-        new("Куда делось место на диске C?", PackIconLucideKind.HardDrive),
-        new("Что тут можно снести без последствий?", PackIconLucideKind.Trash2),
-        new("Сколько места занял Docker и сколько из него вернётся?", PackIconLucideKind.Container),
-        new("Почему эти папки опять расходятся после синхронизации?", PackIconLucideKind.FolderSync),
+        new(() => LocalizationSource.Instance.Get("Chat.Example1"), PackIconLucideKind.HardDrive),
+        new(() => LocalizationSource.Instance.Get("Chat.Example2"), PackIconLucideKind.Trash2),
+        new(() => LocalizationSource.Instance.Get("Chat.Example3"), PackIconLucideKind.Container),
+        new(() => LocalizationSource.Instance.Get("Chat.Example4"), PackIconLucideKind.FolderSync),
     ];
 
     public ChatGatesViewModel Gates { get; }
@@ -46,9 +46,9 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
     public ObservableCollection<ChatMessageViewModel> Messages { get; } = [];
 
-    public string PageTitle => "Чат";
+    public string PageTitle => LocalizationSource.Instance.Get("Chat.PageTitle");
 
-    public string? PageDescription => $"{AgentPersona.Name} – агент внутри программы: смотрит на неё теми же инструментами, что и внешние агенты.";
+    public string? PageDescription => LocalizationSource.Instance.Format("Chat.PageDescription", AgentPersona.Name);
 
     public string AgentName => AgentPersona.Name;
 
@@ -119,6 +119,17 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
         Gates.PropertyChanged += OnGatesPropertyChanged;
         Gates.NavigationRequested += OnNavigationRequested;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        foreach (var example in Examples) example.RefreshLanguage();
+        foreach (var name in new[] { nameof(PageTitle), nameof(PageDescription), nameof(AgentName), nameof(Greeting), nameof(InputPlaceholder) })
+            OnPropertyChanged(name);
+        Gates.RefreshLanguage();
+        History.RefreshLanguage();
+        foreach (var message in Messages) message.RefreshLanguage();
     }
 
     public void PrepareQuestion(string question)
@@ -231,10 +242,9 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
         }
 
         var removed = Messages.Count - index;
-        var question =
-            $"Всё, что после этого вопроса, пропадёт из разговора: сообщений – {removed}. Текст вопроса вернётся в поле ввода, а разговор с CLI начнётся заново – прежних ответов {AgentPersona.NameGenitive} он уже не вспомнит.";
+        var question = LocalizationSource.Instance.Format("Chat.RewindConfirmBody", removed, AgentPersona.NameGenitive);
 
-        if (!_dialogs.Confirm("Вернуться к вопросу", question))
+        if (!_dialogs.Confirm(LocalizationSource.Instance.Get("Chat.RewindConfirmTitle"), question))
         {
             return;
         }
@@ -334,7 +344,7 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
         catch (OperationCanceledException)
         {
             turn.Assistant.IsError = true;
-            turn.Assistant.Append("CLI не ответил вовремя. Повторите запрос.");
+            turn.Assistant.Append(LocalizationSource.Instance.Get("Chat.CliNoResponse"));
             _logger.AgentTurnFailed(null, turn.Assistant.Text);
         }
         catch (Exception exception)

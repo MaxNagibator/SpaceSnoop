@@ -58,8 +58,8 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
     private long _unreadDirectories;
 
     public string ReturnCaption => ResultPath.Length > 0
-        ? $"К результатам: {DriveItem.ShortName(ResultPath)} · {ResultSizeText}"
-        : "К результатам";
+        ? LocalizationSource.Instance.Format("Scan.Summary.ReturnTo", DriveItem.ShortName(ResultPath), ResultSizeText)
+        : LocalizationSource.Instance.Get("Scan.Summary.Return");
 
     public bool HasUnreadNote => UnreadNote.Length > 0;
 
@@ -113,7 +113,7 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
 
         ScanNotes? operationNotes = notes.Parallelism > 0 ? notes : null;
         var run = new PerformanceOperation(
-            "Сканирование",
+            LocalizationSource.Instance.Get("Scan.Title"),
             result.TotalFileCount,
             result.TotalSize,
             elapsed,
@@ -135,6 +135,21 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
         LinkNote = ScanLinkNote.Describe(_notes.ExtraNameBytes) ?? string.Empty;
         DropNote = ScanDropNote.Describe(_notes.DroppedObjects, _notes.UnknownSizeFiles, _notes.PartialRecords) ?? string.Empty;
         UnreadNote = ScanUnreadNote.Describe(_unreadDirectories) ?? string.Empty;
+    }
+
+    internal void RefreshLanguage(DirectorySpace? currentRoot)
+    {
+        if (currentRoot is not null)
+        {
+            Refresh(currentRoot);
+        }
+
+        OnPropertyChanged(nameof(ReturnCaption));
+        OnPropertyChanged(nameof(UnreadNoteHint));
+        OnPropertyChanged(nameof(RestartAsAdminHint));
+        OnPropertyChanged(nameof(VolumeNoteHint));
+        OnPropertyChanged(nameof(LinkNoteHint));
+        OnPropertyChanged(nameof(DropNoteHint));
     }
 
     [RelayCommand]

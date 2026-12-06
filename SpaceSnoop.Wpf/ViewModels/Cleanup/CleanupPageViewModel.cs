@@ -7,6 +7,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Cleanup;
 
 public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader, IPageRefresh, IPageStatus
 {
+    private readonly IUiDispatcher _dispatcher;
     private readonly IUiTimer _activityTimer;
     private readonly Stopwatch _activityWatch = new();
 
@@ -22,12 +23,8 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     public DeveloperCleanupViewModel Development { get; }
 
-    public IReadOnlyList<SegmentOption> Sections { get; } =
-    [
-        new(PackIconLucideKind.Trash2, "Windows", "Временные файлы, кэши и корзина"),
-        new(PackIconLucideKind.Container, "Docker", "Образы, контейнеры, тома и кэш сборки"),
-        new(PackIconLucideKind.Wrench, "Разработка", "Кэши NuGet и артефакты проектов .NET"),
-    ];
+    [ObservableProperty]
+    private IReadOnlyList<SegmentOption> _sections = BuildSections();
 
     public bool IsDockerActive
     {
@@ -47,7 +44,7 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     public IReadOnlyList<IPageStatus> Operations { get; }
 
-    public string PageTitle => "Очистка";
+    public string PageTitle => LocalizationSource.Instance.Get("Cleanup.PageTitle");
 
     public string PageDescription => ActiveHeader.PageDescription;
 
@@ -82,11 +79,42 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
         Docker = docker;
         Development = development;
         Operations = [Windows, Docker, Development];
+        _dispatcher = dispatcher;
         _activityTimer = dispatcher.CreateTimer(TimeSpan.FromSeconds(1), UpdateElapsed);
 
         Windows.PropertyChanged += OnSectionChanged;
         Docker.PropertyChanged += OnSectionChanged;
         Development.PropertyChanged += OnSectionChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        var sectionIndex = SelectedSectionIndex;
+        Sections = BuildSections();
+        if (sectionIndex >= 0 && sectionIndex < Sections.Count)
+        {
+            SelectedSectionIndex = sectionIndex;
+        }
+
+        OnPropertyChanged(nameof(SelectedSectionIndex));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        if (_activityWatch.IsRunning || ElapsedText.Length > 0)
+        {
+            UpdateElapsed();
+        }
+    }
+
+    private static IReadOnlyList<SegmentOption> BuildSections()
+    {
+        return
+        [
+            new(PackIconLucideKind.Trash2, LocalizationSource.Instance.Get("Cleanup.Section.Windows"), LocalizationSource.Instance.Get("Cleanup.Section.WindowsTip")),
+            new(PackIconLucideKind.Container, LocalizationSource.Instance.Get("Cleanup.Section.Docker"), LocalizationSource.Instance.Get("Cleanup.Section.DockerTip")),
+            new(PackIconLucideKind.Wrench, LocalizationSource.Instance.Get("Cleanup.Section.Dev"), LocalizationSource.Instance.Get("Cleanup.Section.DevTip")),
+        ];
     }
 
     public async Task EnsureLoadedAsync()
@@ -140,20 +168,23 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     private void UpdateElapsed()
     {
-        ElapsedText = $"Время фоновой работы: {_activityWatch.Elapsed:hh\\:mm\\:ss}";
+        ElapsedText = LocalizationSource.Instance.Format("Cleanup.ElapsedText", _activityWatch.Elapsed.ToString(@"hh\:mm\:ss"));
     }
 
     private void NotifyProxied()
     {
-        OnPropertyChanged(nameof(PageDescription));
-        OnPropertyChanged(nameof(RefreshTooltip));
-        OnPropertyChanged(nameof(StatusCaption));
-        OnPropertyChanged(nameof(IsBusy));
-        OnPropertyChanged(nameof(IsIndeterminate));
-        OnPropertyChanged(nameof(ProgressValue));
-        OnPropertyChanged(nameof(ProgressMax));
-        OnPropertyChanged(nameof(CancelCommand));
-        RefreshCommand.NotifyCanExecuteChanged();
+        _dispatcher.Invoke(() =>
+        {
+            OnPropertyChanged(nameof(PageDescription));
+            OnPropertyChanged(nameof(RefreshTooltip));
+            OnPropertyChanged(nameof(StatusCaption));
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(IsIndeterminate));
+            OnPropertyChanged(nameof(ProgressValue));
+            OnPropertyChanged(nameof(ProgressMax));
+            OnPropertyChanged(nameof(CancelCommand));
+            RefreshCommand.NotifyCanExecuteChanged();
+        });
     }
 
     private bool CanRefresh()

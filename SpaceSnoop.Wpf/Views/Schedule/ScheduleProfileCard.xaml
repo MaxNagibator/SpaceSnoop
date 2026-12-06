@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -88,8 +89,8 @@
                         <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                   VerticalAlignment="Center"
                                   Margin="0,0,10,0"
-                                  ToolTip="Выбрать для пакетного редактирования"
-                                  AutomationProperties.Name="Выбрать профиль" />
+                                  ToolTip="{loc:Tr Ui.Schedule.Card.SelectTip}"
+                                  AutomationProperties.Name="{loc:Tr Ui.Schedule.Card.SelectName}" />
                         <iconPacks:PackIconLucide Kind="{Binding StatusIconKind}"
                                                   Width="16"
                                                   Height="16"
@@ -104,7 +105,7 @@
                     </StackPanel>
 
                     <CheckBox Grid.Column="1"
-                              Content="Активно"
+                              Content="{loc:Tr Ui.Schedule.Card.Active}"
                               IsChecked="{Binding Enabled, Mode=TwoWay}"
                               VerticalAlignment="Center" />
                 </Grid>
@@ -189,7 +190,7 @@
                                                   Margin="0,1,9,0"
                                                   Foreground="{DynamicResource State.WarningText}" />
                         <TextBlock Grid.Column="1"
-                                   Text="Задача указывает на другой файл программы (вероятно, старую версию). Откройте профиль и сохраните, чтобы привязать к текущей."
+                                   Text="{loc:Tr Ui.Schedule.Card.StaleNotice}"
                                    TextWrapping="Wrap"
                                    FontSize="{DynamicResource Font.Size.S}"
                                    Foreground="{DynamicResource Fg.Secondary}" />
@@ -200,26 +201,26 @@
                             Margin="0,10,0,0"
                             Visibility="{Binding IsScheduled, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Style="{StaticResource Schedule.StatField}">
-                        <TextBlock Text="Следующий запуск"
+                        <TextBlock Text="{loc:Tr Ui.Schedule.Card.NextRun}"
                                    Style="{StaticResource Schedule.StatLabel}" />
                         <TextBlock Text="{Binding NextRun}"
                                    Style="{StaticResource Schedule.StatValue}" />
                     </StackPanel>
                     <StackPanel Style="{StaticResource Schedule.StatField}">
-                        <TextBlock Text="Последний запуск"
+                        <TextBlock Text="{loc:Tr Ui.Schedule.Card.LastRun}"
                                    Style="{StaticResource Schedule.StatLabel}" />
                         <TextBlock Text="{Binding LastRun}"
                                    Style="{StaticResource Schedule.StatValue}" />
                     </StackPanel>
                     <StackPanel Style="{StaticResource Schedule.StatField}">
-                        <TextBlock Text="Результат"
+                        <TextBlock Text="{loc:Tr Ui.Schedule.Card.Result}"
                                    Style="{StaticResource Schedule.StatLabel}" />
                         <TextBlock Text="{Binding LastResult}"
                                    Style="{StaticResource Schedule.StatValue}" />
                     </StackPanel>
                 </StackPanel>
 
-                <TextBlock Text="Не запланировано в Планировщике."
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.NotScheduled}"
                            Style="{StaticResource TextBlock.Subtle}"
                            Margin="0,10,0,0"
                            Visibility="{Binding IsScheduled, Converter={StaticResource InverseBoolToVisibility}}" />
@@ -239,7 +240,7 @@
                                                       Height="13"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Запустить сейчас" />
+                            <TextBlock Text="{loc:Tr Ui.Schedule.Card.RunNow}" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource Button.Ghost}"
@@ -253,7 +254,7 @@
                                                       Height="13"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Изменить" />
+                            <TextBlock Text="{loc:Tr Ui.Schedule.Card.Edit}" />
                         </StackPanel>
                     </Button>
                     <Grid VerticalAlignment="Center">
@@ -269,15 +270,15 @@
                                                           Height="13"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Удалить" />
+                                <TextBlock Text="{loc:Tr Ui.Schedule.Card.Delete}" />
                             </StackPanel>
                         </Button>
                         <StackPanel Orientation="Horizontal"
                                     Visibility="{Binding ConfirmingDelete, Converter={StaticResource BoolToVisibility}}">
                             <Button Style="{StaticResource Button.Icon}"
                                     Command="{Binding DeleteCommand}"
-                                    AutomationProperties.Name="Подтвердить удаление профиля"
-                                    ToolTip="Удалить профиль и его задачу в Планировщике">
+                                    AutomationProperties.Name="{loc:Tr Ui.Schedule.Card.ConfirmDeleteName}"
+                                    ToolTip="{loc:Tr Ui.Schedule.Card.DeleteTip}">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Check}"
                                                           Width="15"
                                                           Height="15"
@@ -287,8 +288,8 @@
                             </Button>
                             <Button Style="{StaticResource Button.Icon}"
                                     Command="{Binding CancelDeleteCommand}"
-                                    AutomationProperties.Name="Отменить удаление"
-                                    ToolTip="Отмена">
+                                    AutomationProperties.Name="{loc:Tr Ui.Schedule.Card.CancelDeleteName}"
+                                    ToolTip="{loc:Tr Ui.Schedule.Card.Cancel}">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
                                                           Width="15"
                                                           Height="15"
@@ -302,15 +303,15 @@
             </StackPanel>
 
             <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="Параметры профиля"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.ParamsTitle}"
                            Style="{StaticResource Form.SectionTitle}" />
 
-                <TextBlock Text="Название"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.Name}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource TextBox.Toolbar}" />
 
-                <TextBlock Text="Каталог-источник (левый)"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.LeftPath}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -333,7 +334,7 @@
                     </Button>
                 </Grid>
 
-                <TextBlock Text="Каталог-приёмник (правый)"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.RightPath}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -356,26 +357,26 @@
                     </Button>
                 </Grid>
 
-                <TextBlock Text="Направление"
+                <TextBlock Text="{loc:Tr Ui.Overview.Row.Direction}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <ListBox Style="{StaticResource ListBox.Segmented}"
                          ItemsSource="{Binding Modes}"
                          SelectedIndex="{Binding SelectedModeIndex}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Направление синхронизации" />
+                         AutomationProperties.Name="{loc:Tr Ui.Overview.Row.DirectionName}" />
 
                 <StackPanel Visibility="{Binding WinnerApplicable, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Победитель (двусторонний)"
+                    <TextBlock Text="{loc:Tr Ui.Schedule.Card.WinnerLabel}"
                                Style="{StaticResource Schedule.FormLabel}" />
                     <ListBox Style="{StaticResource ListBox.Segmented}"
                              ItemsSource="{Binding Winners}"
                              SelectedIndex="{Binding SelectedWinnerIndex}"
                              HorizontalAlignment="Left"
-                             ToolTip="Победитель решает изменённые файлы; при зеркале – что удалять на проигравшей стороне."
-                             AutomationProperties.Name="Победитель в двустороннем режиме" />
+                             ToolTip="{loc:Tr Ui.Schedule.Card.WinnerTip}"
+                             AutomationProperties.Name="{loc:Tr Ui.Overview.Row.WinnerName}" />
                 </StackPanel>
 
-                <CheckBox Content="Зеркало (удалять на приёмнике лишнее)"
+                <CheckBox Content="{loc:Tr Ui.Schedule.Card.MirrorCheck}"
                           IsChecked="{Binding Mirror, Mode=TwoWay}"
                           IsEnabled="{Binding MirrorApplicable}"
                           Margin="0,14,0,0" />
@@ -408,26 +409,26 @@
                 <CheckBox IsChecked="{Binding AllowPermanentNetworkDelete, Mode=TwoWay}"
                           Visibility="{Binding CanAllowPermanentNetworkDelete, Converter={StaticResource BoolToVisibility}}"
                           Margin="0,8,0,0">
-                    <TextBlock Text="Разрешить безвозвратное удаление на сетевом приёмнике при запуске профиля"
+                    <TextBlock Text="{loc:Tr Ui.Schedule.Card.AllowPermNet}"
                                TextWrapping="Wrap" />
                 </CheckBox>
 
-                <TextBlock Text="Исключения (через запятую)"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.Exclusions}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <TextBox Text="{Binding Exclusions, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource TextBox.Toolbar}" />
 
-                <TextBlock Text="Периодичность"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.Interval}"
                            Style="{StaticResource Schedule.FormLabel}" />
                 <ListBox Style="{StaticResource ListBox.Segmented}"
                          ItemsSource="{Binding IntervalOptions}"
                          SelectedIndex="{Binding SelectedIntervalIndex}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Периодичность" />
+                         AutomationProperties.Name="{loc:Tr Ui.Schedule.Card.Interval}" />
 
                 <StackPanel Margin="0,14,0,0"
                             Visibility="{Binding TimeApplicable, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Время (ЧЧ:ММ)"
+                    <TextBlock Text="{loc:Tr Ui.Schedule.Card.TimeLabel}"
                                Style="{StaticResource Form.Label}" />
                     <TextBox Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource TextBox.Toolbar}"
@@ -443,7 +444,7 @@
                             Margin="0,18,0,0">
                     <Button Style="{StaticResource Button.Ghost}"
                             Command="{Binding CancelCommand}"
-                            Content="Отмена"
+                            Content="{loc:Tr Ui.Schedule.Card.Cancel}"
                             MinHeight="{DynamicResource Control.Height.Default}"
                             Padding="14,6"
                             Margin="0,0,8,0" />
@@ -457,7 +458,7 @@
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Сохранить" />
+                            <TextBlock Text="{loc:Tr Ui.Schedule.Card.Save}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

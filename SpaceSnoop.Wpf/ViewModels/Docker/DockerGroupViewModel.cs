@@ -12,8 +12,19 @@ public sealed partial class DockerGroupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ToggleIconKind))]
     private bool _isExpanded;
 
-    public string Title { get; }
-    public string? SizeExplanation { get; }
+    private readonly DockerObjectKind _kind;
+
+    public string Title => _kind switch
+    {
+        DockerObjectKind.Image => LocalizationSource.Instance.Get("Docker.GroupImages"),
+        DockerObjectKind.Container => LocalizationSource.Instance.Get("Docker.GroupContainers"),
+        DockerObjectKind.Volume => LocalizationSource.Instance.Get("Docker.GroupVolumes"),
+        _ => LocalizationSource.Instance.Get("Docker.GroupObjects"),
+    };
+
+    public string? SizeExplanation => _kind == DockerObjectKind.Image
+        ? LocalizationSource.Instance.Get("Docker.ImagesNote")
+        : null;
 
     public PackIconLucideKind IconKind { get; }
 
@@ -29,23 +40,15 @@ public sealed partial class DockerGroupViewModel : ObservableObject
 
     public bool HasRest => Rest.Count > 0;
 
-    public string ToggleLabel => IsExpanded ? "Свернуть" : $"Показать ещё {Rest.Count}";
+    public string ToggleLabel => IsExpanded
+        ? LocalizationSource.Instance.Get("Docker.GroupToggleCollapse")
+        : LocalizationSource.Instance.Format("Docker.GroupToggleExpand", Rest.Count);
 
     public PackIconLucideKind ToggleIconKind => IsExpanded ? PackIconLucideKind.ChevronUp : PackIconLucideKind.ChevronDown;
 
     public DockerGroupViewModel(DockerObjectKind kind, IReadOnlyList<DockerObject> items)
     {
-        Title = kind switch
-        {
-            DockerObjectKind.Image => "Образы",
-            DockerObjectKind.Container => "Контейнеры",
-            DockerObjectKind.Volume => "Тома",
-            _ => "Объекты",
-        };
-
-        SizeExplanation = kind == DockerObjectKind.Image
-            ? "Сумма размеров образов: общие слои учитываются в каждом образе. В таблице выше они учтены один раз."
-            : null;
+        _kind = kind;
 
         IconKind = DockerObjectViewModel.IconFor(kind);
 
@@ -59,6 +62,25 @@ public sealed partial class DockerGroupViewModel : ObservableObject
 
         Preview = new(ordered.Take(PreviewCount));
         Rest = new(ordered.Skip(PreviewCount));
+    }
+
+    internal void RefreshLanguage()
+    {
+        TotalSize = SizeFormatter.Format(TotalBytes);
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(SizeExplanation));
+        OnPropertyChanged(nameof(TotalSize));
+        OnPropertyChanged(nameof(ToggleLabel));
+
+        foreach (var item in Preview)
+        {
+            item.RefreshLanguage();
+        }
+
+        foreach (var item in Rest)
+        {
+            item.RefreshLanguage();
+        }
     }
 
     public bool Remove(DockerObjectViewModel row)

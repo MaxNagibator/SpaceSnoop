@@ -14,17 +14,17 @@ public sealed partial class SyncOperationsViewModel
 
         if (_planState.RefusalMessage is { } refusal)
         {
-            _dialogs.Warning("Синхронизация", refusal);
+            _dialogs.Warning(LocalizationSource.Instance.Get("Sync.Op.SyncTitle"), refusal);
             return;
         }
 
         if (Result.HasPendingResolution())
         {
-            _dialogs.Warning("Неподтверждённые элементы", "Разрешите все неподтверждённые элементы перед синхронизацией.");
+            _dialogs.Warning(LocalizationSource.Instance.Get("Sync.Op.PendingTitle"), LocalizationSource.Instance.Get("Sync.Op.PendingMessage"));
             return;
         }
 
-        var hashes = new ConfirmChoice("Сверить хеши", ConfirmChoiceKind.Secondary);
+        var hashes = new ConfirmChoice(LocalizationSource.Instance.Get("Sync.Op.CheckHashes"), ConfirmChoiceKind.Secondary);
 
         while (true)
         {
@@ -83,7 +83,7 @@ public sealed partial class SyncOperationsViewModel
         {
             if (interactive)
             {
-                _dialogs.Warning("Синхронизация", refusal);
+                _dialogs.Warning(LocalizationSource.Instance.Get("Sync.Op.SyncTitle"), refusal);
                 return null;
             }
 
@@ -108,7 +108,7 @@ public sealed partial class SyncOperationsViewModel
 
         string? automationError = null;
         var report = await _session.RunAsync(
-            "Синхронизация:",
+            LocalizationSource.Instance.Get("Sync.Op.SyncCaption"),
             (token, progress) => _sync.Execute(request, token, progress),
             planned.Total,
             external,
@@ -182,11 +182,22 @@ public sealed partial class SyncOperationsViewModel
         await ReadGitStateAsync();
 
         var verifyText = SyncPlanNarrative.DescribeVerify(verifyState, report.Mismatches.Count);
-        var volumeText = report.CopiedBytes > 0 ? $" Перенесено: {SizeFormatter.Format(report.CopiedBytes)}." : string.Empty;
-        var rateText = SyncSessionViewModel.DescribeRate("Синхронизация", report, stopwatch.Elapsed);
+        var volumeText = report.CopiedBytes > 0
+            ? LocalizationSource.Instance.Format("Sync.Op.CopiedVolume", SizeFormatter.Format(report.CopiedBytes))
+            : string.Empty;
+        var rateText = SyncSessionViewModel.DescribeRate(LocalizationSource.Instance.Get("Sync.Op.OperationName"), report, stopwatch.Elapsed);
         var staleText = _planState.RefusalMessage is { } refused ? $" {refused}" : string.Empty;
-        var head = report.Cancelled ? "Отменено" : "Готово";
-        Report($"{head} за {stopwatch.Elapsed.TotalSeconds:F2} с.{volumeText}{rateText} Успешно: {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}{verifyText}{staleText}");
+        var head = LocalizationSource.Instance.Get(report.Cancelled ? "Sync.Op.CancelledHead" : "Sync.Op.DoneHead");
+        Report(LocalizationSource.Instance.Format(
+            "Sync.Op.SyncSummary",
+            head,
+            stopwatch.Elapsed.TotalSeconds.ToString("F2", CoreLoc.CurrentCulture),
+            volumeText,
+            rateText,
+            report.SuccessCount.ToString("N0"),
+            report.Errors.Count.ToString("N0"),
+            verifyText,
+            staleText));
 
         var (toastMessage, toastSeverity) = SyncOutcomeNarrative.DescribeToast(report);
         _notifier.Notify(toastMessage, toastSeverity);

@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:controls="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
              xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
@@ -85,7 +86,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock Text="Структура каталога"
+                        <TextBlock Text="{loc:Tr Ui.Scan.Struct.Title}"
                                    Style="{StaticResource SectionTitle}"
                                    VerticalAlignment="Center" />
                     </Border>
@@ -98,15 +99,15 @@
                                  ItemsSource="{Binding ViewModes}"
                                  SelectedIndex="{Binding SelectedViewIndex}"
                                  VerticalAlignment="Center"
-                                 AutomationProperties.Name="Вид структуры" />
+                                 AutomationProperties.Name="{loc:Tr Ui.Scan.Struct.ViewModeName}" />
 
                         <ToggleButton x:Name="HeatToggle"
                                       Style="{StaticResource ToggleButton.Header}"
                                       Margin="6,0,0,0"
                                       MinWidth="34"
                                       Padding="0"
-                                      ToolTip="Чувствительность тепловой подсветки"
-                                      AutomationProperties.Name="Тепловая подсветка">
+                                      ToolTip="{loc:Tr Ui.Scan.Struct.HeatTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Scan.Struct.HeatTitle}">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Flame}"
                                                       Width="14"
                                                       Height="14"
@@ -122,7 +123,7 @@
                                   SelectedItem="{Binding Sort.SelectedOption}"
                                   DisplayMemberPath="Name"
                                   Margin="0,0,6,0"
-                                  ToolTip="Поле сортировки строк дерева">
+                                  ToolTip="{loc:Tr Ui.Scan.Struct.SortFieldTip}">
                             <ComboBox.Style>
                                 <Style TargetType="ComboBox"
                                        BasedOn="{StaticResource ComboBox.Toolbar}">
@@ -147,8 +148,8 @@
                                       IsChecked="{Binding Sort.Invert}"
                                       MinWidth="34"
                                       Padding="0"
-                                      ToolTip="Направление: отмечено – по убыванию, снято – по возрастанию"
-                                      AutomationProperties.Name="Направление сортировки">
+                                      ToolTip="{loc:Tr Ui.Scan.Struct.SortDirTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Scan.Struct.SortDirName}">
                             <iconPacks:PackIconLucide Width="15"
                                                       Height="15"
                                                       VerticalAlignment="Center">
@@ -185,7 +186,7 @@
                             Padding="12"
                             MinWidth="260">
                         <StackPanel>
-                            <TextBlock Text="Тепловая подсветка"
+                            <TextBlock Text="{loc:Tr Ui.Scan.Struct.HeatTitle}"
                                        Style="{StaticResource TextBlock.Subtle}"
                                        Margin="0,0,0,8" />
 
@@ -202,7 +203,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Column="0"
-                                           Text="мягче"
+                                           Text="{loc:Tr Ui.Scan.Struct.Softer}"
                                            Style="{StaticResource Caption}"
                                            VerticalAlignment="Center" />
 
@@ -215,10 +216,10 @@
                                         IsSnapToTickEnabled="True"
                                         VerticalAlignment="Center"
                                         Margin="9,0,9,0"
-                                        AutomationProperties.Name="Чувствительность тепловой подсветки" />
+                                        AutomationProperties.Name="{loc:Tr Ui.Scan.Struct.HeatTip}" />
 
                                 <TextBlock Grid.Column="2"
-                                           Text="резче"
+                                           Text="{loc:Tr Ui.Scan.Struct.Sharper}"
                                            Style="{StaticResource Caption}"
                                            VerticalAlignment="Center" />
 
@@ -244,7 +245,7 @@
 
             <TreeView Grid.Row="1"
                       x:Name="Tree"
-                      AutomationProperties.Name="Структура каталога"
+                      AutomationProperties.Name="{loc:Tr Ui.Scan.Struct.Title}"
                       ItemsSource="{Binding Roots}"
                       Background="Transparent"
                       BorderThickness="0"
@@ -333,7 +334,7 @@
                         ClipToBounds="True">
                     <Grid>
                         <controls:TreemapView x:Name="Treemap"
-                                              AutomationProperties.Name="Карта диска"
+                                              AutomationProperties.Name="{loc:Tr Ui.Scan.Treemap.AutomationName}"
                                               ItemsSource="{Binding TreemapTiles}"
                                               Intensity="{Binding DataContext.Intensity, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               SelectedItem="{Binding DataContext.SelectedNode, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
@@ -352,7 +353,7 @@
                                                       HorizontalAlignment="Center"
                                                       Foreground="{DynamicResource Fg.Muted}"
                                                       Opacity="0.7" />
-                            <TextBlock Text="Здесь пусто"
+                            <TextBlock Text="{loc:Tr Ui.Scan.Struct.Empty}"
                                        Style="{StaticResource TextBlock.Subtle}"
                                        HorizontalAlignment="Center"
                                        Margin="0,10,0,0" />
@@ -370,15 +371,22 @@
             <keepshell:EmptyState Grid.Row="1"
                                   Icon="Radar"
                                   IconSize="40"
-                                  Heading="Обходим каталоги"
+                                  Heading="{loc:Tr Ui.Scan.Struct.ScanningHeading}"
                                   DescriptionMaxWidth="440"
                                   VerticalAlignment="Center"
                                   HorizontalAlignment="Center"
                                   Visibility="{Binding ShowScanningState, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <keepshell:EmptyState.Style>
                     <Style TargetType="keepshell:EmptyState">
-                        <Setter Property="Description"
-                                Value="{Binding ScanTargetPath, StringFormat='Дерево появится, когда обход {0} закончится – ход виден в панели выше. Прервать можно кнопкой «Остановить» или клавишей Esc.'}" />
+                        <Setter Property="Description">
+                            <Setter.Value>
+                                <MultiBinding Converter="{x:Static loc:LocFormatConverter.Instance}">
+                                    <Binding Path="[Ui.Scan.Struct.ScanningDescFormat]"
+                                             Source="{x:Static loc:LocalizationSource.Instance}" />
+                                    <Binding Path="ScanTargetPath" />
+                                </MultiBinding>
+                            </Setter.Value>
+                        </Setter>
                         <Style.Triggers>
                             <DataTrigger
                                 Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=views:ScanView}}"

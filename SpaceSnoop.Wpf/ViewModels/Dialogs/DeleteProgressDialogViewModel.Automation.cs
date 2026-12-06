@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -10,7 +10,7 @@ public sealed partial class DeleteProgressDialogViewModel
     {
         IsRunning = true;
         StatusText = RunningStatus;
-        DiagnosticsText = "отклик 6 мс · пик 18 мс · 118 файлов/с · осталось 31 с";
+        DiagnosticsText = LocalizationSource.Instance.Get("Dialog.Delete.DiagDemo");
 
         long freed = 0;
         long recycled = 0;

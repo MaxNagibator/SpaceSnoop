@@ -1,4 +1,4 @@
-﻿using KeepShell.Services.Modal;
+using KeepShell.Services.Modal;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -17,9 +17,9 @@ public sealed partial class GitFolderPromptViewModel(int count) : ObservableObje
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Git-папки";
+    public string Title => LocalizationSource.Instance.Get("Dialog.GitFolder.Title");
 
-    public string CountText => $"Найдены git-папки (.git): {count}.";
+    public string CountText => LocalizationSource.Instance.Format("Dialog.GitFolder.CountText", count);
 
     public GitFolderPromptChoice Choice { get; private set; } = GitFolderPromptChoice.Ask;
 

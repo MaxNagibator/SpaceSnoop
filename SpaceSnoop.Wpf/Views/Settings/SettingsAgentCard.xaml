@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -28,11 +29,11 @@
         <StackPanel>
             <TextBlock Style="{StaticResource Form.Hint}"
                        Margin="0"
-                       Text="Страница «Чат» говорит с установленным на этой машине CLI по вашей подписке." />
+                       Text="{loc:Tr Ui.Settings.Agent.Intro}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что уходит в CLI">
+                      Header="{loc:Tr Ui.Settings.Agent.PrivacyHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Ключи и токены поставщика модели в настройках приложения не хранятся. Сообщение и то, что агент запрашивает у инструментов – пути, размеры, результаты сравнения, – уходит в CLI и дальше поставщику модели под вашей подпиской." />
+                           Text="{loc:Tr Ui.Settings.Agent.PrivacyBody}" />
             </Expander>
 
             <Grid Margin="0,14,0,0">
@@ -40,7 +41,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать страницу чата"
+                <CheckBox Content="{loc:Tr Ui.Settings.Agent.Enabled}"
                           IsChecked="{Binding Agent.Enabled, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -63,7 +64,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Записывать транскрипт хода"
+                <CheckBox Content="{loc:Tr Ui.Settings.Agent.Transcript}"
                           IsChecked="{Binding Agent.Transcript, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -74,14 +75,14 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Для разбора странных ответов: журнал хода сохраняется в logs/chat." />
+                       Text="{loc:Tr Ui.Settings.Agent.TranscriptHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что попадает в транскрипт">
+                      Header="{loc:Tr Ui.Settings.Agent.TranscriptHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Сведения о запуске, ответы CLI и итоговый текст пишутся отдельным файлом на ход, кнопка на сообщении его открывает. Токен доступа затирается, остальные данные, в том числе пути, сохраняются как есть. Хранятся последние 20 ходов." />
+                           Text="{loc:Tr Ui.Settings.Agent.TranscriptBody}" />
             </Expander>
 
-            <TextBlock Text="CLI"
+            <TextBlock Text="{loc:Tr Ui.Settings.Agent.CliLabel}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
             <Grid Margin="0,8,0,0">
@@ -110,9 +111,9 @@
                         VerticalAlignment="Center" />
             </Grid>
             <TextBlock Style="{StaticResource Form.Hint}"
-                       Text="Согласие выше, модель и путь ниже относятся к выбранному CLI – у каждого свои." />
+                       Text="{loc:Tr Ui.Settings.Agent.CliHint}" />
 
-            <TextBlock Text="Модель"
+            <TextBlock Text="{loc:Tr Ui.Settings.Agent.ModelLabel}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
             <StackPanel Orientation="Horizontal"
@@ -132,8 +133,8 @@
                         Command="{Binding AgentModel.ReloadModelsCommand}"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        AutomationProperties.Name="Обновить список моделей"
-                        ToolTip="Спросить у CLI, какие модели доступны сейчас">
+                        AutomationProperties.Name="{loc:Tr Ui.Settings.Agent.ReloadModelsName}"
+                        ToolTip="{loc:Tr Ui.Settings.Agent.ReloadModelsTip}">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
                                               Width="16"
                                               Height="16"
@@ -144,7 +145,7 @@
             <TextBlock Style="{StaticResource Form.Hint}"
                        Text="{Binding AgentModel.SelectedModel.Hint}" />
 
-            <TextBlock Text="Свой слаг модели"
+            <TextBlock Text="{loc:Tr Ui.Settings.Agent.CustomSlug}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
             <TextBox Style="{StaticResource TextBox.Form}"
@@ -155,7 +156,7 @@
             <TextBlock Style="{StaticResource Form.Hint}"
                        Text="{Binding AgentModelHint}" />
 
-            <TextBlock Text="Глубина рассуждений"
+            <TextBlock Text="{loc:Tr Ui.Settings.Agent.Effort}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
             <ComboBox Style="{StaticResource ComboBox.Form}"
@@ -166,7 +167,7 @@
                       HorizontalAlignment="Left"
                       Margin="0,8,0,0" />
             <TextBlock Style="{StaticResource Form.Hint}"
-                       Text="Чем выше уровень, тем дольше и дороже ответ. «По умолчанию» – уровень, заданный в настройках самой программы-агента." />
+                       Text="{loc:Tr Ui.Settings.Agent.EffortHint}" />
 
             <TextBlock Text="{Binding AgentCliPathLabel}"
                        Style="{StaticResource Form.Label}"
@@ -176,7 +177,7 @@
                      FontFamily="{DynamicResource Font.Mono}"
                      Margin="0,8,0,0" />
             <TextBlock Style="{StaticResource Form.Hint}"
-                       Text="Пусто – найти автоматически в PATH и типичных местах установки." />
+                       Text="{loc:Tr Ui.Settings.Agent.CliPathHint}" />
         </StackPanel>
     </HeaderedContentControl>
 </UserControl>

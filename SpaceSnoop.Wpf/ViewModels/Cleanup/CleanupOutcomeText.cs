@@ -6,31 +6,32 @@ internal static class CleanupOutcomeText
     {
         if (report.Cancelled)
         {
-            return "Отменено";
+            return LocalizationSource.Instance.Get("Cleanup.Outcome.Cancelled");
         }
 
         if (report.Deleted == 0 && (report.Skipped > 0 || report.Errors.Count > 0))
         {
-            return "Не удалось очистить";
+            return LocalizationSource.Instance.Get("Cleanup.Outcome.CleanFailed");
         }
 
         if (report.Skipped > 0)
         {
-            return "Завершено с пропусками";
+            return LocalizationSource.Instance.Get("Cleanup.Outcome.PartialSkipped");
         }
 
-        return report.Errors.Count > 0 ? "Завершено с ошибками" : "Завершено";
+        return LocalizationSource.Instance.Get(
+            report.Errors.Count > 0 ? "Cleanup.Outcome.CompletedWithErrors" : "Cleanup.Outcome.Completed");
     }
 
     public static string For(DotNetCliOutcome outcome)
     {
-        return outcome switch
+        return LocalizationSource.Instance.Get(outcome switch
         {
-            DotNetCliOutcome.Cancelled => "Отменено",
-            DotNetCliOutcome.TimedOut => "Истекло время ожидания",
-            DotNetCliOutcome.Succeeded => "Завершено",
-            DotNetCliOutcome.LaunchFailed or DotNetCliOutcome.LoggingFailed => "Не удалось выполнить",
-            _ => "Завершено с ошибкой",
-        };
+            DotNetCliOutcome.Cancelled => "Cleanup.Outcome.Cancelled",
+            DotNetCliOutcome.TimedOut => "Cleanup.Outcome.TimedOut",
+            DotNetCliOutcome.Succeeded => "Cleanup.Outcome.Completed",
+            DotNetCliOutcome.LaunchFailed or DotNetCliOutcome.LoggingFailed => "Cleanup.Outcome.ExecFailed",
+            _ => "Cleanup.Outcome.CompletedError",
+        });
     }
 }

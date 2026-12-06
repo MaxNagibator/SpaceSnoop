@@ -23,7 +23,7 @@ internal static class ScheduleMigration
         return new()
         {
             Id = Guid.NewGuid().ToString("N")[..8],
-            Name = "По умолчанию",
+            Name = LocalizationSource.Instance.Get("Schedule.DefaultName"),
             Left = left,
             Right = right,
             Mode = settings.GetInt(SettingsKeys.SyncMode),

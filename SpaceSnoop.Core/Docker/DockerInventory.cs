@@ -85,7 +85,7 @@ public static class DockerInventory
                     size,
                     DockerSize.ToBytes(size),
                     links > 0,
-                    links > 0 ? $"используется: {links}" : "не используется"));
+                    links > 0 ? CoreLoc.Format("Docker.Volume.InUse", links) : CoreLoc.Get("Docker.Volume.Unused")));
         }
     }
 

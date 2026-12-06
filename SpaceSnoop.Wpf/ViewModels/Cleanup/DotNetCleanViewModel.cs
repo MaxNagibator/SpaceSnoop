@@ -155,7 +155,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
 
             return lines.Length > 0
                 ? string.Join(Environment.NewLine, lines)
-                : "Причина сбоя не найдена в показанном конце вывода. Откройте полный журнал.";
+                : LocalizationSource.Instance.Get("Cleanup.DotNet.NoErrorLine");
         }
     }
 
@@ -188,7 +188,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
         ResultText = null;
         HasError = false;
         LogPath = null;
-        StatusText = "Параметры изменились. Повторите проверку.";
+        StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.InputsChanged");
         OnPropertyChanged(nameof(CanClean));
         NotifyCommands();
     }
@@ -201,7 +201,9 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
             return;
         }
 
-        var path = _picker.PickFile(new("Выберите проект .NET", "Проекты .NET (*.csproj;*.fsproj;*.vbproj)|*.csproj;*.fsproj;*.vbproj|Все файлы (*.*)|*.*"));
+        var path = _picker.PickFile(new(
+            LocalizationSource.Instance.Get("Cleanup.DotNet.PickProject"),
+            LocalizationSource.Instance.Get("Cleanup.DotNet.PickFilter")));
         if (path is not null)
         {
             ProjectPath = path;
@@ -231,7 +233,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
         DisplayPlan = null;
         ResultText = null;
         LogPath = null;
-        StatusText = "Проверяю SDK в каталоге проекта…";
+        StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.CheckingSdk");
         HasError = false;
         try
         {
@@ -255,20 +257,22 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
                     plan.Command);
 
                 LogPath = plan.InspectionLogPath;
-                StatusText = "Проверка завершена.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.CheckDone");
                 OnPropertyChanged(nameof(CanClean));
             });
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Проверка отменена.";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.CheckCancelled");
         }
         catch (DotNetCleanInspectionException exception)
         {
             HasError = exception.Outcome != DotNetCliOutcome.Cancelled;
             LogPath = exception.LogPath;
             ResultText = FormatOutput(exception.OutputTail, exception.OutputTruncated, exception.Message);
-            StatusText = exception.Outcome == DotNetCliOutcome.Cancelled ? "Проверка отменена." : exception.Message;
+            StatusText = exception.Outcome == DotNetCliOutcome.Cancelled
+                ? LocalizationSource.Instance.Get("Cleanup.DotNet.CheckCancelled")
+                : exception.Message;
             if (exception.Outcome != DotNetCliOutcome.Cancelled)
             {
                 _logger.DotNetCleanFailed(exception);
@@ -305,23 +309,31 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
         var plan = _plan;
         var version = _inputVersion;
         var project = ProjectPath;
+        var none = LocalizationSource.Instance.Get("Cleanup.DotNet.NoneValue");
         var confirmation = new ConfirmDialogViewModel(
-            "Очистка проекта .NET",
+            LocalizationSource.Instance.Get("Cleanup.DotNet.DialogTitle"),
             PackIconLucideKind.Trash2,
             [
-                new ConfirmTextLine("Будет выполнена команда: " + plan.Command, ConfirmTextTone.Strong),
-                new ConfirmTextLine("Проект: " + plan.ProjectPath),
-                new ConfirmTextLine("Исполняемый файл: " + plan.Executable),
-                new ConfirmTextLine("Рабочий каталог: " + plan.WorkingDirectory),
-                new ConfirmTextLine("Активный SDK: " + plan.SdkVersion),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Cleanup.DotNet.CommandLine", plan.Command), ConfirmTextTone.Strong),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Cleanup.DotNet.ProjectLine", plan.ProjectPath)),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Cleanup.DotNet.ExeLine", plan.Executable)),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Cleanup.DotNet.WorkDirLine", plan.WorkingDirectory)),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("Cleanup.DotNet.SdkLine", plan.SdkVersion)),
                 new ConfirmTextLine(
-                    $"Параметры: configuration={plan.Options.Configuration}, framework={plan.Options.Framework ?? "(нет)"}, runtime={plan.Options.Runtime ?? "(нет)"}"),
-                new ConfirmTextLine("Очистка необратима, может завершиться частично и не имеет отката или пробного запуска.", ConfirmTextTone.Strong),
-                new ConfirmTextLine("Отмена останавливает только процесс dotnet и его дочерние процессы. Уже удалённые файлы не восстанавливаются."),
+                    LocalizationSource.Instance.Format(
+                        "Cleanup.DotNet.OptionsLine",
+                        plan.Options.Configuration,
+                        plan.Options.Framework ?? none,
+                        plan.Options.Runtime ?? none)),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.DotNet.IrreversibleLine"), ConfirmTextTone.Strong),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.DotNet.CancelNote")),
             ],
-            [new("Отмена", ConfirmChoiceKind.Dismissive), new("Выполнить dotnet clean", ConfirmChoiceKind.Destructive)])
+            [
+                new(LocalizationSource.Instance.Get("Cleanup.Confirm.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Cleanup.DotNet.RunButton"), ConfirmChoiceKind.Destructive),
+            ])
         {
-            Warning = "Проверьте проект, SDK и точную команду. Импортированные задачи могут менять данные вне каталога проекта.",
+            Warning = LocalizationSource.Instance.Get("Cleanup.DotNet.Warning"),
         };
 
         _operation.Begin(value => IsBusy = value);
@@ -341,7 +353,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
             {
                 _plan = null;
                 DisplayPlan = null;
-                StatusText = "План изменился или устарел. Повторите проверку.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.PlanStale");
                 return;
             }
 
@@ -349,7 +361,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
             OnPropertyChanged(nameof(CanClean));
             OnPropertyChanged(nameof(CanCancel));
             OnPropertyChanged(nameof(CancelCommand));
-            StatusText = "Выполняю dotnet clean…";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.DotNet.Running");
             HasError = false;
             var report = await _service.CleanAsync(plan, IsTrusted, _operation.Token);
             _dispatcher.Invoke(() => ApplyReport(report));
@@ -377,11 +389,11 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
 
         StatusText = outcome + ".";
         ResultText = outcome
-            + (report.ExitCode is { } code ? $". Код завершения: {code}." : ".")
+            + (report.ExitCode is { } code ? LocalizationSource.Instance.Format("Cleanup.DotNet.ExitCodeSuffix", code) : ".")
             + (report.Error is null ? string.Empty : Environment.NewLine + report.Error)
             + (report.OutputTail.Length == 0 ? string.Empty : Environment.NewLine + report.OutputTail)
-            + (report.OutputTruncated ? Environment.NewLine + "В окне показан только конец вывода." : string.Empty)
-            + (report.Cancelled || !report.Succeeded ? Environment.NewLine + "Результат может быть частичным; уже удалённые файлы не восстановлены." : string.Empty);
+            + (report.OutputTruncated ? Environment.NewLine + LocalizationSource.Instance.Get("Cleanup.DotNet.TruncatedOutput") : string.Empty)
+            + (report.Cancelled || !report.Succeeded ? Environment.NewLine + LocalizationSource.Instance.Get("Cleanup.DotNet.PartialResult") : string.Empty);
 
         if (!string.IsNullOrEmpty(report.LogPath))
         {
@@ -393,7 +405,7 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
     {
         return message
             + (tail.Length == 0 ? string.Empty : Environment.NewLine + tail)
-            + (truncated ? Environment.NewLine + "В окне показан только конец вывода." : string.Empty);
+            + (truncated ? Environment.NewLine + LocalizationSource.Instance.Get("Cleanup.DotNet.TruncatedOutput") : string.Empty);
     }
 
     private DotNetCleanOptions GetOptions()

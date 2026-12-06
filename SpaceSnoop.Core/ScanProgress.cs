@@ -51,7 +51,13 @@ public sealed class ScanProgress
     /// <param name="stage">Строка для индикатора текущего пути.</param>
     public void Announce(string stage)
     {
-        _current = new Stage(stage);
+        _current = new Stage(() => stage);
+    }
+
+    public void Announce(Func<string> stageProvider)
+    {
+        ArgumentNullException.ThrowIfNull(stageProvider);
+        _current = new Stage(stageProvider);
     }
 
     /// <summary>
@@ -142,7 +148,7 @@ public sealed class ScanProgress
             Interlocked.Read(ref _bytesScanned),
             Volatile.Read(ref _topLevelTotal),
             Volatile.Read(ref _topLevelCompleted),
-            current is string path ? DiskSpaceCalculator.FromEnumerationPath(path) : ((Stage)current).Text,
+            current is string path ? DiskSpaceCalculator.FromEnumerationPath(path) : ((Stage)current).TextProvider(),
             current is Stage);
     }
 
@@ -169,7 +175,7 @@ public sealed class ScanProgress
         }
     }
 
-    private sealed record Stage(string Text);
+    private sealed record Stage(Func<string> TextProvider);
 }
 
 /// <summary>

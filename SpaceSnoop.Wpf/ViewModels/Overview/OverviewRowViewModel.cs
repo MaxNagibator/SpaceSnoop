@@ -85,9 +85,8 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         }
     }
 
-    public string BatchTooltip => IncludeInBatch
-        ? "Профиль участвует в «Сравнить все» и «Синхронизировать всё». Клик – исключить из пакета."
-        : "Профиль исключён из пакетных операций. Клик – вернуть в пакет.";
+    public string BatchTooltip => LocalizationSource.Instance.Get(
+        IncludeInBatch ? "Overview.Row.BatchIncludedTip" : "Overview.Row.BatchExcludedTip");
 
     public IReadOnlyList<SegmentOption> Modes => SyncOptions.Modes;
 
@@ -143,12 +142,12 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         _ => "→",
     };
 
-    public string DirectionTooltip => Profile.Mode switch
+    public string DirectionTooltip => LocalizationSource.Instance.Get(Profile.Mode switch
     {
-        1 => "Направление: справа налево. Клик – сменить.",
-        2 => "Направление: двустороннее. Клик – сменить.",
-        _ => "Направление: слева направо. Клик – сменить.",
-    };
+        1 => "Overview.Row.DirRightToLeftTip",
+        2 => "Overview.Row.DirBidirectionalTip",
+        _ => "Overview.Row.DirLeftToRightTip",
+    });
 
     public bool WinnerApplicable => Profile.Mode == 2;
 
@@ -159,21 +158,21 @@ public sealed partial class OverviewRowViewModel : ObservableObject
         _ => PackIconLucideKind.Clock,
     };
 
-    public string WinnerTooltip => Profile.Winner switch
+    public string WinnerTooltip => LocalizationSource.Instance.Get(Profile.Winner switch
     {
-        SyncWinner.Left => "Победитель: слева. Клик – сменить.",
-        SyncWinner.Right => "Победитель: справа. Клик – сменить.",
-        _ => "Победитель: новее по дате. Клик – сменить.",
-    };
+        SyncWinner.Left => "Overview.Row.WinnerLeftTip",
+        SyncWinner.Right => "Overview.Row.WinnerRightTip",
+        _ => "Overview.Row.WinnerNewerTip",
+    });
 
     public string WinnerText => !WinnerApplicable
         ? string.Empty
-        : Profile.Winner switch
+        : LocalizationSource.Instance.Get(Profile.Winner switch
         {
-            SyncWinner.Left => " · победитель слева",
-            SyncWinner.Right => " · победитель справа",
-            _ => " · побеждает свежее",
-        };
+            SyncWinner.Left => "Overview.Row.WinnerLeftText",
+            SyncWinner.Right => "Overview.Row.WinnerRightText",
+            _ => "Overview.Row.WinnerNewerText",
+        });
 
     public int DiffCount => LeftOnlyCount + RightOnlyCount + ModifiedCount + ConflictCount;
 
@@ -183,7 +182,8 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public int GroupOrder => IsUnchanged ? 1 : 0;
 
-    public string GroupKey => IsUnchanged ? "Без изменений" : "Профили";
+    public string GroupKey => LocalizationSource.Instance.Get(
+        IsUnchanged ? "Overview.Row.GroupUnchanged" : "Overview.Row.GroupProfiles");
 
     public DateTime? NewestModified => (_freshness.LeftMax, _freshness.RightMax) switch
     {
@@ -226,34 +226,41 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public string NewerBadgeText => _freshness.Verdict switch
     {
-        NewerSide.Left => "Слева",
-        NewerSide.Right => "Справа",
-        NewerSide.Tie => "Поровну",
+        NewerSide.Left => LocalizationSource.Instance.Get("Overview.Row.NewerLeft"),
+        NewerSide.Right => LocalizationSource.Instance.Get("Overview.Row.NewerRight"),
+        NewerSide.Tie => LocalizationSource.Instance.Get("Overview.Row.NewerTie"),
         _ => string.Empty,
     };
 
-    public string NewerBadgeTooltip =>
-        $"Свежее по новейшему изменённому файлу: слева {FormatStamp(_freshness.LeftChangedMax)}, справа {FormatStamp(_freshness.RightChangedMax)}.{Environment.NewLine}"
-        + $"Изменённых новее: слева {_freshness.LeftNewer:N0}, справа {_freshness.RightNewer:N0}.{Environment.NewLine}"
-        + $"Только слева: {_freshness.LeftOnly:N0}, только справа: {_freshness.RightOnly:N0}.";
+    public string NewerBadgeTooltip => LocalizationSource.Instance.Format(
+        "Overview.Row.NewerTooltip",
+        FormatStamp(_freshness.LeftChangedMax),
+        FormatStamp(_freshness.RightChangedMax),
+        Environment.NewLine,
+        _freshness.LeftNewer.ToString("N0"),
+        _freshness.RightNewer.ToString("N0"),
+        _freshness.LeftOnly.ToString("N0"),
+        _freshness.RightOnly.ToString("N0"));
 
     public string BreakdownText =>
-        $"слева {LeftOnlyCount} · справа {RightOnlyCount} · изм {ModifiedCount}"
-        + (ConflictCount > 0 ? $" · конфл {ConflictCount}" : string.Empty)
-        + (DirDiffCount > 0 ? $" · кат {DirDiffCount}" : string.Empty);
+        LocalizationSource.Instance.Format("Overview.Row.Breakdown", LeftOnlyCount, RightOnlyCount, ModifiedCount)
+        + (ConflictCount > 0 ? LocalizationSource.Instance.Format("Overview.Row.BreakdownConflict", ConflictCount) : string.Empty)
+        + (DirDiffCount > 0 ? LocalizationSource.Instance.Format("Overview.Row.BreakdownDirDiff", DirDiffCount) : string.Empty);
 
     public string StatusText => Status switch
     {
-        OverviewRunStatus.Comparing => "Сравнение…",
-        OverviewRunStatus.Compared => DiffCount == 0 ? "Идентичны" : $"Различий: {DiffCount}",
-        OverviewRunStatus.Syncing => "Синхронизация…",
+        OverviewRunStatus.Comparing => LocalizationSource.Instance.Get("Overview.Row.StatusComparing"),
+        OverviewRunStatus.Compared => DiffCount == 0
+            ? LocalizationSource.Instance.Get("Overview.Row.StatusIdentical")
+            : LocalizationSource.Instance.Format("Overview.Row.StatusDiffs", DiffCount),
+        OverviewRunStatus.Syncing => LocalizationSource.Instance.Get("Overview.Row.StatusSyncing"),
         OverviewRunStatus.Synced => SyncSummary(cancelled: false),
         OverviewRunStatus.Cancelled => SyncSummary(cancelled: true),
-        OverviewRunStatus.Unavailable => "Каталог недоступен",
-        OverviewRunStatus.Overlap => Error ?? "Пути пересекаются или вложены",
-        OverviewRunStatus.Skipped => Error ?? "Пропущено",
-        OverviewRunStatus.Error => Error ?? "Ошибка",
-        _ => "Не сравнивалось",
+        OverviewRunStatus.Unavailable => LocalizationSource.Instance.Get("Overview.Row.StatusUnavailable"),
+        OverviewRunStatus.Overlap => Error ?? LocalizationSource.Instance.Get("Overview.Row.StatusOverlap"),
+        OverviewRunStatus.Skipped => Error ?? LocalizationSource.Instance.Get("Overview.Row.StatusSkipped"),
+        OverviewRunStatus.Error => Error ?? LocalizationSource.Instance.Get("Overview.Row.StatusError"),
+        _ => LocalizationSource.Instance.Get("Overview.Row.StatusNotCompared"),
     };
 
     public PackIconLucideKind StatusIconKind => Status switch
@@ -356,35 +363,54 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
         if (SyncCopied > 0)
         {
-            parts.Add($"скопировано {SyncCopied}");
+            parts.Add(LocalizationSource.Instance.Format("Overview.Row.SumCopied", SyncCopied));
         }
 
         if (SyncDeleted > 0)
         {
-            parts.Add($"удалено {SyncDeleted}");
+            parts.Add(LocalizationSource.Instance.Format("Overview.Row.SumDeleted", SyncDeleted));
         }
 
         if (SyncErrors > 0)
         {
-            parts.Add($"ошибок {SyncErrors}");
+            parts.Add(LocalizationSource.Instance.Format("Overview.Row.SumErrors", SyncErrors));
         }
 
         if (SyncMismatches > 0)
         {
-            parts.Add($"расхождений {SyncMismatches}");
+            parts.Add(LocalizationSource.Instance.Format("Overview.Row.SumMismatches", SyncMismatches));
         }
 
         if (!cancelled && SyncVerify == SyncVerifyState.Interrupted)
         {
-            parts.Add("проверка прервана");
+            parts.Add(LocalizationSource.Instance.Get("Overview.Row.SumVerifyInterrupted"));
         }
 
         if (cancelled)
         {
-            return parts.Count > 0 ? $"Синхронизация отменена: {string.Join(" · ", parts)}" : "Синхронизация отменена";
+            return parts.Count > 0
+                ? LocalizationSource.Instance.Format("Overview.Row.SyncCancelledWithParts", string.Join(" · ", parts))
+                : LocalizationSource.Instance.Get("Overview.Batch.SyncCancelled").TrimEnd('.');
         }
 
-        return parts.Count > 0 ? $"Синхронизировано: {string.Join(" · ", parts)}" : "Синхронизировано: изменений не потребовалось";
+        return parts.Count > 0
+            ? LocalizationSource.Instance.Format("Overview.Row.SyncDoneWithParts", string.Join(" · ", parts))
+            : LocalizationSource.Instance.Get("Overview.Row.SyncDoneNoChanges");
+    }
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(BatchTooltip));
+        OnPropertyChanged(nameof(DirectionTooltip));
+        OnPropertyChanged(nameof(WinnerTooltip));
+        OnPropertyChanged(nameof(WinnerText));
+        OnPropertyChanged(nameof(GroupKey));
+        OnPropertyChanged(nameof(Modes));
+        OnPropertyChanged(nameof(Winners));
+        OnPropertyChanged(nameof(NewerBadgeText));
+        OnPropertyChanged(nameof(NewerBadgeTooltip));
+        OnPropertyChanged(nameof(BreakdownText));
+        OnPropertyChanged(nameof(StatusText));
     }
 
     [RelayCommand]

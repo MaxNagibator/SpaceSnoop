@@ -49,12 +49,13 @@ public sealed partial class ScanPreferences : ObservableObject
 
     public bool MftNeedsElevation => MftEnabled && !AdminElevation.IsElevated;
 
-    public string ParallelismHint => "Сколько папок читать одновременно: лишние потоки могут увеличить нагрузку без ускорения обхода.";
+    public string ParallelismHint => LocalizationSource.Instance.Get("Scan.Preferences.ParallelismHint");
 
-    public string ParallelismDetails =>
-        $"По умолчанию – {DefaultParallelism} потоков, максимум – {ParallelismCeiling} при {ProcessorCount} логических процессорах. "
-        + "На большом числе потоков скорость может выйти на плато, а нагрузка на процессор продолжит расти. "
-        + "Сохранённое вручную число потоков не меняется; для медленного носителя доступен отдельный режим ограничения.";
+    public string ParallelismDetails => LocalizationSource.Instance.Format(
+        "Scan.Preferences.ParallelismDetails",
+        DefaultParallelism,
+        ParallelismCeiling,
+        ProcessorCount);
 
     public ScanPreferences(ISettingsStore settings)
     {
@@ -83,6 +84,13 @@ public sealed partial class ScanPreferences : ObservableObject
         }
 
         DuplicatesEnabled = settings.GetBool(SettingsKeys.ScanDuplicatesEnabled);
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(ParallelismHint));
+        OnPropertyChanged(nameof(ParallelismDetails));
     }
 
     public async Task<int> ResolveParallelismAsync(string path)

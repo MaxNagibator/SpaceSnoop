@@ -66,6 +66,7 @@ public static class AppDefaults
     public const bool NavCollapsedDefault = false;
 
     public const string ThemeDefault = AppThemes.SystemKey;
+    public const AppLanguage LanguageDefault = AppLanguage.System;
     public const bool ShowPageHeaderDefault = true;
     public const bool ToastNotificationsDefault = true;
 

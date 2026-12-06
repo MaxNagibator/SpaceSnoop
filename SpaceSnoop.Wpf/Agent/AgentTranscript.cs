@@ -66,7 +66,8 @@ public sealed class AgentTranscript : IAgentTranscript
 
             try
             {
-                var safe = string.IsNullOrEmpty(_token) ? text : text.Replace(_token, "<токен>", StringComparison.Ordinal);
+                var mask = LocalizationSource.Instance.Get("Agent.Transcript.TokenMask");
+                var safe = string.IsNullOrEmpty(_token) ? text : text.Replace(_token, mask, StringComparison.Ordinal);
                 writer.WriteLine(JsonSerializer.Serialize(new Line(DateTimeOffset.Now, kind, safe), Options));
             }
             catch (Exception exception) when (exception is IOException or ObjectDisposedException or UnauthorizedAccessException)

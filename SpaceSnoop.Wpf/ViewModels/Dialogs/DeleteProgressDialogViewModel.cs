@@ -1,4 +1,4 @@
-﻿using KeepShell.Diagnostics;
+using KeepShell.Diagnostics;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -64,13 +64,11 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
 
     public IReadOnlyList<SpaceBase> DeletedItems { get; private set; } = [];
 
-    public override string Title => "Удаление";
+    public override string Title => LocalizationSource.Instance.Get("Dialog.Delete.Title");
 
     public string ActionVerb => IsMixed
-        ? "перемещены в корзину или удалены безвозвратно"
-        : _allPermanent
-            ? "удалены безвозвратно"
-            : "перемещены в корзину";
+        ? LocalizationSource.Instance.Get("Dialog.Delete.VerbMixed")
+        : LocalizationSource.Instance.Get(_allPermanent ? "Dialog.Delete.VerbPerm" : "Dialog.Delete.VerbBin");
 
     public bool ForcedByNetwork
     {
@@ -84,33 +82,38 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
         private set => SetProperty(ref _isMixed, value);
     }
 
-    public string NetworkWarningText => IsMixed
-        ? "На сетевом хранилище нет корзины Windows – сетевые объекты будут удалены безвозвратно, локальные – в корзину"
-        : "На сетевом хранилище нет корзины Windows – удаление необратимо";
+    public string NetworkWarningText => LocalizationSource.Instance.Get(IsMixed ? "Dialog.Delete.NetworkMixed" : "Dialog.Delete.NetworkPerm");
 
     public string StartButtonText => IsMixed
-        ? "Удалить (часть безвозвратно)"
-        : _allPermanent
-            ? "Удалить безвозвратно"
-            : "Удалить";
+        ? LocalizationSource.Instance.Get("Dialog.Delete.StartMixed")
+        : LocalizationSource.Instance.Get(_allPermanent ? "Dialog.Delete.StartPerm" : "Dialog.Delete.StartBin");
 
     public string IntroText => IsMixed
-        ? $"В корзину: {Plural.Format(_recycleCount, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_recycleBytes)}, безвозвратно: {Plural.Format(_permanentCount, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_permanentBytes)}"
-        : $"Будут {ActionVerb}: {Plural.Format(Items.Count, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_totalBytes)}";
+        ? LocalizationSource.Instance.Format(
+            "Dialog.Delete.IntroMixed",
+            LocalizationSource.Instance.PluralFormat(_recycleCount, "Cleanup.Target.ObjectWord"),
+            SizeFormatter.Format(_recycleBytes),
+            LocalizationSource.Instance.PluralFormat(_permanentCount, "Cleanup.Target.ObjectWord"),
+            SizeFormatter.Format(_permanentBytes))
+        : LocalizationSource.Instance.Format(
+            "Dialog.Delete.IntroUniform",
+            ActionVerb,
+            LocalizationSource.Instance.PluralFormat(Items.Count, "Cleanup.Target.ObjectWord"),
+            SizeFormatter.Format(_totalBytes));
 
     public string CancelHint => IsMixed
-        ? $"Остановка сработает после текущей пачки в корзину (до {Plural.Format(RecycleChunkSize, "объект", "объекта", "объектов")}) или текущего сетевого объекта."
+        ? LocalizationSource.Instance.Format("Dialog.Delete.CancelHintMixed", LocalizationSource.Instance.PluralFormat(RecycleChunkSize, "Cleanup.Target.ObjectWord"))
         : _allPermanent
-            ? "Остановка сработает после текущего объекта – удаление каталога со всем содержимым прервать нельзя."
-            : $"Остановка сработает в конце текущей пачки – это {Plural.Format(RecycleChunkSize, "объект", "объекта", "объектов")}, обычно доли секунды.";
+            ? LocalizationSource.Instance.Get("Dialog.Delete.CancelHintPerm")
+            : LocalizationSource.Instance.Format("Dialog.Delete.CancelHintBin", LocalizationSource.Instance.PluralFormat(RecycleChunkSize, "Cleanup.Target.ObjectWord"));
 
-    public string CancelCaption => CancelRequested ? "Остановка запрошена…" : "Остановить удаление";
+    public string CancelCaption => LocalizationSource.Instance.Get(CancelRequested ? "Dialog.Delete.CancelRequested" : "Dialog.Delete.CancelAction");
 
-    public string FreedCaption => !_allPermanent && !IsMixed ? "В корзину" : "Освобождено";
+    public string FreedCaption => LocalizationSource.Instance.Get(!_allPermanent && !IsMixed ? "Dialog.Delete.FreedBin" : "Dialog.Delete.FreedDone");
 
     public bool IsChunkStalled => IsChunkRunning && ChunkElapsedText is not null;
 
-    protected override string RunningStatus => "Удаление…";
+    protected override string RunningStatus => LocalizationSource.Instance.Get("Dialog.Delete.Running");
 
     protected override bool CloseResult => _deleted > 0;
 
@@ -190,7 +193,7 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
 
     internal static string? DescribeBatch(int firstIndex, int lastIndex, int total)
     {
-        return firstIndex == lastIndex ? null : $"объекты {firstIndex + 1}–{lastIndex + 1} из {total}";
+        return firstIndex == lastIndex ? null : LocalizationSource.Instance.Format("Dialog.Delete.ItemsSpan", firstIndex + 1, lastIndex + 1, total);
     }
 
     internal static string? DescribeElapsed(TimeSpan elapsed)
@@ -201,8 +204,8 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
         }
 
         return elapsed.TotalSeconds < 60
-            ? $"идёт {(int)elapsed.TotalSeconds} с"
-            : $"идёт {PerformanceText.Duration(elapsed)}";
+            ? LocalizationSource.Instance.Format("Dialog.Delete.ElapsedSeconds", (int)elapsed.TotalSeconds)
+            : LocalizationSource.Instance.Format("Dialog.Delete.ElapsedDuration", PerformanceText.Duration(elapsed));
     }
 
     internal static int FirstUnfinished(IReadOnlyList<DeleteRowViewModel> rows, int firstIndex, int lastIndex)

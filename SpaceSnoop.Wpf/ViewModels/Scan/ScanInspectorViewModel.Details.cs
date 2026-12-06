@@ -38,10 +38,36 @@ public sealed partial class ScanInspectorViewModel
     {
         if (dirCount > 0 && fileCount > 0)
         {
-            return "Папки и файлы";
+            return LocalizationSource.Instance.Get("Scan.Inspector.KindMixed");
         }
 
-        return dirCount > 0 ? "Каталоги" : "Файлы";
+        return LocalizationSource.Instance.Get(dirCount > 0 ? "Scan.Inspector.KindDirectories" : "Scan.Inspector.KindFiles");
+    }
+
+    internal void RefreshLanguage()
+    {
+        if (!HasSelection)
+        {
+            return;
+        }
+
+        if (IsMultiSelection)
+        {
+            Title = $"{_multiTotalCount:N0} {LocalizationSource.Instance.PluralWord(_multiTotalCount, "Scan.Inspector.ObjectWord")}";
+            KindText = ResolveMultiSelectionKind(_multiDirCount, _multiFileCount);
+            FileCountText = _multiFileCount.ToString("N0");
+            DirCountText = _multiDirCount.ToString("N0");
+            Path = _selectedTopNodes.Count <= 4
+                ? string.Join(Environment.NewLine, _selectedTopNodes.Select(static n => n.AbsolutePath))
+                : $"{string.Join(Environment.NewLine, _selectedTopNodes.Take(4).Select(static n => n.AbsolutePath))}{Environment.NewLine}{LocalizationSource.Instance.Format("Scan.Inspector.MoreItems", (_selectedTopNodes.Count - 4).ToString("N0"))}";
+            TotalSizeText = SizeFormatter.Format(CalculateCombinedBytes(_selectedTopNodes));
+            return;
+        }
+
+        if (Node is not null)
+        {
+            Show(Node);
+        }
     }
 
     private void TryCopy(string? value)
@@ -195,7 +221,9 @@ public sealed partial class ScanInspectorViewModel
 
         MoreChildrenCount = Math.Max(0, visibleCount - limit);
         HasMoreChildren = MoreChildrenCount > 0;
-        MoreChildrenText = HasMoreChildren ? $"…ещё {MoreChildrenCount}" : string.Empty;
+        MoreChildrenText = HasMoreChildren
+            ? LocalizationSource.Instance.Format("Scan.Inspector.MoreItems", MoreChildrenCount)
+            : string.Empty;
 
         OnPropertyChanged(nameof(HasTopChildren));
     }
@@ -275,48 +303,48 @@ public sealed partial class ScanInspectorViewModel
 
         if (IsMultiSelection)
         {
-            builder.AppendLine($"Выбрано: {Title}");
-            builder.AppendLine($"Тип: {KindText}");
-            builder.AppendLine($"Общий размер: {TotalSizeText}");
-            builder.AppendLine($"Файлов: {FileCountText}");
-            builder.AppendLine($"Каталогов: {DirCountText}");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailSelected", Title));
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailType", KindText));
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailTotalSize", TotalSizeText));
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailFiles", FileCountText));
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailDirectories", DirCountText));
             builder.AppendLine(string.Join(Environment.NewLine, _selectedTopNodes.Select(static n => n.AbsolutePath)));
             return builder.ToString();
         }
 
-        builder.AppendLine($"Название: {Title}");
-        builder.AppendLine($"Путь: {Path}");
-        builder.AppendLine($"Тип: {KindText}");
-        builder.AppendLine($"Общий размер: {TotalSizeText}");
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailName", Title));
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailPath", Path));
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailType", KindText));
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailTotalSize", TotalSizeText));
 
         if (HasOwnSize)
         {
-            builder.AppendLine($"Свои файлы: {OwnSizeText}");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailOwnFiles", OwnSizeText));
         }
 
         if (ShowParentShare)
         {
-            builder.AppendLine($"Доля родителя: {ShareOfParentText}");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailParentShare", ShareOfParentText));
         }
 
         if (ShowRootShare)
         {
-            builder.AppendLine($"Доля корня: {ShareOfRootText}");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailRootShare", ShareOfRootText));
         }
 
         if (ShowDriveShare)
         {
-            builder.AppendLine($"Доля диска: {DriveShareText} ({DriveShareHint})");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailDriveShare", DriveShareText, DriveShareHint));
         }
 
         if (IsDirectory)
         {
-            builder.AppendLine($"Файлов: {FileCountText}");
-            builder.AppendLine($"Подкаталогов: {DirCountText}");
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailFiles", FileCountText));
+            builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailSubdirectories", DirCountText));
         }
 
-        builder.AppendLine($"Создан: {CreationDateText}");
-        builder.AppendLine($"Последний доступ: {LastAccessText}");
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailCreated", CreationDateText));
+        builder.AppendLine(LocalizationSource.Instance.Format("Scan.Inspector.DetailLastAccess", LastAccessText));
 
         return builder.ToString();
     }

@@ -123,9 +123,10 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
 
     public bool IsBusy => IsScanning || IsExporting;
 
-    public int MarkedCount => Marks.MarkedCount;
+    [ObservableProperty]
+    private IReadOnlyList<SegmentOption> _viewModes;
 
-    public IReadOnlyList<SegmentOption> ViewModes { get; }
+    public int MarkedCount => Marks.MarkedCount;
 
     public bool DuplicatesEnabled => Preferences.DuplicatesEnabled;
 
@@ -271,6 +272,7 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
         Roots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(StaleResultCaption));
 
         ViewModes = BuildViewModes(preferences.DuplicatesEnabled);
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
 
         LoadSettings();
         Drives.LoadDriveLabels();
@@ -280,13 +282,23 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
     {
         List<SegmentOption> modes =
         [
-            new(PackIconLucideKind.FolderTree, "Дерево", "Дерево каталогов с тепловой подсветкой"),
-            new(PackIconLucideKind.Map, "Карта", "Карта занятого места (treemap)"),
+            new(
+                PackIconLucideKind.FolderTree,
+                LocalizationSource.Instance.Get("Scan.ViewMode.Tree"),
+                LocalizationSource.Instance.Get("Scan.ViewMode.TreeTip")),
+            new(
+                PackIconLucideKind.Map,
+                LocalizationSource.Instance.Get("Scan.ViewMode.Treemap"),
+                LocalizationSource.Instance.Get("Scan.ViewMode.TreemapTip")),
         ];
 
         if (duplicates)
         {
-            modes.Add(new(PackIconLucideKind.CopyCheck, "Дубликаты", "Одинаковые файлы, найденные сличением содержимого"));
+            modes.Add(
+                new(
+                    PackIconLucideKind.CopyCheck,
+                    LocalizationSource.Instance.Get("Scan.ViewMode.Duplicates"),
+                    LocalizationSource.Instance.Get("Scan.ViewMode.DuplicatesTip")));
         }
 
         return modes;
@@ -452,7 +464,7 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task BrowseAsync()
     {
-        if (_filePicker.PickFolder("Выберите каталог для сканирования") is not { } path)
+        if (_filePicker.PickFolder(LocalizationSource.Instance.Get("Scan.PickFolderTitle")) is not { } path)
         {
             return;
         }

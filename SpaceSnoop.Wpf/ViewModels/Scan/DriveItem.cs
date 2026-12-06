@@ -59,10 +59,10 @@ public sealed class DriveItem : ObservableObject
     public DriveUsageLevel UsageLevel => HasUsage ? LevelFor(UsedRatio) : DriveUsageLevel.None;
 
     public string? SizeCaption => HasUsage
-        ? $"занято {SizeFormatter.Format(UsedBytes)} из {SizeFormatter.Format(TotalSize)}"
+        ? LocalizationSource.Instance.Format("Scan.Drive.UsedCaption", SizeFormatter.Format(UsedBytes), SizeFormatter.Format(TotalSize))
         : null;
 
-    public string? Caption => SizeCaption ?? (IsMissingMedia ? "нет носителя" : null);
+    public string? Caption => SizeCaption ?? (IsMissingMedia ? LocalizationSource.Instance.Get("Scan.Drive.NoMedia") : null);
 
     public string? RatioCaption => HasUsage ? $"{Math.Round(UsedRatio * 100)} %" : null;
 
@@ -74,10 +74,18 @@ public sealed class DriveItem : ObservableObject
     {
         get
         {
-            var kind = IsDirectory ? "Каталог" : "Диск";
+            var kind = LocalizationSource.Instance.Get(IsDirectory ? "Scan.Drive.KindDirectory" : "Scan.Drive.KindDrive");
 
             return Caption is { } caption ? $"{kind} {Title}, {caption}" : $"{kind} {Title}";
         }
+    }
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(SizeCaption));
+        OnPropertyChanged(nameof(Caption));
+        OnPropertyChanged(nameof(TypeHint));
+        OnPropertyChanged(nameof(AutomationName));
     }
 
     public DriveItem(string path)
@@ -157,10 +165,10 @@ public sealed class DriveItem : ObservableObject
     {
         return type switch
         {
-            DriveType.Removable => "съёмный",
-            DriveType.Network => "сетевой",
-            DriveType.CDRom => "оптический",
-            DriveType.Ram => "в памяти",
+            DriveType.Removable => LocalizationSource.Instance.Get("Scan.Drive.TypeRemovable"),
+            DriveType.Network => LocalizationSource.Instance.Get("Scan.Drive.TypeNetwork"),
+            DriveType.CDRom => LocalizationSource.Instance.Get("Scan.Drive.TypeOptical"),
+            DriveType.Ram => LocalizationSource.Instance.Get("Scan.Drive.TypeRam"),
             _ => null,
         };
     }

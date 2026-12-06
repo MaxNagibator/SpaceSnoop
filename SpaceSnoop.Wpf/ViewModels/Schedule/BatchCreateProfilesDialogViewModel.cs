@@ -41,7 +41,7 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Создать пачку профилей";
+    public string Title => LocalizationSource.Instance.Get("Schedule.Batch.Title");
 
     public bool PathSuggest { get; }
 
@@ -49,13 +49,18 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public IReadOnlyList<SegmentOption> Winners => SyncOptions.Winners;
 
-    public IReadOnlyList<string> SortOptions { get; } = ["Имя (А–Я)", "Имя (Я–А)", "Сначала новые"];
+    public IReadOnlyList<string> SortOptions { get; } =
+    [
+        LocalizationSource.Instance.Get("Schedule.Batch.SortAZ"),
+        LocalizationSource.Instance.Get("Schedule.Batch.SortZA"),
+        LocalizationSource.Instance.Get("Schedule.Batch.SortNewFirst"),
+    ];
 
     public IReadOnlyList<SegmentOption> SortSegmentOptions { get; } =
     [
-        new(PackIconLucideKind.ArrowDownAZ, "Имя (А–Я)", "Сортировать пары по имени от А до Я"),
-        new(PackIconLucideKind.ArrowUpZA, "Имя (Я–А)", "Сортировать пары по имени от Я до А"),
-        new(PackIconLucideKind.Sparkles, "Сначала новые", "Сначала пары, для которых ещё нет профиля"),
+        new(PackIconLucideKind.ArrowDownAZ, LocalizationSource.Instance.Get("Schedule.Batch.SortAZ"), LocalizationSource.Instance.Get("Schedule.Batch.SortAZTip")),
+        new(PackIconLucideKind.ArrowUpZA, LocalizationSource.Instance.Get("Schedule.Batch.SortZA"), LocalizationSource.Instance.Get("Schedule.Batch.SortZATip")),
+        new(PackIconLucideKind.Sparkles, LocalizationSource.Instance.Get("Schedule.Batch.SortNewFirst"), LocalizationSource.Instance.Get("Schedule.Batch.SortNewFirstTip")),
     ];
 
     public int SelectedSort
@@ -97,12 +102,12 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
         _ => PackIconLucideKind.ArrowRight,
     };
 
-    public string DirectionHint => SelectedModeIndex switch
+    public string DirectionHint => LocalizationSource.Instance.Get(SelectedModeIndex switch
     {
-        1 => "Направление: справа налево. Клик – сменить, ПКМ – поменять каталоги местами.",
-        2 => "Направление: двустороннее. Клик – сменить, ПКМ – поменять каталоги местами.",
-        _ => "Направление: слева направо. Клик – сменить, ПКМ – поменять каталоги местами.",
-    };
+        1 => "Sync.Setup.DirectionRightToLeftTip",
+        2 => "Sync.Setup.DirectionBidirectionalTip",
+        _ => "Sync.Setup.DirectionLeftToRightTip",
+    });
 
     public ObservableCollection<BatchPairRow> Rows { get; } = [];
 
@@ -114,11 +119,11 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public int SelectableCount => Rows.Count(row => row.IsSelectable);
 
-    public string SelectionSummary => $"Отмечено: {SelectedCount} из {SelectableCount}";
+    public string SelectionSummary => LocalizationSource.Instance.Format("Schedule.Batch.SelectionSummary", SelectedCount, SelectableCount);
 
     public string CreateCaption => SelectedCount > 0
-        ? $"Создать {Plural.Format(SelectedCount, "профиль", "профиля", "профилей")}"
-        : "Создать профили";
+        ? LocalizationSource.Instance.Format("Schedule.Batch.CreateCount", LocalizationSource.Instance.PluralFormat(SelectedCount, "Schedule.Batch.ProfilePlural"))
+        : LocalizationSource.Instance.Get("Schedule.Batch.CreateDefault");
 
     public bool? AllSelected
     {
@@ -201,7 +206,7 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     private void Browse(Action<string> assign)
     {
-        if (_filePicker.PickFolder("Выберите каталог") is { } path)
+        if (_filePicker.PickFolder(LocalizationSource.Instance.Get("Sync.Setup.PickFolder")) is { } path)
         {
             assign(path);
         }

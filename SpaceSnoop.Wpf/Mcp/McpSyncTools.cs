@@ -91,7 +91,7 @@ internal sealed class McpSyncTools(
                 McpFormat.DescribeDeferredNavigation(comparison.Deferred),
                 comparison.Ignored.Count == 0
                     ? null
-                    : $"Параметры {string.Join(", ", comparison.Ignored)} не применены: изменяющие операции выключены в настройках приложения.")));
+                    : LocalizationSource.Instance.Format("Mcp.Sync.IgnoredMutationsNotice", string.Join(", ", comparison.Ignored)))));
     }
 
     public async Task<string> SyncCurrentAsync(bool dryRun, int entryLimit, CancellationToken cancellationToken)
@@ -106,7 +106,7 @@ internal sealed class McpSyncTools(
 
             if (captured.Plan is null)
             {
-                throw new McpException("На странице «Синхронизация» сравнение ещё не выполнялось. Запустите open_sync с compare=true или compare_directories.");
+                throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.NoComparison"));
             }
 
             var model = await Task.Run(captured.Plan, cancellationToken).ConfigureAwait(false);
@@ -134,14 +134,14 @@ internal sealed class McpSyncTools(
             {
                 logger.McpToolRejected("sync_current", "на сетевом хранилище нет корзины Windows, а план содержит удаление");
 
-                throw new McpException("Синхронизация через MCP отклонена: на сетевом хранилище нет корзины Windows, а план содержит удаление.");
+                throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.NetworkDeleteRefused"));
             }
 
             var run = McpDispatch.Run(() =>
             {
                 EnsureSyncReady();
                 logger.McpMutationRequested("sync_current", $"«{sync.LeftPath}» → «{sync.RightPath}», режим {sync.Mode}, зеркало {sync.Mirror}");
-                notifier.Notify("Агент запустил синхронизацию", StatusSeverity.Warning);
+                notifier.Notify(LocalizationSource.Instance.Get("Mcp.Sync.StartedToast"), StatusSeverity.Warning);
 
                 return sync.SyncFromAutomationAsync(cancellationToken);
             });
@@ -157,8 +157,7 @@ internal sealed class McpSyncTools(
 
         if (outcome is null)
         {
-            throw new McpException(
-                "Синхронизация не доведена до конца: операция отменена или сравнение сброшено. Часть файлов могла быть уже перенесена – сравните каталоги заново.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.Interrupted"));
         }
 
         var report = outcome.Report;
@@ -188,24 +187,24 @@ internal sealed class McpSyncTools(
     {
         if (!sync.HasComparison)
         {
-            throw new McpException("Сначала выполните сравнение: open_sync с compare=true.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.CompareFirst"));
         }
 
         if (sync.IsBusy)
         {
-            throw new McpException("Страница «Синхронизация» сейчас занята другой операцией.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.PageBusy"));
         }
 
         if (sync.HasPendingConflicts)
         {
-            throw new McpException("Есть неразрешённые спорные элементы – разрешите их в приложении.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.UnresolvedConflicts"));
         }
 
         if (sync.PlanFreshness != SyncPlanFreshness.Fresh)
         {
             logger.McpToolRejected("sync_current", "план уже исполнен");
 
-            throw new McpException("План уже исполнен – выполните сравнение заново: open_sync с compare=true.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.PlanStale"));
         }
     }
 
@@ -222,7 +221,7 @@ internal sealed class McpSyncTools(
 
         if (build is null)
         {
-            throw new McpException("На странице «Синхронизация» сравнение ещё не выполнялось. Запустите open_sync с compare=true или compare_directories.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.NoComparison"));
         }
 
         return BuildJsonAsync(build, cancellationToken);
@@ -241,7 +240,7 @@ internal sealed class McpSyncTools(
         if (sync.IsBusy)
         {
             logger.McpToolRejected("open_sync", "страница занята операцией");
-            throw new McpException("Страница «Синхронизация» сейчас занята другой операцией.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Sync.PageBusy"));
         }
 
         ApplySyncPaths(targetLeft, targetRight, targetMode, exclusions);
@@ -252,9 +251,9 @@ internal sealed class McpSyncTools(
         notifier.Notify(
             (compare, deferred) switch
             {
-                (true, _) => $"Агент запустил сравнение: {targetLeft} → {targetRight}",
-                (false, true) => "Агент подготовил страницу «Синхронизация»",
-                _ => "Агент открыл страницу «Синхронизация»",
+                (true, _) => LocalizationSource.Instance.Format("Mcp.Sync.CompareToast", targetLeft, targetRight),
+                (false, true) => LocalizationSource.Instance.Get("Mcp.Sync.PreparedToast"),
+                _ => LocalizationSource.Instance.Get("Mcp.Sync.OpenedToast"),
             });
 
         return (compare ? sync.CompareFromAutomationAsync(cancellationToken) : null, deferred, ignored);
