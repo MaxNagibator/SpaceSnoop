@@ -821,7 +821,7 @@
   "Logs.SearchPlaceholder": "Поиск по сообщению",
   "Logs.SearchTip": "Подстрока в сообщении (без регистра)",
   "Logs.SourcePlaceholder": "Источник, например A,!B",
-  "Logs.SourceTip": "SourceContext через запятую; префикс ! — исключить (например: A,!B)",
+  "Logs.SourceTip": "SourceContext через запятую; префикс ! – исключить (например: A,!B)",
   "Logs.Pause": "Пауза",
   "Logs.PauseTip": "Приостановить поток логов",
   "Logs.Resume": "Возобновить",
