@@ -402,3 +402,6 @@ FodyWeavers.xsd
 .idea/
 
 *.received.*
+
+# Test scratch and UI capture artifacts
+.kc/

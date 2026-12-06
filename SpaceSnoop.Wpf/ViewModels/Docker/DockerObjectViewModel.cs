@@ -18,9 +18,14 @@ public sealed partial class DockerObjectViewModel(DockerObject model) : Observab
     public bool InUse => model.InUse;
     public bool CanRemove => !InUse;
 
-    public string DeleteTooltip => InUse
-        ? "Объект используется. Остановите контейнер и освободите связанные образы или тома перед удалением."
-        : "Удалить безвозвратно";
+    public string DeleteTooltip => LocalizationSource.Instance.Get(
+        InUse ? "Docker.ObjectInUseTip" : "Docker.ObjectRemoveTip");
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Size));
+        OnPropertyChanged(nameof(DeleteTooltip));
+    }
 
     public PackIconLucideKind IconKind => IconFor(model.Kind);
 

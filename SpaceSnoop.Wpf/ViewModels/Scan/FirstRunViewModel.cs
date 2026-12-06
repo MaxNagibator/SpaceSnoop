@@ -23,9 +23,8 @@ public sealed partial class FirstRunViewModel : ObservableObject
 
     public bool NeedsElevation => !IsElevated;
 
-    public string FastScanHint => IsElevated
-        ? "Целый диск читается по таблице файлов, а не папка за папкой: в несколько раз быстрее, и закрытые системные папки тоже попадают в итог. Отдельную папку программа обходит как обычно."
-        : "Целый диск читается по таблице файлов, а не папка за папкой: в несколько раз быстрее, и закрытые системные папки тоже попадают в итог. Нужны права администратора – программа перезапустится, Windows спросит разрешение.";
+    public string FastScanHint => LocalizationSource.Instance.Get(
+        IsElevated ? "Scan.FirstRun.FastScanElevated" : "Scan.FirstRun.FastScanUnelevated");
 
     public bool FastScan
     {
@@ -95,6 +94,7 @@ public sealed partial class FirstRunViewModel : ObservableObject
         scan.PropertyChanged += OnScanChanged;
         operations.PropertyChanged += OnOperationsChanged;
         settings.Changed += OnSettingsChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnPropertyChanged(nameof(FastScanHint)));
     }
 
     internal void ShowForAutomation(bool isElevated)

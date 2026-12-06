@@ -17,7 +17,7 @@ public static class NetworkErrorText
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        var target = string.IsNullOrWhiteSpace(path) ? "сетевой путь" : path.Trim();
+        var target = string.IsNullOrWhiteSpace(path) ? CoreLoc.Get("NetworkError.FallbackTarget") : path.Trim();
         var host = UncPath.GetHost(target);
 
         return ExtractWin32ErrorCode(exception) switch
@@ -56,33 +56,31 @@ public static class NetworkErrorText
 
     private static string DescribeAccessDenied(string target, bool isElevated)
     {
-        return isElevated
-            ? $"Нет доступа к «{target}»: сеанс администратора не видит временный вход Проводника. Сохраните учётные данные для сервера в Диспетчере учётных данных Windows или запустите SpaceSnoop без прав администратора – чтение $MFT для сети всё равно не используется."
-            : $"Нет доступа к «{target}». Проверьте права и учётные данные для сервера в Диспетчере учётных данных Windows.";
+        return CoreLoc.Format(isElevated ? "NetworkError.AccessDeniedElevated" : "NetworkError.AccessDenied", target);
     }
 
     private static string DescribeLogonFailure(string target, bool isElevated)
     {
-        return isElevated
-            ? $"Не удалось войти на «{target}» (неверный логин или пароль, либо учётные данные недоступны в сеансе администратора). Сохраните учётные данные для сервера в Диспетчере учётных данных Windows или запустите SpaceSnoop без прав администратора – чтение $MFT для сети всё равно не используется."
-            : $"Неверное имя пользователя или пароль для «{target}». Проверьте или обновите учётные данные в Диспетчере учётных данных Windows.";
+        return CoreLoc.Format(isElevated ? "NetworkError.LogonFailureElevated" : "NetworkError.LogonFailure", target);
     }
 
     private static string DescribeCredentialConflict(string target, string? host)
     {
-        var server = string.IsNullOrEmpty(host) ? "этому серверу" : $"серверу «{host}»";
-        return $"Конфликт учётных данных для «{target}»: Windows запрещает два одновременных подключения к {server} под разными логинами. Закройте прежнее подключение или обратитесь по IP-адресу.";
+        var server = string.IsNullOrEmpty(host)
+            ? CoreLoc.Get("NetworkError.ServerThis")
+            : CoreLoc.Format("NetworkError.ServerNamed", host);
+        return CoreLoc.Format("NetworkError.CredentialConflict", target, server);
     }
 
     private static string DescribeBadNetPath(string target, string? host)
     {
         return string.IsNullOrEmpty(host)
-            ? $"Сетевой путь «{target}» недоступен. Проверьте имя сервера и подключение к сети."
-            : $"Сервер «{host}» или путь «{target}» недоступен. Проверьте имя сервера и подключение к сети.";
+            ? CoreLoc.Format("NetworkError.BadNetPathNoHost", target)
+            : CoreLoc.Format("NetworkError.BadNetPath", host, target);
     }
 
     private static string DescribeBadNetName(string target)
     {
-        return $"Сетевая папка «{target}» не найдена на сервере. Проверьте имя общей папки и права доступа.";
+        return CoreLoc.Format("NetworkError.BadNetName", target);
     }
 }

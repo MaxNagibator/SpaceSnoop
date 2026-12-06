@@ -18,8 +18,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "TempFiles",
-                Name = "Временные файлы",
-                Description = "Каталог %TEMP% текущего пользователя",
+                Name = CoreLoc.Get("Cleanup.Target.TempFiles.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.TempFiles.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.GetTempPath(),
                 MinimumAge = age,
@@ -27,8 +27,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "SystemTemp",
-                Name = "Временные файлы системы",
-                Description = @"Каталог Windows\Temp",
+                Name = CoreLoc.Get("Cleanup.Target.SystemTemp.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.SystemTemp.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "Temp"),
                 MinimumAge = age,
@@ -36,8 +36,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "WindowsUpdate",
-                Name = "Кэш обновлений Windows",
-                Description = "Скачанные пакеты Центра обновления",
+                Name = CoreLoc.Get("Cleanup.Target.WindowsUpdate.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.WindowsUpdate.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, @"SoftwareDistribution\Download"),
                 MinimumAge = age,
@@ -45,8 +45,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "DeliveryOptimization",
-                Name = "Кэш доставки обновлений",
-                Description = "Пакеты Центра обновления и магазина, сохранённые службой Delivery Optimization",
+                Name = CoreLoc.Get("Cleanup.Target.DeliveryOptimization.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.DeliveryOptimization.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"),
                 MinimumAge = age,
@@ -54,8 +54,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "Prefetch",
-                Name = "Prefetch",
-                Description = "Данные предзагрузки приложений, Windows наполнит их заново",
+                Name = CoreLoc.Get("Cleanup.Target.Prefetch.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.Prefetch.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "Prefetch"),
                 MinimumAge = age,
@@ -63,8 +63,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "Thumbnails",
-                Name = "Кэш эскизов",
-                Description = "Файлы thumbcache_* проводника",
+                Name = CoreLoc.Get("Cleanup.Target.Thumbnails.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.Thumbnails.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, @"Microsoft\Windows\Explorer"),
                 SearchPattern = "thumbcache_*",
@@ -74,8 +74,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "DirectXShaderCache",
-                Name = "Кэш шейдеров DirectX",
-                Description = "Скомпилированные шейдеры DirectX – игры и приложения создадут их заново",
+                Name = CoreLoc.Get("Cleanup.Target.DirectXShaderCache.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.DirectXShaderCache.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, "D3DSCache"),
                 MinimumAge = age,
@@ -83,8 +83,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "GpuShaderCache",
-                Name = "Кэш шейдеров видеокарты",
-                Description = "Скомпилированные шейдеры драйверов NVIDIA, AMD и Intel – пересобираются автоматически",
+                Name = CoreLoc.Get("Cleanup.Target.GpuShaderCache.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.GpuShaderCache.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Paths =
                 [
@@ -105,16 +105,16 @@ public static class CleanupCatalog
             new()
             {
                 Id = "RecycleBin",
-                Name = "Корзина",
-                Description = "Удалённые файлы всех томов",
+                Name = CoreLoc.Get("Cleanup.Target.RecycleBin.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.RecycleBin.Description"),
                 Kind = CleanupTargetKind.RecycleBin,
                 MinimumAge = TimeSpan.Zero,
             },
             new()
             {
                 Id = "ErrorReports",
-                Name = "Отчёты об ошибках",
-                Description = "Дампы аварийно завершившихся программ",
+                Name = CoreLoc.Get("Cleanup.Target.ErrorReports.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.ErrorReports.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, "CrashDumps"),
                 MinimumAge = age,
@@ -122,8 +122,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "WindowsErrorReporting",
-                Name = "Системные отчёты об ошибках",
-                Description = "Архив и очередь отчётов службы Windows Error Reporting",
+                Name = CoreLoc.Get("Cleanup.Target.WindowsErrorReporting.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.WindowsErrorReporting.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Paths =
                 [
@@ -136,8 +136,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "LiveKernelReports",
-                Name = "Дампы сбоев ядра и драйверов",
-                Description = @"Дампы нефатальных сбоев ядра и видеодрайвера в Windows\LiveKernelReports",
+                Name = CoreLoc.Get("Cleanup.Target.LiveKernelReports.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.LiveKernelReports.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "LiveKernelReports"),
                 SearchPattern = "*.dmp",
@@ -146,13 +146,29 @@ public static class CleanupCatalog
             new()
             {
                 Id = "OldWindowsInstallation",
-                Name = "Предыдущая установка Windows",
-                Description = @"Каталог Windows.old, удаляется штатным средством системы",
+                Name = CoreLoc.Get("Cleanup.Target.OldWindowsInstallation.Name"),
+                Description = CoreLoc.Get("Cleanup.Target.OldWindowsInstallation.Description"),
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(systemDrive, "Windows.old"),
                 Supported = false,
                 MinimumAge = TimeSpan.Zero,
             },
         ];
+    }
+
+    public static string NameFor(CleanupTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var key = $"Cleanup.Target.{target.Id}.Name";
+        var localized = CoreLoc.Get(key);
+        return string.Equals(localized, key, StringComparison.Ordinal) ? target.Name : localized;
+    }
+
+    public static string DescriptionFor(CleanupTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var key = $"Cleanup.Target.{target.Id}.Description";
+        var localized = CoreLoc.Get(key);
+        return string.Equals(localized, key, StringComparison.Ordinal) ? target.Description : localized;
     }
 }

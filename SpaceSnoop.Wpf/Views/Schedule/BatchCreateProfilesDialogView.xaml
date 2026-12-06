@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Schedule"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -56,7 +57,7 @@
 
         <StackPanel Grid.Row="1"
                     Margin="0,16,0,0">
-            <TextBlock Text="Каждая подпапка источника превращается в профиль с зеркальным приёмником."
+            <TextBlock Text="{loc:Tr Ui.Schedule.Batch.Desc}"
                        Style="{StaticResource TextBlock.Subtle}"
                        TextWrapping="Wrap"
                        Margin="0,0,0,12" />
@@ -80,8 +81,8 @@
                     <Border Style="{StaticResource EndpointChip}"
                             Background="{DynamicResource Accent.Soft}"
                             BorderBrush="{DynamicResource Sync.LeftOnly}"
-                            ToolTip="Родитель-источник">
-                        <TextBlock Text="Л"
+                            ToolTip="{loc:Tr Ui.Schedule.Batch.LeftChipTip}">
+                        <TextBlock Text="{loc:Tr Ui.Schedule.Batch.LeftChip}"
                                    FontWeight="Bold"
                                    FontSize="{DynamicResource Font.Size.XS}"
                                    HorizontalAlignment="Center"
@@ -134,8 +135,8 @@
                     <Border Style="{StaticResource EndpointChip}"
                             Background="{DynamicResource State.InfoSoft}"
                             BorderBrush="{DynamicResource Sync.RightOnly}"
-                            ToolTip="Родитель-приёмник">
-                        <TextBlock Text="П"
+                            ToolTip="{loc:Tr Ui.Schedule.Batch.RightChipTip}">
+                        <TextBlock Text="{loc:Tr Ui.Schedule.Batch.RightChip}"
                                    FontWeight="Bold"
                                    FontSize="{DynamicResource Font.Size.XS}"
                                    HorizontalAlignment="Center"
@@ -150,8 +151,8 @@
                          behaviors:PathSuggest.Enabled="{Binding PathSuggest}"
                          Style="{StaticResource TextBox.Toolbar}"
                          VerticalAlignment="Center"
-                         AutomationProperties.Name="Родитель-источник"
-                         ToolTip="Родитель-источник" />
+                         AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.LeftChipTip}"
+                         ToolTip="{loc:Tr Ui.Schedule.Batch.LeftChipTip}" />
                 <Button Grid.Row="0"
                         Grid.Column="2"
                         Style="{StaticResource Button.Ghost}"
@@ -160,8 +161,8 @@
                         Padding="10,6"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        AutomationProperties.Name="Выбрать родителя-источник"
-                        ToolTip="Выбрать каталог">
+                        AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.PickSourceName}"
+                        ToolTip="{loc:Tr Ui.Schedule.Batch.PickFolderTip}">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
                                               Width="14"
                                               Height="14" />
@@ -174,8 +175,8 @@
                          Style="{StaticResource TextBox.Toolbar}"
                          VerticalAlignment="Center"
                          Margin="0,16,0,0"
-                         AutomationProperties.Name="Родитель-приёмник"
-                         ToolTip="Родитель-приёмник" />
+                         AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.RightChipTip}"
+                         ToolTip="{loc:Tr Ui.Schedule.Batch.RightChipTip}" />
                 <Button Grid.Row="1"
                         Grid.Column="2"
                         Style="{StaticResource Button.Ghost}"
@@ -184,8 +185,8 @@
                         Padding="10,6"
                         Margin="8,16,0,0"
                         VerticalAlignment="Center"
-                        AutomationProperties.Name="Выбрать родителя-приёмник"
-                        ToolTip="Выбрать каталог">
+                        AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.PickDestName}"
+                        ToolTip="{loc:Tr Ui.Schedule.Batch.PickFolderTip}">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderOpen}"
                                               Width="14"
                                               Height="14" />
@@ -201,21 +202,21 @@
                      SelectedIndex="{Binding SelectedModeIndex}"
                      VerticalAlignment="Center"
                      Margin="0,0,16,8"
-                     AutomationProperties.Name="Направление синхронизации" />
+                     AutomationProperties.Name="{loc:Tr Ui.Overview.Row.DirectionName}" />
             <ListBox Style="{StaticResource ListBox.Segmented}"
                      ItemsSource="{Binding Winners}"
                      SelectedIndex="{Binding SelectedWinnerIndex}"
                      VerticalAlignment="Center"
                      Margin="0,0,16,8"
                      Visibility="{Binding WinnerApplicable, Converter={StaticResource BoolToVisibility}}"
-                     ToolTip="Победитель (двусторонний): решает изменённые файлы; при зеркале – что удалять на проигравшей стороне."
-                     AutomationProperties.Name="Победитель в двустороннем режиме" />
-            <CheckBox Content="Зеркало"
+                     ToolTip="{loc:Tr Ui.Schedule.Batch.WinnerTip}"
+                     AutomationProperties.Name="{loc:Tr Ui.Overview.Row.WinnerName}" />
+            <CheckBox Content="{loc:Tr Ui.Schedule.Bulk.Mirror}"
                       IsChecked="{Binding Mirror}"
                       IsEnabled="{Binding MirrorApplicable}"
                       VerticalAlignment="Center"
                       Margin="0,0,16,8" />
-            <CheckBox Content="Выбрать все"
+            <CheckBox Content="{loc:Tr Ui.Schedule.SelectAll}"
                       IsChecked="{Binding AllSelected}"
                       VerticalAlignment="Center"
                       Margin="0,0,16,8"
@@ -225,20 +226,20 @@
                      SelectedIndex="{Binding SelectedSort}"
                      VerticalAlignment="Center"
                      Margin="0,0,16,8"
-                     AutomationProperties.Name="Сортировка пар"
-                     ToolTip="Сортировка пар"
+                     AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.SortName}"
+                     ToolTip="{loc:Tr Ui.Schedule.Batch.SortName}"
                      Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}" />
             <StackPanel keepshell:StretchWrapPanel.Stretch="True"
                         VerticalAlignment="Center"
                         Margin="0,0,0,8">
-                <TextBlock Text="Исключения (через запятую)"
+                <TextBlock Text="{loc:Tr Ui.Schedule.Card.Exclusions}"
                            Style="{StaticResource Caption}"
                            TextWrapping="Wrap"
                            Margin="0,0,0,4" />
                 <TextBox Text="{Binding Exclusions, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource TextBox.Toolbar}"
-                         AutomationProperties.Name="Исключения"
-                         ToolTip="Исключения (через запятую)" />
+                         AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.ExclusionsName}"
+                         ToolTip="{loc:Tr Ui.Schedule.Card.Exclusions}" />
             </StackPanel>
         </keepshell:StretchWrapPanel>
 
@@ -247,7 +248,7 @@
                 MinHeight="120"
                 MaxHeight="280">
             <Grid>
-                <TextBlock Text="Укажите родительские каталоги – ниже появятся пары."
+                <TextBlock Text="{loc:Tr Ui.Schedule.Batch.EmptyHint}"
                            Style="{StaticResource TextBlock.Subtle}"
                            TextWrapping="Wrap"
                            VerticalAlignment="Center"
@@ -255,7 +256,7 @@
                            Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
 
                 <ListBox ItemsSource="{Binding Rows}"
-                         AutomationProperties.Name="Пары профилей"
+                         AutomationProperties.Name="{loc:Tr Ui.Schedule.Batch.PairsName}"
                          HorizontalContentAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
@@ -272,8 +273,15 @@
                                           IsChecked="{Binding Include}"
                                           IsEnabled="{Binding IsSelectable}"
                                           VerticalAlignment="Center"
-                                          Margin="0,0,10,0"
-                                          AutomationProperties.Name="{Binding Name, StringFormat='Создавать профиль {0}'}" />
+                                          Margin="0,0,10,0">
+                                    <AutomationProperties.Name>
+                                        <MultiBinding Converter="{x:Static loc:LocFormatConverter.Instance}">
+                                            <Binding Path="[Ui.Schedule.Batch.IncludeNameFormat]"
+                                                     Source="{x:Static loc:LocalizationSource.Instance}" />
+                                            <Binding Path="Name" />
+                                        </MultiBinding>
+                                    </AutomationProperties.Name>
+                                </CheckBox>
 
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Text="{Binding Name}"
@@ -292,7 +300,7 @@
                                 </StackPanel>
 
                                 <TextBlock Grid.Column="2"
-                                           Text="уже есть"
+                                           Text="{loc:Tr Ui.Schedule.Batch.AlreadyExists}"
                                            VerticalAlignment="Center"
                                            Margin="10,0,0,0"
                                            Foreground="{DynamicResource State.WarningText}"
@@ -322,7 +330,7 @@
                         HorizontalAlignment="Right">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CancelCommand}"
-                        Content="Отмена"
+                        Content="{loc:Tr Ui.Schedule.Card.Cancel}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6"

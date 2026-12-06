@@ -6,7 +6,7 @@
 public static class SizeFormatter
 {
     private const decimal SizeUnit = 1024m;
-    private static readonly string[] SizeSuffixes = ["байт", "КБ", "МБ", "ГБ", "ТБ"];
+    private static readonly string[] SizeKeys = ["Size.Bytes", "Size.KB", "Size.MB", "Size.GB", "Size.TB"];
 
     /// <summary>
     /// Форматирует размер в виде строки с суффиксом размера.
@@ -23,13 +23,13 @@ public static class SizeFormatter
 
         if (size == 0)
         {
-            return $"0 {SizeSuffixes[0]}";
+            return $"0 {CoreLoc.Get(SizeKeys[0])}";
         }
 
         var i = 0;
         var value = (decimal)size;
 
-        while (value >= SizeUnit && i < (SizeSuffixes.Length - 1))
+        while (value >= SizeUnit && i < (SizeKeys.Length - 1))
         {
             value /= SizeUnit;
             i++;
@@ -37,6 +37,6 @@ public static class SizeFormatter
 
         value = Math.Round(value, decimalPlaces);
 
-        return $"{value} {SizeSuffixes[i]}";
+        return $"{value} {CoreLoc.Get(SizeKeys[i])}";
     }
 }

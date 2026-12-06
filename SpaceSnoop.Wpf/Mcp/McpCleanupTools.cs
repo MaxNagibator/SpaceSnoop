@@ -18,7 +18,7 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? "все цели" : string.Join(", ", wanted));
+        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? LogLocalization.Get("Log.Mcp.AllTargets") : string.Join(", ", wanted));
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
@@ -41,14 +41,14 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {(dryRun ? "план" : "запуск")}");
+        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {LogLocalization.Get(dryRun ? "Log.Mcp.DryRun" : "Log.Mcp.Execute")}");
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
 
         if (wanted.Count == 0)
         {
-            throw new McpException($"Ни одна цель очистки не названа. Доступны: {Ids(catalog)}.");
+            throw new McpException(LocalizationSource.Instance.Format("Mcp.Cleanup.NoTargets", Ids(catalog)));
         }
 
         var selected = Select(catalog, wanted, true);
@@ -71,8 +71,8 @@ internal sealed class McpCleanupTools(
                     true,
                     CleanupConsent.None,
                     ready.Count == 0
-                        ? "Очищать нечего: названные корзины пусты или недоступны."
-                        : "План очистки. Запуск требует dryRun=false и подтверждения человеком в окне приложения.",
+                        ? LocalizationSource.Instance.Get("Mcp.Cleanup.NothingToClean")
+                        : LocalizationSource.Instance.Get("Mcp.Cleanup.DryRunHint"),
                     minAgeHours,
                     plannedBytes,
                     SizeFormatter.Format(plannedBytes),
@@ -87,7 +87,7 @@ internal sealed class McpCleanupTools(
 
         if (ready.Count == 0)
         {
-            throw new McpException("Очищать нечего: названные корзины пусты или недоступны.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Cleanup.NothingToClean"));
         }
 
         List<string> ids = [.. ready.Select(static item => item.Id)];
@@ -126,16 +126,16 @@ internal sealed class McpCleanupTools(
     {
         if (automation.IsBusy)
         {
-            logger.McpToolRejected(RunTool, "страница занята операцией");
+            logger.McpToolRejected(RunTool, LogLocalization.Get("Log.Mcp.CleanupPageBusy"));
 
-            throw new McpException("Страница «Очистка» сейчас занята другой операцией.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Cleanup.PageBusy"));
         }
 
         if (automation.IsModalBusy)
         {
-            logger.McpToolRejected(RunTool, "окно занято диалогом");
+            logger.McpToolRejected(RunTool, LogLocalization.Get("Log.Mcp.CleanupDialogBusy"));
 
-            throw new McpException("В окне приложения открыт другой диалог – подтверждение показать нельзя.");
+            throw new McpException(LocalizationSource.Instance.Get("Mcp.Cleanup.DialogBusy"));
         }
     }
 
@@ -144,7 +144,7 @@ internal sealed class McpCleanupTools(
         EnsureIdle();
 
         navigator.DeferOrNavigate(SectionKey.Cleanup);
-        notifier.Notify("Агент просит подтвердить очистку", StatusSeverity.Warning);
+        notifier.Notify(LocalizationSource.Instance.Get("Mcp.Cleanup.ConfirmToast"), StatusSeverity.Warning);
 
         return automation.CleanFromAutomationAsync(ids, cancellationToken);
     }
@@ -201,7 +201,7 @@ internal sealed class McpCleanupTools(
         if (wanted.Count == 0)
         {
             return requested
-                ? throw new McpException($"Ни одна цель очистки не названа. Доступны: {Ids(catalog)}.")
+                ? throw new McpException(LocalizationSource.Instance.Format("Mcp.Cleanup.NoTargets", Ids(catalog)))
                 : [.. catalog];
         }
 
@@ -210,7 +210,7 @@ internal sealed class McpCleanupTools(
         foreach (var id in wanted)
         {
             var target = catalog.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase))
-                ?? throw new McpException($"Цель очистки «{id}» неизвестна. Доступны: {Ids(catalog)}.");
+                ?? throw new McpException(LocalizationSource.Instance.Format("Mcp.Cleanup.UnknownTarget", id, Ids(catalog)));
 
             selected.Add(target);
         }

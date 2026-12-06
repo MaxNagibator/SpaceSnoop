@@ -6,13 +6,13 @@ public static class CleanupText
     {
         return availability switch
         {
-            CleanupAvailability.Available => "доступна",
-            CleanupAvailability.Missing => "каталога нет",
-            CleanupAvailability.NeedsAdmin => "нужны права администратора",
-            CleanupAvailability.Unsupported => "удаляется штатным средством Windows",
-            CleanupAvailability.Unsafe => "путь ведёт в корень тома или наружу по ссылке – очистка запрещена",
-            CleanupAvailability.Failed => "не удалось опросить",
-            _ => "не замерена",
+            CleanupAvailability.Available => CoreLoc.Get("Cleanup.Availability.Available"),
+            CleanupAvailability.Missing => CoreLoc.Get("Cleanup.Availability.Missing"),
+            CleanupAvailability.NeedsAdmin => CoreLoc.Get("Cleanup.Availability.NeedsAdmin"),
+            CleanupAvailability.Unsupported => CoreLoc.Get("Cleanup.Availability.Unsupported"),
+            CleanupAvailability.Unsafe => CoreLoc.Get("Cleanup.Availability.Unsafe"),
+            CleanupAvailability.Failed => CoreLoc.Get("Cleanup.Availability.Failed"),
+            _ => CoreLoc.Get("Cleanup.Availability.Unknown"),
         };
     }
 }

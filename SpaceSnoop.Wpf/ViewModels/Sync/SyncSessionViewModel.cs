@@ -89,7 +89,9 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             report.CopiedBytes,
             elapsed);
 
-        return PerformanceText.Rate(finished) is { } rate ? $" Скорость: {rate}." : string.Empty;
+        return PerformanceText.Rate(finished) is { } rate
+            ? LocalizationSource.Instance.Format("Sync.Session.Rate", rate)
+            : string.Empty;
     }
 
     internal void ShowBusyForAutomation(string caption, OperationProgress update, TimeSpan elapsed, int total = 0, long totalBytes = 0)
@@ -200,7 +202,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
         {
             LastOperationCancelled = true;
             _logger.SyncOperationCancelled(operation);
-            Report("Операция отменена.");
+            Report(LocalizationSource.Instance.Get("Sync.Session.Cancelled"));
             return null;
         }
         catch (Exception exception)
@@ -208,17 +210,17 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             var cause = exception.Unwrap();
             var message = formatError?.Invoke(cause) ?? cause.Message;
             _logger.SyncOperationFailed(cause, operation);
-            _notifier.Notify($"Ошибка: {operation}", StatusSeverity.Error);
+            _notifier.Notify(LocalizationSource.Instance.Format("Sync.Session.ErrorToast", operation), StatusSeverity.Error);
             if (onError is null)
             {
-                _dialogs.Error("Ошибка", message);
+                _dialogs.Error(LocalizationSource.Instance.Get("Sync.Session.ErrorTitle"), message);
             }
             else
             {
                 onError(message);
             }
 
-            Report($"Ошибка: {message}");
+            Report(LocalizationSource.Instance.Format("Sync.Session.ErrorStatus", message));
             return null;
         }
         finally
@@ -267,7 +269,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
         if (shape.HasBytes)
         {
-            head += $" · {SizeFormatter.Format(update.Bytes)} из {SizeFormatter.Format(shape.TotalBytes)}";
+            head += LocalizationSource.Instance.Format("Sync.Session.BytesProgress", SizeFormatter.Format(update.Bytes), SizeFormatter.Format(shape.TotalBytes));
         }
 
         StatusCaption = head;

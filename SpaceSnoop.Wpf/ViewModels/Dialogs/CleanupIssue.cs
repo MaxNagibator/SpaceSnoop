@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -15,14 +15,15 @@ public sealed partial class CleanupIssue(string name, string reason, string deta
 
     public static CleanupIssue From(string details)
     {
-        var end = details.IndexOf("»: ", StringComparison.Ordinal);
-        if (!details.StartsWith('«') || end < 2)
+        var (subject, message) = ParseSubjectAndMessage(details);
+        if (subject is null || message is null)
         {
-            return new("Ошибка очистки", "Не удалось очистить объект", details);
+            return new(
+                LocalizationSource.Instance.Get("Dialog.CleanupIssue.FallbackName"),
+                LocalizationSource.Instance.Get("Dialog.CleanupIssue.FallbackReason"),
+                details);
         }
 
-        var subject = details[1..end];
-        var message = details[(end + 3)..];
         if (Enum.GetValues<CleanupAvailability>().Any(availability =>
             availability != CleanupAvailability.Available && message == CleanupText.Availability(availability)))
         {
@@ -32,12 +33,28 @@ public sealed partial class CleanupIssue(string name, string reason, string deta
         var name = Path.GetFileName(subject.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var reason = message switch
         {
-            "файл изменился после обхода" => "Изменился после замера",
-            "каталог не читается" => "Не удалось прочитать каталог",
-            _ when message.StartsWith("каталог не удалён – ", StringComparison.Ordinal) => "Не удалось удалить каталог",
-            _ => "Не удалось удалить",
+            "файл изменился после обхода" or "file changed after scan" => LocalizationSource.Instance.Get("Dialog.CleanupIssue.Changed"),
+            "каталог не читается" or "directory is unreadable" => LocalizationSource.Instance.Get("Dialog.CleanupIssue.Unreadable"),
+            _ when message.StartsWith("каталог не удалён – ", StringComparison.Ordinal)
+                || message.StartsWith("directory was not deleted – ", StringComparison.Ordinal) => LocalizationSource.Instance.Get("Dialog.CleanupIssue.DirNotRemoved"),
+            _ => LocalizationSource.Instance.Get("Dialog.CleanupIssue.FailedDelete"),
         };
 
         return new(name.Length > 0 ? name : subject, reason, details);
+    }
+
+    private static (string? Subject, string? Message) ParseSubjectAndMessage(string details)
+    {
+        if (details.StartsWith('«') && details.IndexOf("»: ", StringComparison.Ordinal) is int ruEnd and >= 2)
+        {
+            return (details[1..ruEnd], details[(ruEnd + 3)..]);
+        }
+
+        if (details.StartsWith('"') && details.IndexOf("\": ", StringComparison.Ordinal) is int enEnd and >= 2)
+        {
+            return (details[1..enEnd], details[(enEnd + 3)..]);
+        }
+
+        return (null, null);
     }
 }

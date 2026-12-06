@@ -10,11 +10,11 @@ internal static class SyncNodeText
         {
             return file.TypeConflict switch
             {
-                FileTypeConflict.LeftFileRightDirectory => "слева файл, справа каталог",
-                FileTypeConflict.LeftLinkRightObject => "слева ссылка, справа настоящий объект",
-                FileTypeConflict.RightLinkLeftObject => "справа ссылка, слева настоящий объект",
-                FileTypeConflict.CaseCollision => "имена различаются только регистром",
-                _ => "слева каталог, справа файл",
+                FileTypeConflict.LeftFileRightDirectory => LocalizationSource.Instance.Get("Sync.Node.ConflictLeftFileRightDir"),
+                FileTypeConflict.LeftLinkRightObject => LocalizationSource.Instance.Get("Sync.Node.ConflictLeftLinkRightObj"),
+                FileTypeConflict.RightLinkLeftObject => LocalizationSource.Instance.Get("Sync.Node.ConflictRightLinkLeftObj"),
+                FileTypeConflict.CaseCollision => LocalizationSource.Instance.Get("Sync.Node.ConflictCase"),
+                _ => LocalizationSource.Instance.Get("Sync.Node.ConflictLeftDirRightFile"),
             };
         }
 
@@ -29,9 +29,9 @@ internal static class SyncNodeText
 
         return (sizeDiffers, timeDiffers) switch
         {
-            (true, true) => $"размер и время (Δ {FormatDelta(delta)})",
-            (true, false) => "размер",
-            (false, true) => $"время (Δ {FormatDelta(delta)})",
+            (true, true) => LocalizationSource.Instance.Format("Sync.Node.DiffSizeAndTime", FormatDelta(delta)),
+            (true, false) => LocalizationSource.Instance.Get("Sync.Node.DiffSize"),
+            (false, true) => LocalizationSource.Instance.Format("Sync.Node.DiffTime", FormatDelta(delta)),
             _ => string.Empty,
         };
     }
@@ -42,15 +42,15 @@ internal static class SyncNodeText
 
         if (d.TotalSeconds < 60)
         {
-            return $"{(int)Math.Round(d.TotalSeconds)} с";
+            return LocalizationSource.Instance.Format("Sync.Node.DeltaSec", (int)Math.Round(d.TotalSeconds));
         }
 
         if (d.TotalMinutes < 60)
         {
-            return $"{(int)Math.Round(d.TotalMinutes)} мин";
+            return LocalizationSource.Instance.Format("Sync.Node.DeltaMin", (int)Math.Round(d.TotalMinutes));
         }
 
-        return $"{d.TotalHours:0.#} ч";
+        return LocalizationSource.Instance.Format("Sync.Node.DeltaHour", d.TotalHours.ToString("0.#", CoreLoc.CurrentCulture));
     }
 
     internal static string FormatModified(DateTime? value)
@@ -72,37 +72,37 @@ internal static class SyncNodeText
 
     internal static string OneSidedDirectoryHint(SyncAction action)
     {
-        return action switch
+        return LocalizationSource.Instance.Get(action switch
         {
-            SyncAction.CopyToRight => "Каталог только слева – создать справа (клик меняет)",
-            SyncAction.CopyToLeft => "Каталог только справа – создать слева (клик меняет)",
-            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Каталог будет удалён в корзину (клик: копировать)",
-            _ => "Каталог пропускается (клик: копировать)",
-        };
+            SyncAction.CopyToRight => "Sync.Node.OneSidedDirToRight",
+            SyncAction.CopyToLeft => "Sync.Node.OneSidedDirToLeft",
+            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Sync.Node.OneSidedDirDelete",
+            _ => "Sync.Node.OneSidedDirSkip",
+        });
     }
 
     internal static string SubtreeHint(SyncAction? action)
     {
-        return action switch
+        return LocalizationSource.Instance.Get(action switch
         {
-            SyncAction.CopyToRight => "Всё слева направо – клик меняет",
-            SyncAction.CopyToLeft => "Всё справа налево – клик меняет",
-            SyncAction.Skip => "Всё пропустить – клик меняет",
-            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Всё удалить – клик задаёт «всё копировать →»",
-            _ => "Разные действия – клик задаёт «всё копировать →»",
-        };
+            SyncAction.CopyToRight => "Sync.Node.SubtreeToRight",
+            SyncAction.CopyToLeft => "Sync.Node.SubtreeToLeft",
+            SyncAction.Skip => "Sync.Node.SubtreeSkip",
+            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Sync.Node.SubtreeDelete",
+            _ => "Sync.Node.SubtreeMixed",
+        });
     }
 
     internal static string FileActionHint(SyncAction action)
     {
-        return action switch
+        return LocalizationSource.Instance.Get(action switch
         {
-            SyncAction.CopyToRight => "Копировать слева направо",
-            SyncAction.CopyToLeft => "Копировать справа налево",
-            SyncAction.Skip => "Пропустить",
-            SyncAction.DeleteLeft => "Удалить слева",
-            SyncAction.DeleteRight => "Удалить справа",
-            _ => "Действие не задано – клик выбирает следующее",
-        };
+            SyncAction.CopyToRight => "Sync.Node.ActionToRight",
+            SyncAction.CopyToLeft => "Sync.Node.ActionToLeft",
+            SyncAction.Skip => "Sync.Node.ActionSkip",
+            SyncAction.DeleteLeft => "Sync.Node.ActionDeleteLeft",
+            SyncAction.DeleteRight => "Sync.Node.ActionDeleteRight",
+            _ => "Sync.Node.ActionUnset",
+        });
     }
 }

@@ -1,4 +1,4 @@
-﻿using KeepShell.Services;
+using KeepShell.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -6,7 +6,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Docker;
 
 public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPageRefresh, IPageStatus
 {
-    internal const string PollingStatus = "Опрашиваю Docker…";
+    internal static string PollingStatus => LocalizationSource.Instance.Get("Docker.Polling");
 
     private readonly DockerService _docker;
     private readonly IDialogService _dialogs;
@@ -60,16 +60,19 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
 
     public string? TotalsText => Buckets.Count == 0
         ? null
-        : $"Итого по категориям: {SizeFormatter.Format(Buckets.Sum(bucket => bucket.SizeBytes))} · можно вернуть по оценке Docker: {SizeFormatter.Format(Buckets.Sum(bucket => bucket.ReclaimBytes))}";
+        : LocalizationSource.Instance.Format(
+            "Docker.Totals",
+            SizeFormatter.Format(Buckets.Sum(bucket => bucket.SizeBytes)),
+            SizeFormatter.Format(Buckets.Sum(bucket => bucket.ReclaimBytes)));
 
-    public string BuildCacheCaption => ReclaimCaption("Кэш сборки", "Build Cache");
-    public string ContainersCaption => ReclaimCaption("Остановленные контейнеры", "Containers");
+    public string BuildCacheCaption => ReclaimCaption(LocalizationSource.Instance.Get("Docker.BuildCacheLabel"), "Build Cache");
+    public string ContainersCaption => ReclaimCaption(LocalizationSource.Instance.Get("Docker.ContainersLabel"), "Containers");
 
     public string PageTitle => "Docker";
 
-    public string PageDescription => "Сколько места занял Docker и как его вернуть. Очистка безвозвратна – мимо корзины.";
+    public string PageDescription => LocalizationSource.Instance.Get("Docker.PageDescription");
 
-    public string? RefreshTooltip => "Опросить Docker заново";
+    public string? RefreshTooltip => LocalizationSource.Instance.Get("Docker.RefreshTooltip");
 
     public string? StatusCaption => StatusText;
 
@@ -107,28 +110,44 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
             OnPropertyChanged(nameof(BuildCacheCaption));
             OnPropertyChanged(nameof(ContainersCaption));
         };
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(TotalsText));
+        OnPropertyChanged(nameof(BuildCacheCaption));
+        OnPropertyChanged(nameof(ContainersCaption));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        OnPropertyChanged(nameof(CompactHint));
+        Compact.RefreshLanguage();
+        foreach (var group in Groups)
+        {
+            group.RefreshLanguage();
+        }
     }
 
     private string GetCompactHint()
     {
         if (!Compact.IsElevated)
         {
-            return "Для сжатия диска Docker требуются права администратора";
+            return LocalizationSource.Instance.Get("Docker.CompactHintAdmin");
         }
 
         if (IsBusy)
         {
-            return "Дождитесь завершения текущей операции Docker";
+            return LocalizationSource.Instance.Get("Docker.CompactHintBusy");
         }
 
         if (!IsAvailable)
         {
             return string.IsNullOrWhiteSpace(UnavailableReason)
-                ? "Опрос Docker не выполнен – нажмите «Обновить»"
-                : "Docker недоступен";
+                ? LocalizationSource.Instance.Get("Docker.CompactHintNotPolled")
+                : LocalizationSource.Instance.Get("Docker.CompactHintUnavailable");
         }
 
-        return "Остановить Docker Desktop и сжать образ VHDX через diskpart";
+        return LocalizationSource.Instance.Get("Docker.CompactHintReady");
     }
 
     public Task EnsureLoadedAsync()
@@ -196,7 +215,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
             {
                 IsBusy = true;
                 NotifyCancelChanged();
-                StatusText = "Измеряю файл данных Docker…";
+                StatusText = LocalizationSource.Instance.Get("Docker.MeasuringVhdx");
             });
             await Compact.RefreshDiskUsageAsync();
             cancellation.Token.ThrowIfCancellationRequested();
@@ -206,7 +225,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
             IReadOnlyList<DockerObject> inventory = [];
             if (snapshot.Available)
             {
-                _uiDispatcher.Invoke(() => StatusText = "Получаю образы, контейнеры и тома Docker…");
+                _uiDispatcher.Invoke(() => StatusText = LocalizationSource.Instance.Get("Docker.FetchingInventory"));
                 inventory = await _docker.GetInventoryAsync(cancellation.Token);
             }
 
@@ -225,7 +244,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
             }
             _uiDispatcher.Invoke(() =>
             {
-                StatusText = "Опрос Docker остановлен. Нажмите «Обновить», чтобы повторить.";
+                StatusText = LocalizationSource.Instance.Get("Docker.PollCancelled");
                 if (!IsAvailable)
                 {
                     UnavailableReason = null;
@@ -271,8 +290,8 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
 
         if (!snapshot.Available)
         {
-            _logger.DockerUnavailable(snapshot.Error ?? "неизвестно");
-            StatusText = "Docker недоступен.";
+            _logger.DockerUnavailable(snapshot.Error ?? LocalizationSource.Instance.Get("Docker.UnavailableUnknown"));
+            StatusText = LocalizationSource.Instance.Get("Docker.UnavailableStatus");
 
             return;
         }
@@ -281,7 +300,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
         FillGroups(inventory);
 
         _logger.DockerSnapshotLoaded(snapshot.Buckets.Count);
-        StatusText = $"Обновлено: категорий – {snapshot.Buckets.Count}.";
+        StatusText = LocalizationSource.Instance.Format("Docker.RefreshedStatus", snapshot.Buckets.Count);
     }
 
     private void ApplyUnavailable(string reason)
@@ -290,7 +309,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
         UnavailableReason = reason;
         Buckets.Clear();
         Groups.Clear();
-        StatusText = "Docker недоступен.";
+        StatusText = LocalizationSource.Instance.Get("Docker.UnavailableStatus");
     }
 
     private void FillGroups(IReadOnlyList<DockerObject> inventory)
@@ -320,15 +339,15 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
         var target = row.Model;
         var kind = target.Kind switch
         {
-            DockerObjectKind.Image => "образ",
-            DockerObjectKind.Container => "контейнер",
-            DockerObjectKind.Volume => "том",
-            _ => "объект",
+            DockerObjectKind.Image => LocalizationSource.Instance.Get("Docker.KindImage"),
+            DockerObjectKind.Container => LocalizationSource.Instance.Get("Docker.KindContainer"),
+            DockerObjectKind.Volume => LocalizationSource.Instance.Get("Docker.KindVolume"),
+            _ => LocalizationSource.Instance.Get("Docker.KindObject"),
         };
 
         row.ConfirmingDelete = false;
         IsBusy = true;
-        StatusText = $"Удаляю {kind} «{target.Name}»…";
+        StatusText = LocalizationSource.Instance.Format("Docker.RemovingObject", kind, target.Name);
         try
         {
             await _docker.RemoveAsync(target, CancellationToken.None);
@@ -339,7 +358,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
             _logger.DockerObjectRemoveFailed(ex, target.Kind.ToString(), target.Name);
             _uiDispatcher.Invoke(() =>
             {
-                _dialogs.Error($"Удалить {kind}", ex.Message);
+                _dialogs.Error(LocalizationSource.Instance.Format("Docker.RemoveTitle", kind), ex.Message);
                 IsBusy = false;
             });
 
@@ -367,7 +386,7 @@ public sealed partial class DockerViewModel : ObservableObject, IPageHeader, IPa
         }
 
         IsBusy = false;
-        StatusText = $"Удалён {kind} «{name}».";
+        StatusText = LocalizationSource.Instance.Format("Docker.RemovedObject", kind, name);
     }
 
     private async Task RefreshBucketsAsync()

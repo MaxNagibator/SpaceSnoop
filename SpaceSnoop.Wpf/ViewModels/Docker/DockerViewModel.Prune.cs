@@ -8,44 +8,56 @@ public sealed partial class DockerViewModel
     private Task PruneBuildCacheAsync()
     {
         return ConfirmCleanupAsync(
-            "Кэш сборки",
+            LocalizationSource.Instance.Get("Docker.Prune.BuildCacheTitle"),
             PackIconLucideKind.Hammer,
-            ["Будет удалён весь кэш сборки Docker.", "Следующая сборка займёт больше времени."],
-            "Очистить кэш",
-            () => RunCleanupAsync(DockerCleanupTarget.BuildCache, "Очистить кэш сборки"));
+            [
+                LocalizationSource.Instance.Get("Docker.Prune.BuildCacheLine1"),
+                LocalizationSource.Instance.Get("Docker.Prune.BuildCacheLine2"),
+            ],
+            LocalizationSource.Instance.Get("Docker.Prune.BuildCacheAction"),
+            () => RunCleanupAsync(DockerCleanupTarget.BuildCache, LocalizationSource.Instance.Get("Docker.Prune.BuildCacheStatus")));
     }
 
     [RelayCommand]
     private Task PruneDanglingImagesAsync()
     {
         return ConfirmCleanupAsync(
-            "Висячие образы",
+            LocalizationSource.Instance.Get("Docker.Prune.DanglingTitle"),
             PackIconLucideKind.Image,
-            ["Будут удалены образы без тегов (dangling).", "Образы, привязанные к контейнерам, не тронуты."],
-            "Удалить образы",
-            () => RunCleanupAsync(DockerCleanupTarget.DanglingImages, "Удалить «висячие» образы"));
+            [
+                LocalizationSource.Instance.Get("Docker.Prune.DanglingLine1"),
+                LocalizationSource.Instance.Get("Docker.Prune.DanglingLine2"),
+            ],
+            LocalizationSource.Instance.Get("Docker.Prune.ImagesAction"),
+            () => RunCleanupAsync(DockerCleanupTarget.DanglingImages, LocalizationSource.Instance.Get("Docker.Prune.DanglingStatus")));
     }
 
     [RelayCommand]
     private Task PruneStoppedContainersAsync()
     {
         return ConfirmCleanupAsync(
-            "Остановленные контейнеры",
+            LocalizationSource.Instance.Get("Docker.Prune.ContainersTitle"),
             PackIconLucideKind.Box,
-            ["Будут удалены все остановленные контейнеры.", "Данные внутри них пропадут вместе с контейнером."],
-            "Удалить контейнеры",
-            () => RunCleanupAsync(DockerCleanupTarget.StoppedContainers, "Удалить остановленные контейнеры"));
+            [
+                LocalizationSource.Instance.Get("Docker.Prune.ContainersLine1"),
+                LocalizationSource.Instance.Get("Docker.Prune.ContainersLine2"),
+            ],
+            LocalizationSource.Instance.Get("Docker.Prune.ContainersAction"),
+            () => RunCleanupAsync(DockerCleanupTarget.StoppedContainers, LocalizationSource.Instance.Get("Docker.Prune.ContainersStatus")));
     }
 
     [RelayCommand]
     private Task PruneUnusedImagesAsync()
     {
         return ConfirmCleanupAsync(
-            "Неиспользуемые образы",
+            LocalizationSource.Instance.Get("Docker.Prune.UnusedImagesTitle"),
             PackIconLucideKind.Trash2,
-            ["Будут удалены все образы, не привязанные к контейнерам.", "Нужные придётся скачивать заново."],
-            "Удалить образы",
-            () => RunCleanupAsync(DockerCleanupTarget.UnusedImages, "Удалить неиспользуемые образы"));
+            [
+                LocalizationSource.Instance.Get("Docker.Prune.UnusedImagesLine1"),
+                LocalizationSource.Instance.Get("Docker.Prune.UnusedImagesLine2"),
+            ],
+            LocalizationSource.Instance.Get("Docker.Prune.ImagesAction"),
+            () => RunCleanupAsync(DockerCleanupTarget.UnusedImages, LocalizationSource.Instance.Get("Docker.Prune.UnusedImagesStatus")));
     }
 
     [RelayCommand]
@@ -53,16 +65,15 @@ public sealed partial class DockerViewModel
     {
         var allUnused = PruneAllVolumes;
 
-        var scope = allUnused
-            ? "Будут удалены все неиспользуемые тома, включая именованные."
-            : "Будут удалены неиспользуемые анонимные тома.";
+        var scope = LocalizationSource.Instance.Get(
+            allUnused ? "Docker.Prune.VolumesAllLine" : "Docker.Prune.VolumesAnonLine");
 
         return ConfirmCleanupAsync(
-            "Неиспользуемые тома",
+            LocalizationSource.Instance.Get("Docker.Prune.VolumesTitle"),
             PackIconLucideKind.Database,
-            [scope, "В томах лежат данные приложений – базы, кэши, загруженные файлы."],
-            "Удалить тома",
-            () => RunCleanupAsync(DockerCleanupTarget.UnusedVolumes, "Удалить неиспользуемые тома", allUnused));
+            [scope, LocalizationSource.Instance.Get("Docker.Prune.VolumesLine2")],
+            LocalizationSource.Instance.Get("Docker.Prune.VolumesAction"),
+            () => RunCleanupAsync(DockerCleanupTarget.UnusedVolumes, LocalizationSource.Instance.Get("Docker.Prune.VolumesStatus"), allUnused));
     }
 
     private async Task ConfirmCleanupAsync(
@@ -82,11 +93,11 @@ public sealed partial class DockerViewModel
             iconKind,
             lines,
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Cleanup.Confirm.Cancel"), ConfirmChoiceKind.Dismissive),
                 new(action, ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning = "Docker удаляет мимо корзины – вернуть удалённое нельзя.",
+            Warning = LocalizationSource.Instance.Get("Docker.Prune.Warning"),
         };
 
         if (!await _dialogs.ShowAsync(confirm))
@@ -111,7 +122,9 @@ public sealed partial class DockerViewModel
             _logger.DockerCleanupStarted(target.ToString());
             var result = await _docker.PruneAsync(target, allUnused, CancellationToken.None);
             _logger.DockerCleanupFinished(target.ToString(), Summarize(result));
-            _uiDispatcher.Invoke(() => _dialogs.Info(title, string.IsNullOrWhiteSpace(result) ? "Готово. Освобождать было нечего." : result));
+            _uiDispatcher.Invoke(() => _dialogs.Info(
+                title,
+                string.IsNullOrWhiteSpace(result) ? LocalizationSource.Instance.Get("Docker.Prune.NothingToFree") : result));
         }
         catch (Exception ex)
         {

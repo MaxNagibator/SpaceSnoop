@@ -97,12 +97,12 @@ public sealed class NuGetCleanupService
     {
         if (plan.Owner != _owner || Interlocked.Exchange(ref plan.Used, 1) != 0)
         {
-            return new(0, 0, 0, ["План очистки уже использован или принадлежит другому сеансу. Повторите сканирование."]);
+            return new(0, 0, 0, [CoreLoc.Get("Cleanup.NuGet.PlanUsed")]);
         }
 
         if ((DateTime.UtcNow - plan.CreatedUtc) > CleanupDefaults.PlanLifetime)
         {
-            return new(0, 0, 0, ["Замер устарел. Повторите сканирование."]);
+            return new(0, 0, 0, [CoreLoc.Get("Cleanup.NuGet.MeasurementStale")]);
         }
 
         try
@@ -110,13 +110,13 @@ public sealed class NuGetCleanupService
             var locations = await _discover(token).ConfigureAwait(false);
             if (!string.Equals(plan.Context, Fingerprint(locations), StringComparison.Ordinal))
             {
-                return new(0, 0, 0, ["Пользователь или пути NuGet изменились после замера. Повторите сканирование."]);
+                return new(0, 0, 0, [CoreLoc.Get("Cleanup.NuGet.PathsChanged")]);
             }
 
             var caches = plan.Caches.Where(cache => selected.Contains(cache.Kind)).ToArray();
             if (caches.Length == 0 || caches.Length != selected.Distinct().Count() || caches.Any(cache => !cache.CanClean))
             {
-                return new(0, 0, 0, ["Для очистки выбраны недоступные или пустые категории."]);
+                return new(0, 0, 0, [CoreLoc.Get("Cleanup.NuGet.NoCleanableSelection")]);
             }
 
             _logger.NuGetCleanupStarted(caches.Length);
@@ -143,12 +143,12 @@ public sealed class NuGetCleanupService
             || path[2] != '\\'
             || path.AsSpan(2).Contains(':'))
         {
-            throw new IOException("NuGet вернул не локальный абсолютный путь.");
+            throw new IOException(CoreLoc.Get("Cleanup.NuGet.NotLocalAbsolute"));
         }
 
         if (path.Split(Path.DirectorySeparatorChar).Any(x => x.EndsWith(' ') || x.EndsWith('.')))
         {
-            throw new IOException("Путь кэша содержит неоднозначное имя с точкой или пробелом в конце.");
+            throw new IOException(CoreLoc.Get("Cleanup.NuGet.TrailingDotOrSpace"));
         }
 
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -175,7 +175,7 @@ public sealed class NuGetCleanupService
                 using var rootLease = CacheFileAccess.LockDirectory(cache.Path);
                 if (!SameIdentity(cache.Root, rootLease.Stamp))
                 {
-                    throw new IOException($"«{cache.Path}»: каталог заменён после замера.");
+                    throw new IOException(CoreLoc.Format("Cleanup.NuGet.DirectoryReplaced", cache.Path));
                 }
 
                 var groups = cache.Kind == NuGetCacheKind.GlobalPackages
@@ -292,7 +292,7 @@ public sealed class NuGetCleanupService
         {
             if (CacheFileAccess.Read(handle, file.Path) != file)
             {
-                throw new IOException($"«{file.Path}»: файл изменился после замера.");
+                throw new IOException(CoreLoc.Format("Cleanup.NuGet.FileChanged", file.Path));
             }
 
             return handle;
@@ -344,7 +344,7 @@ public sealed class NuGetCleanupService
                     {
                         if ((entry.Attributes & FileAttributes.ReparsePoint) != 0 || entry.Name.Equals(".git", StringComparison.OrdinalIgnoreCase))
                         {
-                            throw new IOException($"«{entry.FullName}»: ссылка или рабочий репозиторий внутри кэша.");
+                            throw new IOException(CoreLoc.Format("Cleanup.NuGet.LinkOrRepo", entry.FullName));
                         }
 
                         if ((entry.Attributes & FileAttributes.Directory) != 0)
@@ -355,7 +355,7 @@ public sealed class NuGetCleanupService
 
                         if (kind != NuGetCacheKind.GlobalPackages && IsProjectFile(entry.Name))
                         {
-                            throw new IOException($"«{entry.FullName}»: рабочие проекты не очищаются.");
+                            throw new IOException(CoreLoc.Format("Cleanup.NuGet.WorkingProjects", entry.FullName));
                         }
 
                         using var handle = CacheFileAccess.OpenFile(entry.FullName, false);
@@ -392,7 +392,7 @@ public sealed class NuGetCleanupService
     {
         if (Normalize(path) != path || new DirectoryInfo(path).Parent is null)
         {
-            throw new IOException($"«{path}»: небезопасный корень кэша.");
+            throw new IOException(CoreLoc.Format("Cleanup.NuGet.UnsafeRoot", path));
         }
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -402,7 +402,7 @@ public sealed class NuGetCleanupService
             || protectedPaths.Where(item => !string.IsNullOrEmpty(item)).Any(item => Overlap(path, Normalize(item)))
             || paths.Count(other => Overlap(path, Normalize(other))) != 1)
         {
-            throw new IOException($"«{path}»: кэш пересекается с защищённым каталогом или другой категорией.");
+            throw new IOException(CoreLoc.Format("Cleanup.NuGet.ProtectedOverlap", path));
         }
     }
 
@@ -448,7 +448,7 @@ public sealed class NuGetCleanupService
         var segments = Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar);
         if (segments.Length < 3)
         {
-            throw new IOException($"«{path}»: неизвестная структура global-packages.");
+            throw new IOException(CoreLoc.Format("Cleanup.NuGet.UnknownGlobalStructure", path));
         }
 
         return Path.Combine(root, segments[0], segments[1]);
@@ -481,7 +481,7 @@ public sealed class NuGetCleanupService
             {
                 ExcludePackage(
                     group.Key,
-                    new IOException($"«{group.Key}»: пакет не завершён или структура не подтверждена."),
+                    new IOException(CoreLoc.Format("Cleanup.NuGet.PackageIncomplete", group.Key)),
                     warnings,
                     excluded);
             }
@@ -492,7 +492,7 @@ public sealed class NuGetCleanupService
     {
         if (excluded.Add(path))
         {
-            AddError(warnings, $"Пакет «{path}» исключён из очистки: {exception.Message}");
+            AddError(warnings, CoreLoc.Format("Cleanup.NuGet.PackageExcluded", path, exception.Message));
             _logger.NuGetCacheScanFailed(exception, NuGetCacheKind.GlobalPackages.ToString(), path, true);
         }
     }

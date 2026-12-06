@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.ConfirmDialogView"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
@@ -282,7 +283,7 @@
                                       Height="16"
                                       VerticalAlignment="Top"
                                       Margin="0,2,8,0"
-                                      AutomationProperties.Name="Предупреждение"
+                                      AutomationProperties.Name="{loc:Tr Ui.Docker.Cleanup.WarningName}"
                                       Foreground="{DynamicResource State.ErrorText}" />
             <TextBlock Grid.Column="1"
                        Text="{Binding Warning}"

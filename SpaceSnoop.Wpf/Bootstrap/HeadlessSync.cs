@@ -35,7 +35,7 @@ internal sealed class HeadlessSync
 
             if (!acquired)
             {
-                logger.HeadlessSyncAborted("другой прогон ещё выполняется");
+                logger.HeadlessSyncAborted(LocalizationSource.Instance.Get("HeadlessSync.AlreadyRunning"));
                 return 1;
             }
 
@@ -115,7 +115,7 @@ internal sealed class HeadlessSync
 
             if (profile is null)
             {
-                logger.HeadlessSyncAborted($"профиль не найден: {profileId}");
+                logger.HeadlessSyncAborted(LocalizationSource.Instance.Format("HeadlessSync.ProfileNotFound", profileId));
                 return null;
             }
 
@@ -130,7 +130,7 @@ internal sealed class HeadlessSync
         }
 
         return new(
-            "глобальные настройки",
+            LocalizationSource.Instance.Get("HeadlessSync.GlobalSettings"),
             (settings.GetStringValue(SettingsKeys.SyncLeft) ?? string.Empty).Trim(),
             (settings.GetStringValue(SettingsKeys.SyncRight) ?? string.Empty).Trim(),
             MapMode(settings.GetInt(SettingsKeys.SyncMode)),
@@ -143,13 +143,13 @@ internal sealed class HeadlessSync
     {
         if (string.IsNullOrEmpty(options.Left) || string.IsNullOrEmpty(options.Right))
         {
-            logger.HeadlessSyncAborted("каталоги не настроены");
+            logger.HeadlessSyncAborted(LocalizationSource.Instance.Get("HeadlessSync.DirsNotConfigured"));
             return 2;
         }
 
         if (SyncProfile.SourceMissing(options.Left, options.Right, options.Mode))
         {
-            logger.HeadlessSyncAborted("каталог-источник недоступен");
+            logger.HeadlessSyncAborted(LocalizationSource.Instance.Get("HeadlessSync.SourceUnavailable"));
             return 3;
         }
 
@@ -161,7 +161,7 @@ internal sealed class HeadlessSync
 
         if (options.Mirror && IsMirrorSourceEmpty(options))
         {
-            logger.HeadlessSyncAborted("зеркало отменено: источник пуст");
+            logger.HeadlessSyncAborted(LocalizationSource.Instance.Get("HeadlessSync.MirrorSourceEmpty"));
             return 4;
         }
 

@@ -27,7 +27,7 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
 
     public ICommand? Command => ClearRunCommand;
 
-    public string? CommandCaption => "Забыть прогон";
+    public string? CommandCaption => LocalizationSource.Instance.Get("Diag.Card.ClearRun");
 
     public ScanOperationsCard(PerformanceOperations operations, IUiDispatcher dispatcher)
     {
@@ -37,6 +37,13 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
         Rows = BuildRows();
 
         _operations.Changed += OnOperationsChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(CommandCaption));
+        Refresh();
     }
 
     public void SetActive(bool active)
@@ -100,24 +107,24 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
         {
             return
             [
-                new("Прогоны", "не запускались")
+                new(LocalizationSource.Instance.Get("Diag.Card.Runs"), LocalizationSource.Instance.Get("Diag.Card.NotRun"))
                 {
-                    Hint = "после сканирования или синхронизации здесь встанут длительность, объём, скорость и обход",
+                    Hint = LocalizationSource.Instance.Get("Diag.Card.RunsHint"),
                 },
             ];
         }
 
         var rows = new List<DiagnosticsCardRow>(4)
         {
-            new("Длительность", _tile.Value),
-            new("Объём", _tile.Volume),
-            new("Скорость", _tile.Rate),
+            new(LocalizationSource.Instance.Get("Diag.Card.Duration"), _tile.Value),
+            new(LocalizationSource.Instance.Get("Diag.Card.Volume"), _tile.Volume),
+            new(LocalizationSource.Instance.Get("Diag.Card.Speed"), _tile.Rate),
         };
 
         if (_tile.Traversal is { } traversal)
         {
             rows.Add(
-                new("Обход", traversal)
+                new(LocalizationSource.Instance.Get("Diag.Card.Traversal"), traversal)
                 {
                     Hint = _tile.TraversalDetail,
                 });
@@ -127,7 +134,7 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
             && ScanDropNote.Describe(notes.DroppedObjects, notes.UnknownSizeFiles, notes.PartialRecords) is { } drops)
         {
             rows.Add(
-                new("Неполнота $MFT", drops)
+                new(LocalizationSource.Instance.Get("Diag.Card.MftIncomplete"), drops)
                 {
                     Hint = ScanDropNote.Explain(notes.DroppedObjects, notes.DroppedBytes, notes.UnknownSizeFiles, notes.PartialRecords),
                 });

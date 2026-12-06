@@ -54,9 +54,8 @@ public sealed class SyncLedgerViewModel : ObservableObject
 
     public bool SyncIsDestructive => (_plan.Deletes + _plan.DirDeletes) > 0;
 
-    public string CompareCommandHint => HasResult
-        ? "Пересчитать различия заново. Файлы не трогает."
-        : "Сравнить каталоги и показать различия. Файлы не трогает.";
+    public string CompareCommandHint => LocalizationSource.Instance.Get(
+        HasResult ? "Sync.Ledger.CompareAgainHint" : "Sync.Ledger.CompareFirstHint");
 
     public string SyncCommandHint => BuildSyncCommandHint();
 
@@ -94,21 +93,38 @@ public sealed class SyncLedgerViewModel : ObservableObject
 
     public string NewerBadgeText => EffectiveNewerSide switch
     {
-        NewerSide.Left => "Слева",
-        NewerSide.Right => "Справа",
-        NewerSide.Tie => "Поровну",
+        NewerSide.Left => LocalizationSource.Instance.Get("Overview.Row.NewerLeft"),
+        NewerSide.Right => LocalizationSource.Instance.Get("Overview.Row.NewerRight"),
+        NewerSide.Tie => LocalizationSource.Instance.Get("Overview.Row.NewerTie"),
         _ => string.Empty,
     };
 
     public string NewerBadgeTooltip => GitDecidesNewer
-        ? $"Свежее по коммитам git: слева {SyncGitViewModel.FormatStamp(_git.LeftState?.CommittedAt?.LocalDateTime)}, справа {SyncGitViewModel.FormatStamp(_git.RightState?.CommittedAt?.LocalDateTime)}."
-        : $"Свежее по новейшему изменённому файлу: слева {SyncGitViewModel.FormatStamp(_freshness.LeftChangedMax)}, справа {SyncGitViewModel.FormatStamp(_freshness.RightChangedMax)}.{Environment.NewLine}"
-        + $"Изменённых новее: слева {_freshness.LeftNewer:N0}, справа {_freshness.RightNewer:N0}.";
+        ? LocalizationSource.Instance.Format(
+            "Sync.Ledger.NewerGitTooltip",
+            SyncGitViewModel.FormatStamp(_git.LeftState?.CommittedAt?.LocalDateTime),
+            SyncGitViewModel.FormatStamp(_git.RightState?.CommittedAt?.LocalDateTime))
+        : LocalizationSource.Instance.Format(
+            "Sync.Ledger.NewerFilesTooltip",
+            SyncGitViewModel.FormatStamp(_freshness.LeftChangedMax),
+            SyncGitViewModel.FormatStamp(_freshness.RightChangedMax),
+            Environment.NewLine,
+            _freshness.LeftNewer.ToString("N0"),
+            _freshness.RightNewer.ToString("N0"));
 
-    public string CompositionHint =>
-        $"Состав различий ({DifferingTotal:N0} файлов): только слева {LeftOnlyCount:N0}, только справа {RightOnlyCount:N0}, изменены {ModifiedCount:N0}, конфликты {ConflictCount:N0}.{Environment.NewLine}"
-        + $"Каталоги: только слева {LeftOnlyDirCount:N0}, только справа {RightOnlyDirCount:N0}, изменены {ModifiedDirCount:N0}, одинаковые {IdenticalDirCount:N0}.{Environment.NewLine}"
-        + $"Одинаковых файлов {IdenticalCount:N0} – в полосу не входят.";
+    public string CompositionHint => LocalizationSource.Instance.Format(
+        "Sync.Ledger.CompositionHint",
+        DifferingTotal.ToString("N0"),
+        LeftOnlyCount.ToString("N0"),
+        RightOnlyCount.ToString("N0"),
+        ModifiedCount.ToString("N0"),
+        ConflictCount.ToString("N0"),
+        Environment.NewLine,
+        LeftOnlyDirCount.ToString("N0"),
+        RightOnlyDirCount.ToString("N0"),
+        ModifiedDirCount.ToString("N0"),
+        IdenticalDirCount.ToString("N0"),
+        IdenticalCount.ToString("N0"));
 
     internal int Total { get; private set; }
 
@@ -222,13 +238,13 @@ public sealed class SyncLedgerViewModel : ObservableObject
             lines.Add(new ConfirmGapLine());
             lines.Add(
                 new ConfirmTextLine(
-                    "Изменённые отличаются размером или датой. «Сверить хеши» сравнит их содержимым.",
+                    LocalizationSource.Instance.Get("Sync.Ledger.HashesHint"),
                     ConfirmTextTone.Muted));
         }
 
         var choices = new List<ConfirmChoice>
         {
-            new("Отмена", ConfirmChoiceKind.Dismissive),
+            new(LocalizationSource.Instance.Get("Sync.Ledger.Cancel"), ConfirmChoiceKind.Dismissive),
         };
 
         if (offerHashes)
@@ -236,9 +252,9 @@ public sealed class SyncLedgerViewModel : ObservableObject
             choices.Add(hashes);
         }
 
-        choices.Add(new("Синхронизировать", deletes > 0 ? ConfirmChoiceKind.Destructive : ConfirmChoiceKind.Primary));
+        choices.Add(new(LocalizationSource.Instance.Get("Sync.Ledger.Sync"), deletes > 0 ? ConfirmChoiceKind.Destructive : ConfirmChoiceKind.Primary));
 
-        var dialog = new ConfirmDialogViewModel($"Синхронизация {direction.Text}", direction.IconKind, lines, choices)
+        var dialog = new ConfirmDialogViewModel(LocalizationSource.Instance.Format("Sync.Ledger.DialogTitle", direction.Text), direction.IconKind, lines, choices)
         {
             Summary = SyncPlanNarrative.DescribePlanVolume(planned, permanentNetwork),
             Warning = BuildSyncWarning(current, deletes, permanentNetwork),
@@ -312,11 +328,21 @@ public sealed class SyncLedgerViewModel : ObservableObject
             : null;
     }
 
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(CompareCommandHint));
+        OnPropertyChanged(nameof(SyncCommandHint));
+        OnPropertyChanged(nameof(PlanVolumeHint));
+        OnPropertyChanged(nameof(NewerBadgeText));
+        OnPropertyChanged(nameof(NewerBadgeTooltip));
+        OnPropertyChanged(nameof(CompositionHint));
+    }
+
     private string BuildSyncCommandHint()
     {
         if (_result is null)
         {
-            return "Сначала выполните сравнение.";
+            return LocalizationSource.Instance.Get("Sync.Ledger.CompareFirst");
         }
 
         if (_planState.RefusalMessage is { } refusal)
@@ -332,9 +358,7 @@ public sealed class SyncLedgerViewModel : ObservableObject
         {
             lines.Add(new ConfirmGapLine());
             lines.Add(new ConfirmTextLine(
-                permanentNetwork
-                    ? "Удаление на сетевом хранилище идёт безвозвратно, копирование перезаписывает файлы на приёмнике."
-                    : "Удаление идёт в корзину, копирование перезаписывает файлы на приёмнике."));
+                LocalizationSource.Instance.Get(permanentNetwork ? "Sync.Ledger.PermOverwrites" : "Sync.Ledger.BinOverwrites")));
         }
 
         return ConfirmDialogViewModel.AsText(lines);

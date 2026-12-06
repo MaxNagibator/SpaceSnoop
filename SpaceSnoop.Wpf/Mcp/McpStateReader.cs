@@ -47,28 +47,37 @@ internal sealed class McpStateReader(IScanAutomation scan, ISyncAutomation sync,
     {
         return McpDispatch.Run(() =>
         {
-            List<string> parts = [$"страница «{McpFormat.DescribePage(navigator.CurrentSectionKey)}»"];
+            List<string> parts =
+            [
+                LocalizationSource.Instance.Format("Mcp.State.PagePart", McpFormat.DescribePage(navigator.CurrentSectionKey)),
+            ];
 
             if (scan.IsScanning)
             {
-                parts.Add($"идёт сканирование {scan.SelectedDrive}");
+                parts.Add(LocalizationSource.Instance.Format("Mcp.State.ScanningPart", scan.SelectedDrive));
             }
             else if (scan.HasResult)
             {
-                parts.Add($"открыт скан {scan.ResultPath} – {scan.ResultSizeText}, файлов {scan.ResultFileCountText}");
+                parts.Add(
+                    LocalizationSource.Instance.Format(
+                        "Mcp.State.OpenScanPart",
+                        scan.ResultPath,
+                        scan.ResultSizeText,
+                        scan.ResultFileCountText));
             }
 
             if (scan.MarkedCount > 0)
             {
-                parts.Add($"помечено на удаление {scan.MarkedCount}");
+                parts.Add(LocalizationSource.Instance.Format("Mcp.State.MarkedPart", scan.MarkedCount));
             }
 
             if (sync.HasComparison)
             {
-                parts.Add($"открыто сравнение {sync.LeftPath} → {sync.RightPath}, различий {sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount}");
+                var diffCount = sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount;
+                parts.Add(LocalizationSource.Instance.Format("Mcp.State.ComparisonPart", sync.LeftPath, sync.RightPath, diffCount));
             }
 
-            return $"[Состояние окна SpaceSnoop: {string.Join("; ", parts)}. Это служебная справка, отвечать на неё не надо.]";
+            return LocalizationSource.Instance.Format("Mcp.State.Wrapper", string.Join("; ", parts));
         });
     }
 }

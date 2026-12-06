@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:overview="clr-namespace:SpaceSnoop.Wpf.ViewModels.Overview"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -157,7 +158,7 @@
                                               VerticalAlignment="Center"
                                               Margin="0,0,7,0"
                                               Style="{StaticResource FreshIcon}" />
-                    <TextBlock Text="Свежее"
+                    <TextBlock Text="{loc:Tr Ui.Overview.Row.Newer}"
                                Style="{StaticResource TextBlock.Subtle}"
                                VerticalAlignment="Center"
                                Margin="0,0,7,0" />
@@ -177,28 +178,28 @@
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="12,6"
                         Margin="0,0,8,0"
-                        ToolTip="Синхронизировать этот профиль (удаления – в корзину)">
+                        ToolTip="{loc:Tr Ui.Overview.Row.SyncTip}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Синхр." />
+                        <TextBlock Text="{loc:Tr Ui.Overview.Row.SyncShort}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource Button.Ghost}"
                         Command="{Binding OpenInSyncCommand}"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="12,6"
-                        ToolTip="Открыть пару на странице «Синхронизация»">
+                        ToolTip="{loc:Tr Ui.Overview.Row.OpenTip}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.FolderSync}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Открыть" />
+                        <TextBlock Text="{loc:Tr Ui.Overview.Row.Open}" />
                     </StackPanel>
                 </Button>
 
@@ -208,8 +209,8 @@
                               Padding="9,0"
                               Margin="8,0,0,0"
                               VerticalAlignment="Center"
-                              ToolTip="Настройки профиля: участие в пакете, направление, победитель"
-                              AutomationProperties.Name="Настройки профиля">
+                              ToolTip="{loc:Tr Ui.Overview.Row.SettingsTip}"
+                              AutomationProperties.Name="{loc:Tr Ui.Overview.Row.SettingsName}">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ellipsis}"
                                               Width="15"
                                               Height="15"
@@ -232,28 +233,28 @@
                             MinWidth="280">
                         <StackPanel>
                             <CheckBox IsChecked="{Binding IncludeInBatch}"
-                                      Content="Участвует в пакетном прогоне"
+                                      Content="{loc:Tr Ui.Overview.Row.IncludeBatch}"
                                       ToolTip="{Binding BatchTooltip}" />
 
-                            <TextBlock Text="Направление"
+                            <TextBlock Text="{loc:Tr Ui.Overview.Row.Direction}"
                                        Style="{StaticResource TextBlock.Subtle}"
                                        Margin="0,12,0,4" />
                             <ListBox Style="{StaticResource ListBox.Segmented}"
                                      ItemsSource="{Binding Modes}"
                                      SelectedIndex="{Binding SelectedModeIndex}"
                                      HorizontalAlignment="Stretch"
-                                     AutomationProperties.Name="Направление синхронизации" />
+                                     AutomationProperties.Name="{loc:Tr Ui.Overview.Row.DirectionName}" />
 
                             <StackPanel
                                 Visibility="{Binding WinnerApplicable, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="Победитель"
+                                <TextBlock Text="{loc:Tr Ui.Overview.Row.Winner}"
                                            Style="{StaticResource TextBlock.Subtle}"
                                            Margin="0,12,0,4" />
                                 <ListBox Style="{StaticResource ListBox.Segmented}"
                                          ItemsSource="{Binding Winners}"
                                          SelectedIndex="{Binding SelectedWinnerIndex}"
                                          HorizontalAlignment="Stretch"
-                                         AutomationProperties.Name="Победитель в двустороннем режиме" />
+                                         AutomationProperties.Name="{loc:Tr Ui.Overview.Row.WinnerName}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

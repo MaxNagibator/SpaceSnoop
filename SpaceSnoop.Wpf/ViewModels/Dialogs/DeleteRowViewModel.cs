@@ -1,4 +1,4 @@
-﻿namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
+namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
 public sealed partial class DeleteRowViewModel(
     SpaceBase space,
@@ -33,11 +33,9 @@ public sealed partial class DeleteRowViewModel(
 
     public bool IsWithoutRecycleBin { get; } = isWithoutRecycleBin;
 
-    public string ModeBadgeText => IsPermanent ? "Безвозвратно" : "В корзину";
+    public string ModeBadgeText => LocalizationSource.Instance.Get(IsPermanent ? "Dialog.Delete.BadgePerm" : "Dialog.Delete.BadgeBin");
 
-    public string ModeToolTip => IsPermanent
-        ? "На сетевом хранилище нет корзины Windows – объект будет удалён безвозвратно"
-        : "Объект будет перемещён в корзину";
+    public string ModeToolTip => LocalizationSource.Instance.Get(IsPermanent ? "Dialog.Delete.TooltipPerm" : "Dialog.Delete.TooltipBin");
 
     public string? ErrorSummary => Shorten(Error);
 

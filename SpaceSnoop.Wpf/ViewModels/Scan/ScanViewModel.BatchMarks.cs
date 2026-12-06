@@ -134,11 +134,17 @@ public sealed partial class ScanViewModel
 
         var count = targets.Count;
         var bytes = ScanInspectorViewModel.CalculateCombinedBytes(targets);
-        var verb = markDeleted ? "Помечено на удаление" : "Снята пометка на удаление";
+        var verb = LocalizationSource.Instance.Get(markDeleted ? "Scan.BatchMark.Marked" : "Scan.BatchMark.Unmarked");
         _notifier.Notify(
-            $"{verb}: {count:N0} {Plural.Word(count, "объект", "объекта", "объектов")} ({SizeFormatter.Format(bytes)})",
+            LocalizationSource.Instance.Format(
+                "Scan.BatchMark.Toast",
+                verb,
+                count.ToString("N0"),
+                LocalizationSource.Instance.PluralWord(count, "Scan.Inspector.ObjectWord"),
+                SizeFormatter.Format(bytes)),
             StatusSeverity.Info,
-            () => UndoBatchMark(markDeleted, previousByTarget, pinToken));
+            () => UndoBatchMark(markDeleted, previousByTarget, pinToken),
+            pinToken.Release);
     }
 
     private void UndoBatchMark(

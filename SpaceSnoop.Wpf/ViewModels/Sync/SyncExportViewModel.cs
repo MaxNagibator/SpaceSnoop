@@ -95,7 +95,7 @@ public sealed partial class SyncExportViewModel : ObservableObject
         }
 
         var path = _filePicker.SaveFile(
-            new("Экспорт сравнения", "JSON (*.json)|*.json")
+            new(LocalizationSource.Instance.Get("Sync.Export.Title"), LocalizationSource.Instance.Get("Sync.Export.JsonFilter"))
             {
                 DefaultExtension = ".json",
                 FileName = BuildExportFileName(),
@@ -113,14 +113,16 @@ public sealed partial class SyncExportViewModel : ObservableObject
             File.WriteAllText(path, ComparisonExport.ToJson(model));
             _logger.ComparisonExported(path, model.Entries.Count, model.OmittedEntries);
 
-            var omitted = model.OmittedEntries > 0 ? $", пропущено {model.OmittedEntries:N0}" : string.Empty;
-            _session.StatusCaption = $"Сравнение выгружено: {Path.GetFileName(path)}";
-            _notifier.Notify($"Сравнение выгружено: записей {model.Entries.Count:N0}{omitted}", StatusSeverity.Success);
+            var omitted = model.OmittedEntries > 0
+                ? LocalizationSource.Instance.Format("Sync.Export.Omitted", model.OmittedEntries.ToString("N0"))
+                : string.Empty;
+            _session.StatusCaption = LocalizationSource.Instance.Format("Sync.Export.StatusSaved", Path.GetFileName(path));
+            _notifier.Notify(LocalizationSource.Instance.Format("Sync.Export.ToastSaved", model.Entries.Count.ToString("N0"), omitted), StatusSeverity.Success);
         }
         catch (Exception ex)
         {
             _logger.ComparisonExportFailed(ex, path);
-            _dialogs.Error("Экспорт сравнения", ex.Message);
+            _dialogs.Error(LocalizationSource.Instance.Get("Sync.Export.Title"), ex.Message);
         }
     }
 

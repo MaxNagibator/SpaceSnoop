@@ -4,6 +4,7 @@
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -70,7 +71,7 @@
                             BorderBrush="{DynamicResource Border.Subtle}"
                             BorderThickness="1"
                             VerticalAlignment="Center"
-                            ToolTip="Режим запуска приложения">
+                            ToolTip="{loc:Tr Ui.TitleBar.ElevationPillTip}">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Center">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ShieldCheck}"
@@ -88,7 +89,7 @@
                             <TextBlock Text="{Binding ElevationCaption}"
                                        Style="{StaticResource TextBlock.Subtle}"
                                        VerticalAlignment="Center" />
-                            <Button Content="Перезапустить от администратора"
+                            <Button Content="{loc:Tr Ui.TitleBar.RestartAdmin}"
                                     Style="{StaticResource Button.Ghost}"
                                     Command="{Binding RestartAsAdminCommand}"
                                     shell:WindowChrome.IsHitTestVisibleInChrome="True"
@@ -96,8 +97,8 @@
                                     Padding="6,2"
                                     MinHeight="22"
                                     VerticalAlignment="Center"
-                                    ToolTip="Перезапустить приложение с правами администратора"
-                                    AutomationProperties.Name="Перезапустить от имени администратора"
+                                    ToolTip="{loc:Tr Ui.TitleBar.RestartAdminTip}"
+                                    AutomationProperties.Name="{loc:Tr Ui.TitleBar.RestartAdminName}"
                                     Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
                     </Border>
@@ -111,8 +112,8 @@
                                 BorderThickness="1"
                                 Width="30"
                                 MinHeight="24"
-                                ToolTip="Обычный режим: часть каталогов не прочитать. Нажмите, чтобы перезапустить от администратора"
-                                AutomationProperties.Name="Перезапустить от имени администратора"
+                                ToolTip="{loc:Tr Ui.TitleBar.UserModeIconTip}"
+                                AutomationProperties.Name="{loc:Tr Ui.TitleBar.RestartAdminName}"
                                 Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Shield}"
                                                       Width="14"
@@ -125,8 +126,8 @@
                                 BorderThickness="1"
                                 Background="Transparent"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                ToolTip="Запущено от администратора"
-                                AutomationProperties.Name="Запущено от администратора"
+                                ToolTip="{loc:Tr Ui.TitleBar.AdminModeIconTip}"
+                                AutomationProperties.Name="{loc:Tr Ui.TitleBar.AdminModeIconTip}"
                                 Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisibility}}">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.ShieldCheck}"
                                                       Width="14"
@@ -159,7 +160,7 @@
                                 MinHeight="24"
                                 VerticalAlignment="Center"
                                 ToolTip="{Binding AppUpdate.PillTooltip}"
-                                AutomationProperties.Name="Доступно обновление приложения">
+                                AutomationProperties.Name="{loc:Tr Ui.TitleBar.UpdateAvailableName}">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
                                 <iconPacks:PackIconLucide Kind="{Binding AppUpdate.Icon}"
@@ -178,8 +179,8 @@
                                 Padding="4,4"
                                 MinHeight="24"
                                 VerticalAlignment="Center"
-                                ToolTip="Скрыть для этой версии"
-                                AutomationProperties.Name="Скрыть уведомление об обновлении"
+                                ToolTip="{loc:Tr Ui.TitleBar.SkipUpdateTip}"
+                                AutomationProperties.Name="{loc:Tr Ui.TitleBar.SkipUpdateName}"
                                 Visibility="{Binding AppUpdate.CanSkip, Converter={StaticResource BoolToVisibility}}">
                             <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
                                                       Width="12"
@@ -195,8 +196,8 @@
                         Width="36"
                         VerticalAlignment="Center"
                         Margin="0,0,8,0"
-                        ToolTip="{Binding CurrentPageRefresh.RefreshTooltip, FallbackValue=Перезагрузить страницу, TargetNullValue=Перезагрузить страницу}"
-                        AutomationProperties.Name="Перезагрузить страницу"
+                        ToolTip="{Binding RefreshTooltip}"
+                        AutomationProperties.Name="{loc:Tr Ui.TitleBar.RefreshTip}"
                         Visibility="{Binding CurrentPageRefresh, Converter={StaticResource NullToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RotateCcw}"
                                               Width="16"
@@ -215,8 +216,8 @@
                         Margin="0,8" />
                 <Button Style="{StaticResource Chrome.Button}"
                         keepshell:ChromeAction.Action="Minimize"
-                        ToolTip="Свернуть"
-                        AutomationProperties.Name="Свернуть окно">
+                        ToolTip="{loc:Tr Ui.TitleBar.MinimizeTip}"
+                        AutomationProperties.Name="{loc:Tr Ui.TitleBar.MinimizeName}">
                     <Path Style="{StaticResource Chrome.Glyph.Minimize}" />
                 </Button>
                 <Button Style="{StaticResource Chrome.Button.MaxRestore}"
@@ -225,8 +226,8 @@
                 </Button>
                 <Button Style="{StaticResource Chrome.Button.Close}"
                         keepshell:ChromeAction.Action="Close"
-                        ToolTip="Закрыть"
-                        AutomationProperties.Name="Закрыть окно">
+                        ToolTip="{loc:Tr Ui.TitleBar.CloseTip}"
+                        AutomationProperties.Name="{loc:Tr Ui.TitleBar.CloseName}">
                     <Path Style="{StaticResource Chrome.Glyph.Close}" />
                 </Button>
             </StackPanel>

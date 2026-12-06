@@ -102,10 +102,10 @@ public class FileSpace : SpaceBase
 
     public override string GetTooltipText()
     {
-        return $"""
-            {base.GetTooltipText()}
-            Размер файла: {SizeText}
-            """;
+        return string.Join(
+            Environment.NewLine,
+            base.GetTooltipText(),
+            CoreLoc.Format("Tooltip.FileSize", SizeText));
     }
 
     public bool TryGetIdentity(out ulong identity)

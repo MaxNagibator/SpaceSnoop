@@ -4,7 +4,7 @@ public sealed partial class ScanViewModel
 {
     public bool HasIgnoredItems => _nodeFactory.Visibility.Count > 0;
 
-    public string ResetIgnoredCaption => $"Снять игнорирование ({_nodeFactory.Visibility.Count})";
+    public string ResetIgnoredCaption => LocalizationSource.Instance.Format("Scan.Presentation.ResetIgnored", _nodeFactory.Visibility.Count);
     internal bool IsRefreshingVisibility { get; private set; }
 
     [RelayCommand]

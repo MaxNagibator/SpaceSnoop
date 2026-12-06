@@ -35,9 +35,16 @@ internal static class McpFormat
 
     public static string DescribeWindow(PerformanceSnapshot snapshot)
     {
-        return snapshot.SampleCount == 0
-            ? "замеров ещё нет"
-            : $"последние {snapshot.ObservedSpanSeconds:N1} с ({Plural.Format(snapshot.SampleCount, "замер", "замера", "замеров")}), история – отдельно по historySeconds";
+        if (snapshot.SampleCount == 0)
+        {
+            return LocalizationSource.Instance.Get("Mcp.Format.NoSamples");
+        }
+
+        var sampleCount = LocalizationSource.Instance.PluralFormat(snapshot.SampleCount, "Mcp.Format.SampleWord");
+        return LocalizationSource.Instance.Format(
+            "Mcp.Format.WindowSamples",
+            snapshot.ObservedSpanSeconds.ToString("N1", CoreLoc.CurrentCulture),
+            sampleCount);
     }
 
     public static McpPerformanceHistory DescribeHistory(PerformanceHistory history, int requestedSeconds, int requestedPoints)
@@ -104,7 +111,7 @@ internal static class McpFormat
                     "–",
                     "–",
                     "–",
-                    "диск не готов");
+                    LocalizationSource.Instance.Get("Mcp.Format.DriveNotReady"));
             }
 
             var total = drive.TotalSize;
@@ -148,10 +155,10 @@ internal static class McpFormat
         return state switch
         {
             SyncVerifyState.Completed when errorCount > 0 =>
-                "проверка прошла до конца, но идёт она только по применённым действиям: пути из errors не проверялись, там расхождение осталось",
-            SyncVerifyState.Completed => "проверка прошла до конца: пустой mismatches означает, что каталоги сошлись",
-            SyncVerifyState.Interrupted => "проверка прервана: часть путей не проверена, пустой mismatches ничего не доказывает",
-            _ => "проверка выключена настройкой: сходимость не проверялась",
+                LocalizationSource.Instance.Get("Mcp.Format.VerifyWithErrors"),
+            SyncVerifyState.Completed => LocalizationSource.Instance.Get("Mcp.Format.VerifyCompleted"),
+            SyncVerifyState.Interrupted => LocalizationSource.Instance.Get("Mcp.Format.VerifyInterrupted"),
+            _ => LocalizationSource.Instance.Get("Mcp.Format.VerifyDisabled"),
         };
     }
 
@@ -159,18 +166,18 @@ internal static class McpFormat
     {
         return sectionKey switch
         {
-            SectionKey.Scan => "Сканирование",
-            SectionKey.Sync => "Синхронизация",
-            SectionKey.Overview => "Все профили",
-            SectionKey.Schedule => "Расписание",
-            SectionKey.Cleanup => "Очистка",
-            SectionKey.Docker => "Очистка (Docker)",
-            SectionKey.Chat => "Чат",
-            SectionKey.Logs => "Логи",
-            SectionKey.Performance => "Диагностика",
-            SectionKey.About => "О программе",
-            SectionKey.Settings => "Настройки",
-            _ => "неизвестно",
+            SectionKey.Scan => LocalizationSource.Instance.Get("Shell.Nav.Scan"),
+            SectionKey.Sync => LocalizationSource.Instance.Get("Shell.Nav.Sync"),
+            SectionKey.Overview => LocalizationSource.Instance.Get("Shell.Nav.Overview"),
+            SectionKey.Schedule => LocalizationSource.Instance.Get("Shell.Nav.Schedule"),
+            SectionKey.Cleanup => LocalizationSource.Instance.Get("Shell.Nav.Cleanup"),
+            SectionKey.Docker => LocalizationSource.Instance.Get("Mcp.Format.PageDocker"),
+            SectionKey.Chat => LocalizationSource.Instance.Get("Shell.Nav.Chat"),
+            SectionKey.Logs => LocalizationSource.Instance.Get("Shell.Nav.Logs"),
+            SectionKey.Performance => LocalizationSource.Instance.Get("Shell.Nav.Diagnostics"),
+            SectionKey.About => LocalizationSource.Instance.Get("Shell.Nav.About"),
+            SectionKey.Settings => LocalizationSource.Instance.Get("Shell.Nav.Settings"),
+            _ => LocalizationSource.Instance.Get("Mcp.Format.PageUnknown"),
         };
     }
 
@@ -178,16 +185,16 @@ internal static class McpFormat
     {
         return await OverviewPipeline.ClassifyAsync(profile, cancellationToken).ConfigureAwait(false) switch
         {
-            { Status: OverviewRunStatus.Unavailable, Reason: var reason } => reason ?? "каталог недоступен или не задан",
-            { Status: OverviewRunStatus.Overlap, Reason: var reason } => reason ?? "каталоги совпадают или вложены",
+            { Status: OverviewRunStatus.Unavailable, Reason: var reason } =>
+                reason ?? LocalizationSource.Instance.Get("Mcp.Format.UnavailableMissing"),
+            { Status: OverviewRunStatus.Overlap, Reason: var reason } =>
+                reason ?? LocalizationSource.Instance.Get("Mcp.Format.UnavailableOverlap"),
             _ => null,
         };
     }
 
     public static string? DescribeDeferredNavigation(bool deferred)
     {
-        return deferred
-            ? "Страница подготовлена, но не открыта: идёт разговор в чате. Переход человек сделает кнопкой в ленте – пересказывать путь словами всё равно нужно."
-            : null;
+        return deferred ? LocalizationSource.Instance.Get("Mcp.Format.DeferredNav") : null;
     }
 }

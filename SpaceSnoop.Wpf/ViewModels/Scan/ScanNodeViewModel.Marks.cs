@@ -24,7 +24,32 @@ public sealed partial class ScanNodeViewModel
 
     public bool CanShowAskAgent => !IsMultiSelected && CanAskAgent;
 
-    public string CopyPathCaption => IsMultiSelected ? "Копировать пути" : "Копировать путь";
+    public string CopyPathCaption => LocalizationSource.Instance.Get(IsMultiSelected ? "Scan.Node.CopyPaths" : "Scan.Node.CopyPath");
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(OwnSizeText));
+        OnPropertyChanged(nameof(ShareText));
+        OnPropertyChanged(nameof(FileCountText));
+        OnPropertyChanged(nameof(Tooltip));
+        OnPropertyChanged(nameof(ShareHint));
+        OnPropertyChanged(nameof(FileCountHint));
+        OnPropertyChanged(nameof(SizeHint));
+        OnPropertyChanged(nameof(KindText));
+        OnPropertyChanged(nameof(CreationDateText));
+        OnPropertyChanged(nameof(LastAccessText));
+        OnPropertyChanged(nameof(DriveHint));
+        OnPropertyChanged(nameof(UnignoreCaption));
+        OnPropertyChanged(nameof(EffectiveUnignoreCaption));
+        OnPropertyChanged(nameof(IgnoreHint));
+        OnPropertyChanged(nameof(CopyPathCaption));
+
+        foreach (var child in RealizedChildren)
+        {
+            child.RefreshLanguage();
+        }
+    }
 
     internal bool HasMarkedSelfOrContents => IsMarkedDeleted || HasMarkedContents;
 

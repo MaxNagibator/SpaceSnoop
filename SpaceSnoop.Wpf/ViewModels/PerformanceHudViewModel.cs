@@ -39,8 +39,14 @@ public sealed partial class PerformanceHudViewModel : ObservableObject
         _preferences = preferences;
         _preferences.PropertyChanged += OnPreferencesChanged;
         _monitor.Updated += OnMonitorUpdated;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
 
         IsVisible = _preferences.ShowPerformanceHud;
+        Apply(_monitor.Snapshot);
+    }
+
+    private void OnLanguageChanged()
+    {
         Apply(_monitor.Snapshot);
     }
 

@@ -103,9 +103,10 @@ public sealed partial class SyncNodeViewModel : ObservableObject
 
     public string RelativePath => _file?.RelativePath ?? _dir?.RelativePath ?? Name;
 
-    public string CompareContentHeader => Status is ComparisonStatus.LeftOnly or ComparisonStatus.RightOnly
-        ? "Показать содержимое"
-        : "Сравнить содержимое";
+    public string CompareContentHeader => LocalizationSource.Instance.Get(
+        Status is ComparisonStatus.LeftOnly or ComparisonStatus.RightOnly
+            ? "Sync.Node.ShowContent"
+            : "Sync.Node.CompareContent");
 
     public bool CanCopyRight => IsFile && Status is ComparisonStatus.LeftOnly or ComparisonStatus.Modified or ComparisonStatus.Conflict;
 
@@ -117,11 +118,13 @@ public sealed partial class SyncNodeViewModel : ObservableObject
 
     public bool CanDeleteFile => IsFile && Status is ComparisonStatus.LeftOnly or ComparisonStatus.RightOnly;
 
-    public string FileDeleteHeader => Status == ComparisonStatus.LeftOnly ? "Удалить слева (в корзину)" : "Удалить справа (в корзину)";
+    public string FileDeleteHeader => LocalizationSource.Instance.Get(
+        Status == ComparisonStatus.LeftOnly ? "Sync.Node.DeleteLeftBin" : "Sync.Node.DeleteRightBin");
 
     public bool CanDirDelete => IsDirectory && Status is ComparisonStatus.LeftOnly or ComparisonStatus.RightOnly;
 
-    public string DirDeleteHeader => Status == ComparisonStatus.RightOnly ? "Удалить всё справа (в корзину)" : "Удалить всё слева (в корзину)";
+    public string DirDeleteHeader => LocalizationSource.Instance.Get(
+        Status == ComparisonStatus.RightOnly ? "Sync.Node.DeleteAllRightBin" : "Sync.Node.DeleteAllLeftBin");
 
     public bool HasTypeConflict => _file is { TypeConflict: not FileTypeConflict.None };
 
@@ -129,7 +132,7 @@ public sealed partial class SyncNodeViewModel : ObservableObject
 
     public string CopyHint => CopyAllowed
         ? string.Empty
-        : "Копирование недоступно: слева и справа объекты разного вида, это разрешается вручную в файловой системе";
+        : LocalizationSource.Instance.Get("Sync.Node.CopyBlocked");
 
     public bool DeleteAllowed => !HasTypeConflict && !DeleteBlocked(Status == ComparisonStatus.RightOnly ? SyncAction.DeleteRight : SyncAction.DeleteLeft);
 
@@ -137,7 +140,7 @@ public sealed partial class SyncNodeViewModel : ObservableObject
         ? string.Empty
         : HasTypeConflict
             ? CopyHint
-            : "Удаление недоступно: противоположную сторону обошли не полностью, и «нет файла» здесь неотличимо от «не увидели»";
+            : LocalizationSource.Instance.Get("Sync.Node.DeleteBlocked");
 
     public string ActionHint
     {
@@ -150,18 +153,22 @@ public sealed partial class SyncNodeViewModel : ObservableObject
                     return SyncNodeText.OneSidedDirectoryHint(_dir!.Action);
                 }
 
-                return _subtreeActionable ? SyncNodeText.SubtreeHint(_subtreeAction) : "Каталог";
+                return _subtreeActionable
+                    ? SyncNodeText.SubtreeHint(_subtreeAction)
+                    : LocalizationSource.Instance.Get("Sync.Node.FolderKind");
             }
 
             if (Status == ComparisonStatus.Identical)
             {
-                return "Файлы идентичны";
+                return LocalizationSource.Instance.Get("Sync.Node.FilesIdentical");
             }
 
             var actionText = SyncNodeText.FileActionHint(_file.Action);
             var reason = DiffReason;
 
-            return reason.Length == 0 ? actionText : $"{actionText}\nРазличие: {reason}";
+            return reason.Length == 0
+                ? actionText
+                : LocalizationSource.Instance.Format("Sync.Node.ActionWithReason", actionText, reason);
         }
     }
 
@@ -234,7 +241,7 @@ public sealed partial class SyncNodeViewModel : ObservableObject
 
     internal static SyncNodeViewModel CreateGroupHeader(int groupedCount, bool expanded, ISyncRowHost owner)
     {
-        return new(owner, null, $"Служебные файлы ({groupedCount})", 0, expanded);
+        return new(owner, null, LocalizationSource.Instance.Format("Sync.Node.ServiceFilesHeader", groupedCount), 0, expanded);
     }
 
     internal static SyncNodeViewModel CreateSubGroupHeader(string folder, int count, bool expanded, ISyncRowHost owner)

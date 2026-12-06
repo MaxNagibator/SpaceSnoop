@@ -1,4 +1,4 @@
-﻿using KeepShell.Services.Modal;
+using KeepShell.Services.Modal;
 using MahApps.Metro.IconPacks;
 using SpaceSnoop.Wpf.Diff;
 using System.Collections.ObjectModel;
@@ -26,7 +26,7 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Сравнение содержимого";
+    public string Title => LocalizationSource.Instance.Get("Dialog.Diff.Title");
 
     public string Name { get; }
 
@@ -54,15 +54,11 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
     public ObservableCollection<object> Items { get; } = [];
 
-    public string CollapseAllText => CollapseUnchanged ? "Развернуть всё" : "Свернуть всё";
+    public string CollapseAllText => LocalizationSource.Instance.Get(CollapseUnchanged ? "Dialog.Diff.ExpandAll" : "Dialog.Diff.CollapseAll");
 
-    public string CollapseAllHint => CollapseUnchanged
-        ? "Показать все скрытые неизменные строки целиком"
-        : "Свернуть неизменные строки, оставив контекст вокруг изменений";
+    public string CollapseAllHint => LocalizationSource.Instance.Get(CollapseUnchanged ? "Dialog.Diff.ExpandTip" : "Dialog.Diff.CollapseTip");
 
-    public string UnifiedHint => Unified
-        ? "Вернуться к двум колонкам – слева и справа"
-        : "Объединить в один столбец с пометками «+/−» (unified diff)";
+    public string UnifiedHint => LocalizationSource.Instance.Get(Unified ? "Dialog.Diff.SplitTip" : "Dialog.Diff.UnifiedTip");
 
     public PackIconLucideKind CollapseAllIconKind => CollapseUnchanged ? PackIconLucideKind.UnfoldVertical : PackIconLucideKind.FoldVertical;
 
@@ -93,28 +89,28 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
         if (sizeDelta > 0 && timeDiffers)
         {
-            return $"Размер отличается на {SizeFormatter.Format(sizeDelta)}, время – на {SyncNodeText.FormatDelta(timeDelta)}.";
+            return LocalizationSource.Instance.Format("Dialog.Diff.SizeAndTime", SizeFormatter.Format(sizeDelta), SyncNodeText.FormatDelta(timeDelta));
         }
 
         if (sizeDelta > 0)
         {
-            return $"Размер отличается на {SizeFormatter.Format(sizeDelta)} при совпадающих строках – вероятно, разные переводы строк (CRLF/LF), BOM или кодировка.";
+            return LocalizationSource.Instance.Format("Dialog.Diff.SizeOnly", SizeFormatter.Format(sizeDelta));
         }
 
         if (timeDiffers)
         {
-            return $"Размер совпадает, отличается только время изменения (Δ {SyncNodeText.FormatDelta(timeDelta)}) – копирование меняет метку, на содержимое не влияет.";
+            return LocalizationSource.Instance.Format("Dialog.Diff.TimeOnly", SyncNodeText.FormatDelta(timeDelta));
         }
 
-        return "Размер и строки совпадают – различие в служебных метаданных файла.";
+        return LocalizationSource.Instance.Get("Dialog.Diff.MetadataOnly");
     }
 
     public static string DescribeOneSided(FileComparison file)
     {
         return file.Status switch
         {
-            ComparisonStatus.LeftOnly => $"Файл есть только слева, справа его нет – показано всё содержимое левой стороны ({SizeFormatter.Format(file.LeftSize ?? 0)}).",
-            ComparisonStatus.RightOnly => $"Файл есть только справа, слева его нет – показано всё содержимое правой стороны ({SizeFormatter.Format(file.RightSize ?? 0)}).",
+            ComparisonStatus.LeftOnly => LocalizationSource.Instance.Format("Dialog.Diff.LeftOnly", SizeFormatter.Format(file.LeftSize ?? 0)),
+            ComparisonStatus.RightOnly => LocalizationSource.Instance.Format("Dialog.Diff.RightOnly", SizeFormatter.Format(file.RightSize ?? 0)),
             _ => string.Empty,
         };
     }

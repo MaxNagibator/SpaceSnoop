@@ -78,8 +78,9 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
         _logger = logger;
 
         _autoInstall = ApplyMode == UpdateApplyMode.Automatic;
-        CurrentVersionText = $"Текущая версия: {Environment.CurrentVersion} (.NET {Environment.RuntimeMajor})";
+        CurrentVersionText = LocalizationSource.Instance.Format("Settings.Update.CurrentVersion", Environment.CurrentVersion, Environment.RuntimeMajor);
         _settingsStore.Changed += OnSettingsStoreChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
 
         RefreshRepositoryHint();
         RefreshStatus();
@@ -93,9 +94,9 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
     public string ActionText => (IsDownloading, Pending) switch
     {
-        (true, _) => $"Загрузка {Progress} %",
-        (false, not null) => "Установить сейчас",
-        _ => "Что нового и обновить",
+        (true, _) => LocalizationSource.Instance.Format("Settings.Update.ActionDownloading", Progress),
+        (false, not null) => LocalizationSource.Instance.Get("Settings.Update.ActionInstallNow"),
+        _ => LocalizationSource.Instance.Get("Settings.Update.ActionNotes"),
     };
 
     protected override bool AutoSave => true;
@@ -214,17 +215,17 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
         if (text.Length == 0)
         {
-            RepositoryHintText = $"Пусто – используется {DefaultRepository}.";
+            RepositoryHintText = LocalizationSource.Instance.Format("Settings.Update.RepoEmpty", DefaultRepository);
             RepositoryHintSeverity = StatusSeverity.None;
         }
         else if (UpdateRepository.IsValidSlug(text))
         {
-            RepositoryHintText = $"Выбран репозиторий {text}.";
+            RepositoryHintText = LocalizationSource.Instance.Format("Settings.Update.RepoSelected", text);
             RepositoryHintSeverity = StatusSeverity.Success;
         }
         else
         {
-            RepositoryHintText = "Неверный формат. Ожидается owner/repo.";
+            RepositoryHintText = LocalizationSource.Instance.Get("Settings.Update.RepoInvalid");
             RepositoryHintSeverity = StatusSeverity.Error;
         }
     }
@@ -233,15 +234,14 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
     {
         if (Environment.Kind == UpdateKind.None)
         {
-            (StatusText, StatusSeverity) = ("Автообновление недоступно для этой сборки.", StatusSeverity.None);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Get("Settings.Update.StatusUnsupported"), StatusSeverity.None);
             return;
         }
 
         if (!Coordinator.IsUpdatable)
         {
-            var message = AllowFrameworkDependentUpdate
-                ? "Автообновление готово к работе."
-                : "Автообновление отключено для сборки без встроенного .NET.";
+            var message = LocalizationSource.Instance.Get(
+                AllowFrameworkDependentUpdate ? "Settings.Update.StatusReady" : "Settings.Update.StatusDisabledFramework");
 
             (StatusText, StatusSeverity) = (message, StatusSeverity.None);
             return;
@@ -249,31 +249,32 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
         if (IsChecking)
         {
-            (StatusText, StatusSeverity) = ("Проверяем обновления…", StatusSeverity.Info);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Get("Settings.Update.StatusChecking"), StatusSeverity.Info);
             return;
         }
 
         if (IsDownloading)
         {
-            (StatusText, StatusSeverity) = ($"Загружаем обновление… {Progress} %", StatusSeverity.Info);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.StatusDownloading", Progress), StatusSeverity.Info);
             return;
         }
 
         if (Stage == UpdateStage.Failed)
         {
-            (StatusText, StatusSeverity) = ($"Ошибка: {Error ?? "Не удалось выполнить обновление."}", StatusSeverity.Error);
+            var error = Error ?? LocalizationSource.Instance.Get("Settings.Update.StatusFailedDefault");
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.StatusFailed", error), StatusSeverity.Error);
             return;
         }
 
         if (Pending is { } pending
             && (Candidate is null || string.Equals(pending.Version, Candidate.Version.ToString(), StringComparison.Ordinal)))
         {
-            (StatusText, StatusSeverity) = ($"Версия {pending.Version} загружена и установится при выходе.", StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.StatusPendingExit", pending.Version), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else if (Candidate is { } candidate)
         {
-            (StatusText, StatusSeverity) = ($"Доступна версия {candidate.Version}.", StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.StatusAvailable", candidate.Version), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else
@@ -286,10 +287,18 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
     {
         if (lastCheckUtc is { } lastCheck)
         {
-            var local = lastCheck.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-            return $"Последняя проверка: {local}. Обновлений не найдено.";
+            var local = lastCheck.ToLocalTime().ToString("g", CoreLoc.CurrentCulture);
+            return LocalizationSource.Instance.Format("Settings.Update.LastChecked", local);
         }
 
-        return "Проверка обновлений ещё не выполнялась.";
+        return LocalizationSource.Instance.Get("Settings.Update.LastCheckedNone");
+    }
+
+    private void OnLanguageChanged()
+    {
+        CurrentVersionText = LocalizationSource.Instance.Format("Settings.Update.CurrentVersion", Environment.CurrentVersion, Environment.RuntimeMajor);
+        RefreshRepositoryHint();
+        RefreshStatus();
+        OnPropertyChanged(nameof(ActionText));
     }
 }

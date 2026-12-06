@@ -1,4 +1,4 @@
-﻿using KeepShell.Services;
+using KeepShell.Services;
 using System.Collections.ObjectModel;
 
 namespace SpaceSnoop.Wpf.ViewModels.Chat;
@@ -30,7 +30,16 @@ public sealed partial class ChatHistoryViewModel : ObservableObject
 
     public bool HasConversations => Conversations.Count > 0;
 
-    public string HistoryToggleHint => IsHistoryVisible ? "Скрыть прошлые разговоры" : "Показать прошлые разговоры";
+    public string HistoryToggleHint => LocalizationSource.Instance.Get(IsHistoryVisible ? "Chat.HistoryToggleHide" : "Chat.HistoryToggleShow");
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(HistoryToggleHint));
+        foreach (var conversation in Conversations)
+        {
+            conversation.RefreshLanguage();
+        }
+    }
 
     internal string? SessionId { get; set; }
 
@@ -231,9 +240,9 @@ public sealed partial class ChatHistoryViewModel : ObservableObject
             return;
         }
 
-        var question = $"Из истории пропадут все разговоры ({count}) вместе с ответами {AgentPersona.NameGenitive}. Вернуть их будет нечем.";
+        var question = LocalizationSource.Instance.Format("Chat.ClearHistoryBody", count, AgentPersona.NameGenitive);
 
-        if (!_dialogs.Confirm("Очистить историю чата", question))
+        if (!_dialogs.Confirm(LocalizationSource.Instance.Get("Chat.ClearHistoryTitle"), question))
         {
             return;
         }

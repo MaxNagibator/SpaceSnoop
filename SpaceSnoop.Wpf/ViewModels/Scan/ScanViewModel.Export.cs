@@ -45,7 +45,7 @@ public sealed partial class ScanViewModel
         try
         {
             path = _filePicker.SaveFile(
-                new("Сохранить скан", "JSON (*.json)|*.json")
+                new(LocalizationSource.Instance.Get("Scan.Export.SaveTitle"), LocalizationSource.Instance.Get("Scan.Export.JsonFilter"))
                 {
                     DefaultExtension = ".json",
                     FileName = BuildFullScanFileName(root.AbsolutePath),
@@ -63,14 +63,14 @@ public sealed partial class ScanViewModel
             cancellation = cancellationSource;
             _exportCancellation = cancellationSource;
             ExportProgressPercent = 0;
-            ExportProgressText = $"Подготовка {total:N0} записей";
-            StatusCaption = $"Сохранение полного скана: {ExportProgressText}";
+            ExportProgressText = LocalizationSource.Instance.Format("Scan.Export.Preparing", total.ToString("N0"));
+            StatusCaption = LocalizationSource.Instance.Format("Scan.Export.StatusWithProgress", ExportProgressText);
             IsExporting = true;
 
             var progress = new Progress<int>(completed =>
             {
                 ExportProgressPercent = total == 0 ? 100 : (int)Math.Min(100L, completed * 100L / total);
-                ExportProgressText = $"Обработано {completed:N0} из {total:N0}";
+                ExportProgressText = LocalizationSource.Instance.Format("Scan.Export.Processed", completed.ToString("N0"), total.ToString("N0"));
             });
 
             await Task.Run(
@@ -84,18 +84,23 @@ public sealed partial class ScanViewModel
             cancellationSource.Token.ThrowIfCancellationRequested();
             File.Move(temporaryFile, path, true);
             ExportProgressPercent = 100;
-            ExportProgressText = $"Сохранено: {root.TotalFileCount:N0} файлов, {root.TotalDirectoryCount:N0} каталогов";
+            ExportProgressText = LocalizationSource.Instance.Format(
+                "Scan.Export.SavedSummary",
+                root.TotalFileCount.ToString("N0"),
+                root.TotalDirectoryCount.ToString("N0"));
             _logger.ScanExportCompleted(path, root.TotalFileCount, root.TotalDirectoryCount);
-            _notifier.Notify($"Скан сохранён: {Path.GetFileName(path)} · {root.TotalFileCount:N0} файлов", StatusSeverity.Success);
+            _notifier.Notify(
+                LocalizationSource.Instance.Format("Scan.Export.SavedToast", Path.GetFileName(path), root.TotalFileCount.ToString("N0")),
+                StatusSeverity.Success);
         }
         catch (OperationCanceledException)
         {
-            _notifier.Notify("Экспорт скана отменён");
+            _notifier.Notify(LocalizationSource.Instance.Get("Scan.Export.CancelledToast"));
         }
         catch (Exception exception)
         {
             _logger.ScanExportFailed(exception, path ?? string.Empty);
-            _dialogs.Error("Экспорт сканирования", exception.Message);
+            _dialogs.Error(LocalizationSource.Instance.Get("Scan.Export.ErrorTitle"), exception.Message);
         }
         finally
         {
@@ -176,8 +181,8 @@ public sealed partial class ScanViewModel
         if (IsExporting)
         {
             StatusCaption = string.IsNullOrEmpty(value)
-                ? "Сохранение полного скана"
-                : $"Сохранение полного скана: {value}";
+                ? LocalizationSource.Instance.Get("Scan.Export.StatusTitle")
+                : LocalizationSource.Instance.Format("Scan.Export.StatusWithProgress", value);
         }
     }
 }

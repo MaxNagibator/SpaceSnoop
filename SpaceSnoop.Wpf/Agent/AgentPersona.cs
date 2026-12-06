@@ -1,25 +1,25 @@
-﻿namespace SpaceSnoop.Wpf.Agent;
+namespace SpaceSnoop.Wpf.Agent;
 
 public static class AgentPersona
 {
-    public const string Name = "Шнырь";
+    public static string Name => LocalizationSource.Instance.Get("Agent.Persona.Name");
 
-    public const string NameGenitive = "Шныря";
+    public static string NameGenitive => LocalizationSource.Instance.Get("Agent.Persona.NameGenitive");
 
-    public const string AskHeader = $"Спросить {NameGenitive}";
+    public static string AskHeader => LocalizationSource.Instance.Get("Agent.Persona.AskHeader");
 
-    public const string Greeting = "Хожу по вашим дискам и говорю, куда делось место и почему папки опять разошлись.";
+    public static string Greeting => LocalizationSource.Instance.Get("Agent.Persona.Greeting");
 
-    public const string InputPlaceholder = "Спросите Шныря – про диск, папку или несходящуюся синхронизацию";
+    public static string InputPlaceholder => LocalizationSource.Instance.Get("Agent.Persona.InputPlaceholder");
 
-    public const string Thinking = "Шнырь принюхивается…";
+    public static string Thinking => LocalizationSource.Instance.Get("Agent.Persona.Thinking");
 
-    public const string ReadOnlyNote = "Ничего не удаляет и не переносит сам – только смотрит.";
+    public static string ReadOnlyNote => LocalizationSource.Instance.Get("Agent.Persona.ReadOnlyNote");
 
-    public const string MutationsNote = "Синхронизацию, упаковку в архив и пометку на удаление может запустить сам, но сначала покажет план и дождётся вашего «да». Очистку системных корзин – только с подтверждением в окне: она удаляет мимо корзины.";
+    public static string MutationsNote => LocalizationSource.Instance.Get("Agent.Persona.MutationsNote");
 
     public static string WorkingOn(string tool)
     {
-        return $"Шнырь смотрит: {tool}";
+        return LocalizationSource.Instance.Format("Agent.Persona.WorkingOn", tool);
     }
 }

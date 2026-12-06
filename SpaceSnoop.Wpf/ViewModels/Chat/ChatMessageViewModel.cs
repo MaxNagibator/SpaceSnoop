@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Text;
 
@@ -44,7 +44,7 @@ public sealed partial class ChatMessageViewModel : ObservableObject
 
     public bool IsUser => Role == ChatRole.User;
 
-    public string AuthorName => IsUser ? "Вы" : AgentPersona.Name;
+    public string AuthorName => IsUser ? LocalizationSource.Instance.Get("Chat.Message.UserName") : AgentPersona.Name;
 
     public bool HasText => Text.Length > 0;
 
@@ -63,8 +63,15 @@ public sealed partial class ChatMessageViewModel : ObservableObject
     public bool HasUsage => CostUsd > 0 || Tokens > 0;
 
     public string UsageText => CostUsd > 0
-        ? $"Стоимость хода: ${CostUsd:0.0000}"
-        : $"Токенов за ход: {Tokens:N0}";
+        ? LocalizationSource.Instance.Format("Chat.Message.CostUsd", $"{CostUsd:0.0000}")
+        : LocalizationSource.Instance.Format("Chat.Message.TokensCount", $"{Tokens:N0}");
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(AuthorName));
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(UsageText));
+    }
 
     public ObservableCollection<ChatToolCall> ToolCalls { get; } = [];
 

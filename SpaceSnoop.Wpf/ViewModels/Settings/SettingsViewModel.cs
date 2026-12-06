@@ -5,21 +5,6 @@ using System.IO.Compression;
 
 namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
-public sealed record EnumOption<T>(
-    T Value,
-    string Label,
-    PackIconLucideKind Kind = PackIconLucideKind.Circle,
-    string? SegmentText = null,
-    string? Tooltip = null) where T : struct, Enum
-{
-    public string Text => SegmentText ?? Label;
-
-    public override string ToString()
-    {
-        return Label;
-    }
-}
-
 public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
 {
     private readonly ISettingsStore _settings;
@@ -39,7 +24,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
 
     public IReadOnlyDictionary<string, SettingsResetField> ResetFields { get; }
 
-    public SettingsSectionList Sections { get; } = CreateSections();
+    [ObservableProperty]
+    private SettingsSectionList _sections = CreateSections();
+
+    [ObservableProperty]
+    private IReadOnlyList<SegmentOption> _mcpConnectFormats = BuildMcpConnectFormats();
 
     public ThemeSelectionViewModel Theme { get; }
     public ThemePacksViewModel ThemePacks { get; }
@@ -77,24 +66,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         }
     }
 
-    public string AgentCliPathLabel => $"Путь к {_agentBackends.Current.CliName}.exe";
+    public string AgentCliPathLabel => LocalizationSource.Instance.Format("Settings.Agent.CliPathLabel", _agentBackends.Current.CliName);
 
-    public string AgentConsentLabel => $"Согласие на отправку данных в {_agentBackends.Current.DisplayName} дано";
+    public string AgentConsentLabel => LocalizationSource.Instance.Format("Settings.Agent.ConsentLabel", _agentBackends.Current.DisplayName);
 
-    public string AgentConsentHint => $"Согласие даётся каждому CLI отдельно. Снимите галку, чтобы отозвать его для {_agentBackends.Current.DisplayName} – чат спросит согласие перед следующим сообщением.";
+    public string AgentConsentHint => LocalizationSource.Instance.Format("Settings.Agent.ConsentHint", _agentBackends.Current.DisplayName);
 
     public string AgentModelHint => _agentBackends.Current.ModelHint;
 
     public bool McpElevatedWarning => Mcp.Enabled && AdminElevation.IsElevated;
-
-    public IReadOnlyList<SegmentOption> McpConnectFormats { get; } =
-    [
-        new(PackIconLucideKind.Braces, "JSON", "Фрагмент конфигурации MCP-клиента (mcpServers)"),
-        new(PackIconLucideKind.Bot, "Claude Code", "Команда claude mcp add"),
-        new(PackIconLucideKind.SquareTerminal, "Codex", "Блок для ~/.codex/config.toml"),
-        new(PackIconLucideKind.SquareCode, "OpenCode", "Блок для opencode.json"),
-        new(PackIconLucideKind.Link, "Адрес", "Адрес и заголовок для клиента, который спрашивает их формой"),
-    ];
 
     public string McpEndpointUrl => $"http://127.0.0.1:{Mcp.Port}{AppDefaults.McpEndpointPath}";
 
@@ -106,9 +86,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
         "TheVSAKeeper/SpaceSnoop",
     ];
 
-    public string PageTitle => "Настройки";
+    public string PageTitle => LocalizationSource.Instance.Get("Settings.PageTitle");
 
-    public string PageDescription => "Параметры приложения. Изменения сохраняются автоматически.";
+    public string PageDescription => LocalizationSource.Instance.Get("Settings.PageDescription");
+
+    public IReadOnlyList<EnumOption<AppLanguage>> LanguageOptions => SettingsOptions.Languages;
 
     public IReadOnlyList<EnumOption<StartupPage>> StartupOptions => SettingsOptions.StartupPages;
 
@@ -119,6 +101,25 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
     public IReadOnlyList<EnumOption<CompressionLevel>> CompressionOptions => SettingsOptions.CompressionLevels;
 
     public IReadOnlyList<EnumOption<GitFolderPromptChoice>> GitFolderOptions => SettingsOptions.GitFolders;
+
+    public EnumOption<AppLanguage> SelectedLanguageOption
+    {
+        get => LanguageOptions.FirstOrDefault(o => o.Value == Shell.Language) ?? LanguageOptions[0];
+        set
+        {
+            if (value is null)
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            if (value.Value != Shell.Language)
+            {
+                Shell.Language = value.Value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public EnumOption<StartupPage> SelectedStartupOption
     {
@@ -279,74 +280,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
 
         Sections.Restore(settings.GetStringValue(SettingsKeys.SettingsSection));
         Sections.PropertyChanged += OnSectionsPropertyChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
     }
 
     public static SettingsSectionList CreateSections()
     {
-        return new(
-            new SettingsSection(
-                "appearance",
-                "Внешний вид",
-                PackIconLucideKind.Palette,
-                "тема оформления темы светлая тёмная как в системе windows каталог zip пакет встроенная внешняя установить диск обновления автообновление автоскачивание перезапуск масштаб шрифта размер текста показывать заголовок страницы показывать всплывающие уведомления тосты показывать производительность в строке состояния отклик память диагностика",
-                [],
-                static () => string.Join(' ', ThemeManager.Themes.Select(static theme => $"{theme.Key} {theme.DisplayName}"))),
-            new SettingsSection(
-                "startup",
-                "Запуск",
-                PackIconLucideKind.Power,
-                "стартовая страница свёрнутое боковое меню навигация рейл свернуть права администратора при запуске предупреждение"),
-            new SettingsSection(
-                "scan",
-                "Сканирование",
-                PackIconLucideKind.HardDrive,
-                "многопоточный обход число параллельных потоков потоки параллелизм учитывать учёт тип типа носителя ssd hdd читать чтение таблицу таблицы ntfs вместо обхода каталогов mft жёсткие ссылки движок администратор подкаталог только при сканировании диска целиком диск целиком физический физического напрямую освобождать освобождение прежний прежнего результат результата перед повторным сканом освободить предупреждать предупреждение перед повторным сканом повторный скан спрашивать возвращать возврат память памяти системе после скана вернуть замирание интенсивность тепловой подсветки тепловая подсветка выделять файлы в проводнике не запускать открытие файлов",
-                [
-                    new("parallel", "Многопоточность"),
-                    new("mft", "Таблица NTFS"),
-                    new("memory", "Память"),
-                    new("view", "Подсветка и проводник"),
-                ]),
-            new SettingsSection(
-                "sync",
-                "Синхронизация",
-                PackIconLucideKind.FolderSync,
-                "автодополнение путей затираемый файл в корзину корзина перезапись git-папки .git git репозиторий исключения по умолчанию glob паттерны группировать группируемые каталоги плоский вид группировка служебных каталогов",
-                [
-                    new("paths", "Ввод путей"),
-                    new("recycle", "Корзина"),
-                    new("exclusions", "Исключения и группировка"),
-                ]),
-            new SettingsSection(
-                "delete",
-                "Удаление",
-                PackIconLucideKind.Trash2,
-                "спрашивать подтверждение перед удалением куда удалять помеченные элементы корзина безвозвратно"),
-            new SettingsSection(
-                "archive",
-                "Архивация",
-                PackIconLucideKind.FileArchive,
-                "уровень сжатия .zip zip сжатие упаковать после упаковки убирать оригинал в корзину"),
-            new SettingsSection(
-                "update",
-                "Обновления",
-                PackIconLucideKind.Download,
-                "репозиторий обновлений проверять обновления автоматически автоматическая проверка проверки интервал ч часов загружать загрузка и устанавливать при выходе обновление обновлять сборку сборки без встроенного .net net github релизы сбросить пропуск"),
-            new SettingsSection(
-                "storage",
-                "Файлы и хранение",
-                PackIconLucideKind.Folder,
-                "расположение данных хранить файлы приложения в папке appdata файл настроек portable settings.toml путь логи журналы"),
-            new SettingsSection(
-                "mcp",
-                "Доступ для агентов",
-                PackIconLucideKind.Plug,
-                "включить сервер разрешить изменяющие операции порт токен доступа подключение mcp json cli адрес агент"),
-            new SettingsSection(
-                "agent",
-                "Агент-чат",
-                PackIconLucideKind.MessageCircle,
-                "показывать страницу страница чата видимость истории согласие на отправку данных в claude code codex opencode antigravity agy дано записывать запись транскрипт транскрипта хода выбранный cli модель свой слаг модели глубина рассуждений путь к claude.exe codex.exe opencode.exe agy.exe шнырь"));
+        return SettingsSections.Create();
     }
 
     private void OnSectionsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -376,6 +315,53 @@ public sealed partial class SettingsViewModel : ObservableObject, IPageHeader
     private void OnThemePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         RefreshResetAvailability();
+    }
+
+    private void OnLanguageChanged()
+    {
+        var selectedPath = Sections.SelectedPath;
+        Sections.PropertyChanged -= OnSectionsPropertyChanged;
+        var updatedSections = CreateSections();
+        updatedSections.Restore(selectedPath);
+        updatedSections.PropertyChanged += OnSectionsPropertyChanged;
+        Sections = updatedSections;
+
+        var formatIndex = SelectedMcpFormatIndex;
+        McpConnectFormats = BuildMcpConnectFormats();
+        if (formatIndex >= 0 && formatIndex < McpConnectFormats.Count)
+        {
+            SelectedMcpFormatIndex = formatIndex;
+        }
+
+        OnPropertyChanged(nameof(SelectedMcpFormatIndex));
+        OnPropertyChanged(nameof(AgentBackendOptions));
+        OnPropertyChanged(nameof(SelectedAgentBackendIndex));
+
+        foreach (var field in ResetFields.Values)
+        {
+            field.RefreshLanguage();
+        }
+
+        foreach (var plan in ResetPlans.Values)
+        {
+            plan.RefreshLanguage();
+        }
+
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        NotifyDerivedOptions();
+    }
+
+    private static IReadOnlyList<SegmentOption> BuildMcpConnectFormats()
+    {
+        return
+        [
+            new(PackIconLucideKind.Braces, "JSON", LocalizationSource.Instance.Get("Settings.McpFormat.JsonTip")),
+            new(PackIconLucideKind.Bot, "Claude Code", LocalizationSource.Instance.Get("Settings.McpFormat.ClaudeTip")),
+            new(PackIconLucideKind.SquareTerminal, "Codex", LocalizationSource.Instance.Get("Settings.McpFormat.CodexTip")),
+            new(PackIconLucideKind.SquareCode, "OpenCode", LocalizationSource.Instance.Get("Settings.McpFormat.OpenCodeTip")),
+            new(PackIconLucideKind.Link, LocalizationSource.Instance.Get("Settings.McpFormat.Endpoint"), LocalizationSource.Instance.Get("Settings.McpFormat.EndpointTip")),
+        ];
     }
 
     private void NotifyAgentBackendChanged()

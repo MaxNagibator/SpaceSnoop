@@ -58,7 +58,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
 
     internal static string PairCaption(int index, int total, string name)
     {
-        return $"Пара {index + 1} из {total} · {name}";
+        return LocalizationSource.Instance.Format("Overview.Batch.PairCaption", index + 1, total, name);
     }
 
     internal void ShowBusyForAutomation(int index, int total, string name)
@@ -89,7 +89,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
 
         await RunAsync(
             targets.Count,
-            "Сравнение отменено.",
+            LocalizationSource.Instance.Get("Overview.Batch.CompareCancelled"),
             _logger.OverviewCompareCancelled,
             async token =>
             {
@@ -121,7 +121,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         var permanentNetwork = await Task.Run(() => OverviewNarrative.HasNetworkDeleteOrOverwrite(request, comparison, recycleOverwritten), CancellationToken.None);
         var lines = OverviewNarrative.BuildRowLines(row, planned, permanentNetwork);
 
-        if (!await ConfirmSyncAsync("Синхронизация профиля", lines, planned, OverviewNarrative.BuildSyncWarning([row], permanentNetwork), permanentNetwork)
+        if (!await ConfirmSyncAsync(LocalizationSource.Instance.Get("Overview.Batch.SyncOneTitle"), lines, planned, OverviewNarrative.BuildSyncWarning([row], permanentNetwork), permanentNetwork)
             || IsBusy)
         {
             return;
@@ -129,11 +129,11 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
 
         await RunAsync(
             0,
-            "Синхронизация отменена.",
+            LocalizationSource.Instance.Get("Overview.Batch.SyncCancelled"),
             _logger.OverviewSyncCancelled,
             async token =>
             {
-                StatusCaption = $"Синхронизация · {row.Name}";
+                StatusCaption = LocalizationSource.Instance.Format("Overview.Batch.SyncingRow", row.Name);
                 var stopwatch = Stopwatch.StartNew();
                 _logger.OverviewSyncStarted(1);
 
@@ -163,7 +163,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
         var permanentNetwork = networkTargets.Count > 0;
         var lines = OverviewNarrative.BuildBatchLines(targets.Count, excluded, planned, permanentNetwork);
 
-        if (!await ConfirmSyncAsync("Синхронизация всех профилей", lines, planned, OverviewNarrative.BuildSyncWarning(targets, permanentNetwork), permanentNetwork)
+        if (!await ConfirmSyncAsync(LocalizationSource.Instance.Get("Overview.Batch.SyncAllTitle"), lines, planned, OverviewNarrative.BuildSyncWarning(targets, permanentNetwork), permanentNetwork)
             || IsBusy)
         {
             return;
@@ -171,7 +171,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
 
         await RunAsync(
             targets.Count,
-            "Синхронизация отменена.",
+            LocalizationSource.Instance.Get("Overview.Batch.SyncCancelled"),
             _logger.OverviewSyncCancelled,
             async token =>
             {
@@ -332,7 +332,7 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
 
         if (BuildCompareRequest(profile) != request)
         {
-            MarkSkipped(row, "Профиль изменился. Запустите синхронизацию заново.");
+            MarkSkipped(row, LocalizationSource.Instance.Get("Overview.Batch.ProfileChanged"));
             return;
         }
 
@@ -456,8 +456,8 @@ public sealed partial class OverviewBatchViewModel : ObservableObject
             PackIconLucideKind.ArrowRightLeft,
             lines,
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Синхронизировать", destructive ? ConfirmChoiceKind.Destructive : ConfirmChoiceKind.Primary),
+                new(LocalizationSource.Instance.Get("Sync.Ledger.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Sync.Ledger.Sync"), destructive ? ConfirmChoiceKind.Destructive : ConfirmChoiceKind.Primary),
             ])
         {
             Summary = planned is null ? null : SyncPlanNarrative.DescribePlanVolume(planned, permanentNetwork),

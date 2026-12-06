@@ -84,8 +84,16 @@ public sealed partial class ScanTreemapViewModel : ObservableObject
         var hidden = visibleCount - shown.Length;
         TreemapTruncated = hidden > 0;
         TreemapTruncatedText = hidden > 0
-            ? $"Показаны крупнейшие {shown.Length} из {visibleCount}"
+            ? LocalizationSource.Instance.Format("Scan.Treemap.Truncated", shown.Length, visibleCount)
             : string.Empty;
+    }
+
+    internal void RefreshLanguage()
+    {
+        if (TreemapRoot is not null)
+        {
+            RebuildTiles();
+        }
     }
 
     internal void RefreshVisibility(ScanVisibility visibility, IReadOnlySet<SpaceBase> affected)

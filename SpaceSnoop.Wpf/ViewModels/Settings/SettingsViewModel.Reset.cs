@@ -33,7 +33,7 @@ public sealed partial class SettingsViewModel
         RefreshResetAvailability();
 
         _logger.SettingsFieldReset(field.Label, field.DefaultText);
-        _notifier.Notify($"«{field.Label}» вернулось к заводскому значению: {field.DefaultText}.");
+        _notifier.Notify(LocalizationSource.Instance.Format("Settings.Reset.FieldToast", field.Label, field.DefaultText));
     }
 
     private void OnPreferencesPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -43,6 +43,7 @@ public sealed partial class SettingsViewModel
 
     private void NotifyDerivedOptions()
     {
+        OnPropertyChanged(nameof(SelectedLanguageOption));
         OnPropertyChanged(nameof(SelectedStartupOption));
         OnPropertyChanged(nameof(SelectedStartupAdminOption));
         OnPropertyChanged(nameof(SelectedDeleteModeOption));

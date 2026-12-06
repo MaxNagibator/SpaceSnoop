@@ -4,11 +4,12 @@ namespace SpaceSnoop.Wpf.Bootstrap;
 
 public sealed class ToastNotifier
 {
-    private const string UndoCaption = "Отменить";
+    private static string UndoCaption => LocalizationSource.Instance.Get("Toast.Undo");
 
     private readonly ToastHostViewModel _toasts;
     private readonly ShellPreferences _prefs;
     private Action? _lastUndo;
+    private Action? _lastDiscard;
     private ToastViewModel? _lastUndoToast;
 
     public ToastNotifier(ToastHostViewModel toasts, ShellPreferences prefs)
@@ -20,22 +21,34 @@ public sealed class ToastNotifier
 
     public void ClearUndo()
     {
-        _lastUndo = null;
-        _lastUndoToast = null;
+        ClearUndo(discard: true);
     }
 
-    public void Notify(string message, StatusSeverity severity = StatusSeverity.Info, Action? onUndo = null)
+    public void Notify(string message, StatusSeverity severity = StatusSeverity.Info, Action? onUndo = null, Action? onDiscard = null)
     {
-        if (onUndo is not null && _lastUndoToast is { } previousToast)
+        if (onUndo is not null)
         {
-            _toasts.DismissCommand.Execute(previousToast);
-        }
+            var previousToast = _lastUndoToast;
+            ClearUndo(discard: true);
 
-        _lastUndo = onUndo;
-        _lastUndoToast = null;
+            if (previousToast is not null)
+            {
+                _toasts.DismissCommand.Execute(previousToast);
+            }
+        }
+        else if (!_prefs.EnableToastNotifications)
+        {
+            ClearUndo(discard: true);
+            return;
+        }
+        else
+        {
+            _lastUndo = null;
+        }
 
         if (!_prefs.EnableToastNotifications)
         {
+            onDiscard?.Invoke();
             return;
         }
 
@@ -44,6 +57,10 @@ public sealed class ToastNotifier
             _toasts.Show(message, severity);
             return;
         }
+
+        _lastUndo = onUndo;
+        _lastDiscard = onDiscard;
+        _lastUndoToast = null;
 
         ToastViewModel? toast = null;
         var undone = false;
@@ -55,7 +72,7 @@ public sealed class ToastNotifier
             }
 
             undone = true;
-            ClearUndo();
+            ClearUndo(discard: false);
             onUndo();
             _toasts.DismissCommand.Execute(toast);
         });
@@ -86,7 +103,16 @@ public sealed class ToastNotifier
     {
         if (_lastUndoToast is not null && !_toasts.Toasts.Contains(_lastUndoToast))
         {
-            ClearUndo();
+            ClearUndo(discard: true);
         }
+    }
+
+    private void ClearUndo(bool discard)
+    {
+        var onDiscard = discard ? _lastDiscard : null;
+        _lastUndo = null;
+        _lastDiscard = null;
+        _lastUndoToast = null;
+        onDiscard?.Invoke();
     }
 }

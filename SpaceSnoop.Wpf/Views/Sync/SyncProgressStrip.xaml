@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Sync.SyncProgressStrip"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
@@ -85,7 +86,7 @@
                     <TextBlock Text="{Binding ProgressRateText}"
                                Style="{StaticResource StatValue}" />
                     <TextBlock Text="{Binding ProgressRemainingText}"
-                               ToolTip="Оценка по средней скорости от начала операции">
+                               ToolTip="{loc:Tr Ui.Sync.Progress.EtaTip}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock"
                                    BasedOn="{StaticResource StatValue}">
@@ -127,15 +128,15 @@
                         Padding="10,4"
                         MinHeight="26"
                         VerticalAlignment="Center"
-                        ToolTip="Остановить операцию (Esc)"
-                        AutomationProperties.Name="Остановить операцию">
+                        ToolTip="{loc:Tr Ui.Overview.StopTip}"
+                        AutomationProperties.Name="{loc:Tr Ui.Overview.StopName}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
                                                   Width="12"
                                                   Height="12"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Остановить"
+                        <TextBlock Text="{loc:Tr Ui.Overview.Stop}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>

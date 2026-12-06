@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.ArchiveProgressDialogView"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
@@ -56,7 +57,7 @@
                                                   Foreground="{DynamicResource Fg.Muted}" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding SourceName}"
-                                   AutomationProperties.Name="Исходный каталог"
+                                   AutomationProperties.Name="{loc:Tr Ui.Dialog.Archive.SourceName}"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
                                    FontWeight="Medium"
@@ -83,7 +84,7 @@
                                                   Foreground="{DynamicResource Accent.Text}" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding TargetName}"
-                                   AutomationProperties.Name="Файл архива"
+                                   AutomationProperties.Name="{loc:Tr Ui.Dialog.Archive.FileName}"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
                                    FontFamily="{DynamicResource Font.Mono}"
@@ -99,7 +100,7 @@
                     <CheckBox IsChecked="{Binding ConfirmPermanentOriginalDelete, Mode=TwoWay}"
                               Margin="0,10,0,0"
                               Visibility="{Binding NeedsPermanentOriginalConfirm, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                        <TextBlock Text="Удалить исходный каталог безвозвратно после проверки архива (корзина недоступна)"
+                        <TextBlock Text="{loc:Tr Ui.Dialog.Archive.DeleteSource}"
                                    TextWrapping="Wrap" />
                     </CheckBox>
                 </StackPanel>
@@ -126,7 +127,7 @@
                              Minimum="0"
                              Maximum="1"
                              IsIndeterminate="{Binding IsIndeterminate}"
-                             AutomationProperties.Name="Ход архивации"
+                             AutomationProperties.Name="{loc:Tr Ui.Dialog.Archive.ProgressName}"
                              Value="{Binding ProgressValue, Mode=OneWay}" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding CountText}"
@@ -140,7 +141,7 @@
             </Grid>
 
             <TextBlock behaviors:PathTrimmer.FullPath="{Binding CurrentPath}"
-                       AutomationProperties.Name="Текущий файл"
+                       AutomationProperties.Name="{loc:Tr Ui.Dialog.CurrentFile}"
                        Margin="0,8,0,0"
                        TextWrapping="NoWrap"
                        FontFamily="{DynamicResource Font.Mono}"
@@ -157,7 +158,7 @@
                         Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Отмена"
+                        Content="{loc:Tr Ui.Schedule.Card.Cancel}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6"
@@ -184,7 +185,7 @@
                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CancelRunCommand}"
-                        Content="Остановить"
+                        Content="{loc:Tr Ui.Overview.Stop}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6" />
@@ -195,7 +196,7 @@
                         Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Закрыть"
+                        Content="{loc:Tr Ui.TitleBar.CloseTip}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="16,6"

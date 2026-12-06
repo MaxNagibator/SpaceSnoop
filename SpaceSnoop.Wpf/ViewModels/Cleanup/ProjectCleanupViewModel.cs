@@ -81,11 +81,14 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
     public bool CanClean => IsIdle && _plan is not null && Artifacts.Any(x => x.IsSelected && x.CanSelect);
     public string TotalText => SizeFormatter.Format(Artifacts.Sum(x => x.Bytes));
     public string SelectedText => SizeFormatter.Format(Artifacts.Where(x => x.IsSelected && x.CanSelect).Sum(x => x.Bytes));
-    public string SelectionText => $"Выбрано строк: {Artifacts.Count(x => x.IsSelected && x.CanSelect)} из {Artifacts.Count}";
+    public string SelectionText => LocalizationSource.Instance.Format(
+        "Cleanup.Proj.Selection",
+        Artifacts.Count(x => x.IsSelected && x.CanSelect),
+        Artifacts.Count);
     public bool HasSelectedBytes => Artifacts.Any(x => x.IsSelected && x.CanSelect && x.Bytes > 0);
 
     public string HiddenSelectionText => Artifacts.Any(x => x.IsSelected && x.CanSelect && !FilterArtifact(x))
-        ? "Есть выбранные скрытые строки – они тоже попадут в подтверждение."
+        ? LocalizationSource.Instance.Get("Cleanup.Proj.HiddenSelected")
         : string.Empty;
 
     public bool HasHiddenSelection => HiddenSelectionText.Length > 0;
@@ -116,6 +119,20 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
         AdditionalRoots.CollectionChanged += (_, _) => InputChanged();
         CustomOutputs.CollectionChanged += (_, _) => InputChanged();
         RestoreInputs();
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(SelectedText));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(HiddenSelectionText));
+
+        foreach (var artifact in Artifacts)
+        {
+            artifact.RefreshLanguage();
+        }
     }
 
     partial void OnSearchTextChanged(string value)
@@ -170,7 +187,7 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Поиск отменён. Для очистки повторите поиск.";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.SearchCancelled");
         }
         catch (Exception exception)
         {
@@ -190,13 +207,13 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
         var roots = ScopeRoots();
         var outputs = CustomOutputs.ToArray();
         var version = _inputVersion;
-        StatusText = "Ищу проекты и измеряю артефакты…";
+        StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.Searching");
         var plan = await _service.ScanAsync(roots, outputs, token);
         _dispatcher.Invoke(() =>
         {
             if (version != _inputVersion || !SameInputs(roots, outputs))
             {
-                StatusText = "Пути изменились во время поиска. Повторите поиск.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.PathsChanged");
                 return;
             }
 
@@ -212,13 +229,15 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
             }
 
             RowsView.Refresh();
-            StatusText = plan.Artifacts.Count == 0
-                ? "В выбранных путях проектные артефакты не найдены."
-                : "Поиск завершён. Проверьте содержимое и выберите каталоги. Отчёты и нестандартные результаты выбираются отдельно.";
+            StatusText = LocalizationSource.Instance.Get(
+                plan.Artifacts.Count == 0 ? "Cleanup.Proj.NoneFound" : "Cleanup.Proj.FoundReady");
 
             if (plan.Errors.Count > 0)
             {
-                StatusText += Environment.NewLine + "Часть каталогов не прочитана:" + Environment.NewLine + string.Join(Environment.NewLine, plan.Errors);
+                StatusText += Environment.NewLine
+                    + LocalizationSource.Instance.Get("Cleanup.Proj.UnreadableHeader")
+                    + Environment.NewLine
+                    + string.Join(Environment.NewLine, plan.Errors);
             }
 
             NotifySelection();
@@ -241,13 +260,12 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
         var selectedIds = selected.Select(x => x.Id).ToArray();
         var lines = new List<ConfirmLine>
         {
-            new ConfirmTextLine("Остановите сборки, тесты и бенчмарки.", ConfirmTextTone.Strong),
-            new ConfirmTextLine("В найденных каталогах могут лежать ваши файлы. Проверьте выбранные пути и содержимое."),
-            new ConfirmTextLine("В корзину попадут только просмотренные неизменившиеся файлы. Новые файлы и пустые каталоги останутся."),
-            new ConfirmTextLine(
-                "Файлы попадут в корзину в папках SpaceSnoop. Для восстановления верните такую папку из корзины. Исходные пути записаны в файле SpaceSnoop-restore.json внутри неё; автоматическое восстановление не гарантируется."),
-            new ConfirmTextLine("Результаты тестов и бенчмарков могут понадобиться для проверки работы."),
-            new ConfirmTextLine("Повторная сборка может потребовать загрузки пакетов. Убедитесь, что их источники доступны."),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.StopLine"), ConfirmTextTone.Strong),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.InspectLine")),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.ScopeLine")),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.RestoreNote")),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.ReportNote")),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Proj.PackageNote")),
         };
 
         foreach (var row in selected)
@@ -257,12 +275,15 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
         }
 
         var confirmation = new ConfirmDialogViewModel(
-            "Очистка проектов",
+            LocalizationSource.Instance.Get("Cleanup.Proj.DialogTitle"),
             PackIconLucideKind.Trash2,
             lines,
-            [new("Отмена", ConfirmChoiceKind.Dismissive), new("В корзину", ConfirmChoiceKind.Destructive)])
+            [
+                new(LocalizationSource.Instance.Get("Cleanup.Confirm.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Cleanup.Proj.ToBin"), ConfirmChoiceKind.Destructive),
+            ])
         {
-            Warning = "Корзина продолжает занимать место на диске. Перед очисткой проверьте выбранные файлы.",
+            Warning = LocalizationSource.Instance.Get("Cleanup.Proj.Warning"),
         };
 
         _operation.Begin(value => IsBusy = value);
@@ -279,16 +300,21 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
                 || !SameInputs(roots, outputs)
                 || !selectedIds.SequenceEqual(currentIds, StringComparer.Ordinal))
             {
-                StatusText = "Пути, выбор или план изменились. Повторите поиск.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.PlanChanged");
                 return;
             }
 
             _plan = null;
-            StatusText = "Отправляю выбранные файлы в корзину…";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.MovingToBin");
             var report = await _service.CleanAsync(plan, selectedIds, null, _operation.Token);
             var outcome = CleanupOutcomeText.For(report);
 
-            ResultText = $"{outcome}. В корзине файлов: {report.Deleted:N0}, данных: {SizeFormatter.Format(report.FreedBytes)}. Пропущено: {report.Skipped:N0}."
+            ResultText = LocalizationSource.Instance.Format(
+                    "Cleanup.Proj.Result",
+                    outcome,
+                    report.Deleted.ToString("N0"),
+                    SizeFormatter.Format(report.FreedBytes),
+                    report.Skipped.ToString("N0"))
                 + (report.Errors.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, report.Errors));
 
             _logger.ProjectCleanupFinished(report.Deleted, report.FreedBytes, report.Skipped, report.Cancelled);
@@ -299,12 +325,12 @@ public sealed partial class ProjectCleanupViewModel : ObservableObject
             }
             catch (OperationCanceledException)
             {
-                StatusText = "Повторный поиск отменён. Результат очистки сохранён.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.Proj.RescanCancelled");
             }
             catch (Exception exception)
             {
                 _logger.ProjectCleanupFailed(exception.Unwrap());
-                StatusText = $"Повторный поиск не выполнен: {exception.Unwrap().Message}";
+                StatusText = LocalizationSource.Instance.Format("Cleanup.Proj.RescanFailed", exception.Unwrap().Message);
             }
         }
         catch (Exception exception)

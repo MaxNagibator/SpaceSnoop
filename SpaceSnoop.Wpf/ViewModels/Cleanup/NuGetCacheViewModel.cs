@@ -26,18 +26,18 @@ public sealed partial class NuGetCacheViewModel : ObservableObject
     };
 
     public string Summary => !Exists
-        ? "Каталог ещё не создан · 0 байт"
+        ? LocalizationSource.Instance.Get("Cleanup.Dev.NuGetNotCreated")
         : Kind switch
         {
-            NuGetCacheKind.HttpCache => "Повторно загрузится из источников пакетов",
-            NuGetCacheKind.Temp => "Только при остановленных restore и сборках",
-            NuGetCacheKind.PluginsCache => "Воссоздаётся при следующем обращении NuGet",
-            NuGetCacheKind.GlobalPackages => "Потребуется restore и доступ к источникам",
+            NuGetCacheKind.HttpCache => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetHttpShort"),
+            NuGetCacheKind.Temp => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetTempShort"),
+            NuGetCacheKind.PluginsCache => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetPluginsShort"),
+            NuGetCacheKind.GlobalPackages => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetGlobalShort"),
             _ => string.Empty,
         };
 
     public string SizeText => SizeFormatter.Format(Bytes);
-    public string FilesText => $"Файлов: {Files:N0}";
+    public string FilesText => LocalizationSource.Instance.Format("Cleanup.Dev.FilesLine", Files.ToString("N0"));
 
     public string Name => Kind switch
     {
@@ -50,12 +50,20 @@ public sealed partial class NuGetCacheViewModel : ObservableObject
 
     public string Description => Kind switch
     {
-        NuGetCacheKind.HttpCache => "Данные загрузок из источников пакетов. NuGet скачает их заново.",
-        NuGetCacheKind.Temp => "Временные данные и блокировки. Перед очисткой остановите restore, сборки и операции NuGet в IDE.",
-        NuGetCacheKind.PluginsCache => "Кэш сведений плагинов NuGet. При следующем обращении он будет создан заново.",
-        NuGetCacheKind.GlobalPackages => "Пакеты проектов. Понадобится restore; без сети или доступа к частному источнику восстановление может не получиться.",
+        NuGetCacheKind.HttpCache => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetHttpDesc"),
+        NuGetCacheKind.Temp => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetTempDesc"),
+        NuGetCacheKind.PluginsCache => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetPluginsDesc"),
+        NuGetCacheKind.GlobalPackages => LocalizationSource.Instance.Get("Cleanup.Dev.NuGetGlobalDesc"),
         _ => string.Empty,
     };
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(FilesText));
+        OnPropertyChanged(nameof(Description));
+    }
 
     public NuGetCacheViewModel(NuGetCacheScan scan)
         : this(scan.Kind, scan.Path, scan.Bytes, scan.Files, scan.CanClean, string.Join(Environment.NewLine, scan.Errors.Concat(scan.Warnings)))

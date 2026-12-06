@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 
 namespace SpaceSnoop.Wpf.ViewModels.Chat;
 
@@ -50,17 +50,17 @@ public sealed partial class ChatGatesViewModel : ObservableObject
 
     public string BackendName => Backend.DisplayName;
 
-    public string DetectingCliText => "Готовлю помощника…";
+    public string DetectingCliText => LocalizationSource.Instance.Get("Chat.Gate.Detecting");
 
-    public string DetectingCliHint => $"Проверяю, установлен ли на этом компьютере {Backend.DisplayName} – через него работает чат";
+    public string DetectingCliHint => LocalizationSource.Instance.Format("Chat.Gate.DetectingHint", Backend.DisplayName);
 
     public string CliMissingTitle => BackendChoice is { NothingFound: true }
-        ? "CLI агента не найден"
-        : $"{Backend.DisplayName} не найден";
+        ? LocalizationSource.Instance.Get("Chat.Gate.CliNotFoundGeneric")
+        : LocalizationSource.Instance.Format("Chat.Gate.CliNotFoundNamed", Backend.DisplayName);
 
     public string CliMissingText => BackendChoice is { NothingFound: true }
-        ? "Чат работает через уже установленный на этой машине CLI агента – по вашей подписке, без ключей в настройках. Приложение поддерживает Claude Code, Codex, OpenCode и Antigravity и не нашло ни одного. Поставьте любой из них, войдите в свою подписку и проверьте снова:"
-        : $"Чат работает через уже установленный на этой машине CLI {Backend.DisplayName} – по вашей подписке, без ключей в настройках. Установите CLI и войдите в свою подписку, затем проверьте снова: {Backend.MissingCliHint}";
+        ? LocalizationSource.Instance.Get("Chat.Gate.CliMissingGeneric")
+        : LocalizationSource.Instance.Format("Chat.Gate.CliMissingNamed", Backend.DisplayName, Backend.MissingCliHint);
 
     public bool ShowInstallHints => BackendChoice is { NothingFound: true };
 
@@ -69,12 +69,16 @@ public sealed partial class ChatGatesViewModel : ObservableObject
     public bool HasAlternativeCli => SuggestedBackend is not null;
 
     public string AlternativeCliText => SuggestedBackend is { } suggested
-        ? $"На этой машине найден {suggested.DisplayName}. Переключение сменит поставщика модели и начнёт разговор заново.{DescribeShell(suggested)}"
+        ? LocalizationSource.Instance.Format("Chat.Gate.SwitchAvailable", suggested.DisplayName, DescribeShell(suggested))
         : string.Empty;
 
-    public string SwitchToAlternativeText => SuggestedBackend is { } suggested ? $"Переключиться на {suggested.DisplayName}" : string.Empty;
+    public string SwitchToAlternativeText => SuggestedBackend is { } suggested
+        ? LocalizationSource.Instance.Format("Chat.Gate.SwitchButton", suggested.DisplayName)
+        : string.Empty;
 
-    public IReadOnlyList<AgentBackendOption> BackendOptions { get; }
+    private IReadOnlyList<AgentBackendOption> _backendOptions;
+
+    public IReadOnlyList<AgentBackendOption> BackendOptions => _backendOptions;
 
     public AgentBackendOption SelectedBackendOption
     {
@@ -91,17 +95,17 @@ public sealed partial class ChatGatesViewModel : ObservableObject
         }
     }
 
-    public string ConsentText => $"Текст сообщения и то, что агент запрашивает у инструментов приложения (пути, размеры, результаты сравнения), уходит в CLI {Backend.DisplayName} и дальше поставщику модели – под вашей собственной подпиской, не по ключу приложения.";
+    public string ConsentText => LocalizationSource.Instance.Format("Chat.Gate.Consent", Backend.DisplayName);
 
     public bool ShowShellBanner => Backend.HasBuiltInShell && CanChat;
 
-    public string ShellNotice => $"У CLI {Backend.DisplayName} есть собственная оболочка операционной системы, и отключить её нечем: помимо инструментов приложения {AgentPersona.Name} может выполнять команды с правами SpaceSnoop. Запуск команды виден в ленте отдельным бейджем.";
+    public string ShellNotice => LocalizationSource.Instance.Format("Chat.Gate.ShellFull", Backend.DisplayName, AgentPersona.Name);
 
-    public string ShellNoticeShort => $"{Backend.DisplayName}: у {AgentPersona.NameGenitive} есть оболочка системы – он может выполнять команды с правами SpaceSnoop";
+    public string ShellNoticeShort => LocalizationSource.Instance.Format("Chat.Gate.ShellShort", Backend.DisplayName, AgentPersona.NameGenitive);
 
-    public string MutationsNoticeShort => $"Изменяющие операции разрешены: {AgentPersona.Name} может сам запустить синхронизацию, упаковать каталог в архив и пометить лишнее на удаление";
+    public string MutationsNoticeShort => LocalizationSource.Instance.Format("Chat.Gate.MutationsShort", AgentPersona.Name);
 
-    public string MutationsNotice => $"Изменяющие операции разрешены в настройках: {AgentPersona.Name} может сам запустить синхронизацию (файлы скопируются, лишние уйдут в корзину) и упаковать каталог в архив. Сначала он обязан показать план и дождаться вашего согласия. Пометки на удаление он тоже ставит сам, но удаляет помеченное только человек.";
+    public string MutationsNotice => LocalizationSource.Instance.Format("Chat.Gate.MutationsFull", AgentPersona.Name);
 
     public string EmptyStateHint => MutationsAllowed ? AgentPersona.MutationsNote : AgentPersona.ReadOnlyNote;
 
@@ -135,7 +139,7 @@ public sealed partial class ChatGatesViewModel : ObservableObject
         AgentModel = agentModel;
         Mcp = mcp;
         McpServer = mcpServer;
-        BackendOptions = [.. backends.All.Select(item => new AgentBackendOption(item.Kind, item.DisplayName, DescribeBackend(item)))];
+        _backendOptions = BuildBackendOptions(backends);
 
         _preferences.PropertyChanged += OnGateSourceChanged;
         Mcp.PropertyChanged += OnGateSourceChanged;
@@ -361,10 +365,38 @@ public sealed partial class ChatGatesViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedBackendOption));
     }
 
+    internal void RefreshLanguage()
+    {
+        _backendOptions = BuildBackendOptions(_backends);
+        if (PendingNavigation is { } pending && ChatPendingNavigation.For(pending.Key) is { } updated)
+        {
+            PendingNavigation = updated;
+        }
+        OnPropertyChanged(nameof(DetectingCliText));
+        OnPropertyChanged(nameof(DetectingCliHint));
+        OnPropertyChanged(nameof(CliMissingTitle));
+        OnPropertyChanged(nameof(CliMissingText));
+        OnPropertyChanged(nameof(AlternativeCliText));
+        OnPropertyChanged(nameof(SwitchToAlternativeText));
+        OnPropertyChanged(nameof(BackendOptions));
+        OnPropertyChanged(nameof(SelectedBackendOption));
+        OnPropertyChanged(nameof(ConsentText));
+        OnPropertyChanged(nameof(ShellNotice));
+        OnPropertyChanged(nameof(ShellNoticeShort));
+        OnPropertyChanged(nameof(MutationsNoticeShort));
+        OnPropertyChanged(nameof(MutationsNotice));
+        OnPropertyChanged(nameof(EmptyStateHint));
+    }
+
+    private static IReadOnlyList<AgentBackendOption> BuildBackendOptions(AgentBackends backends)
+    {
+        return [.. backends.All.Select(item => new AgentBackendOption(item.Kind, item.DisplayName, DescribeBackend(item)))];
+    }
+
     private static string DescribeShell(IAgentBackend backend)
     {
         return backend.HasBuiltInShell
-            ? $" У CLI {backend.DisplayName} есть собственная оболочка операционной системы, и отключить её нечем: {AgentPersona.Name} может выполнять команды с правами SpaceSnoop."
+            ? LocalizationSource.Instance.Format("Chat.Gate.ShellAppend", backend.DisplayName, AgentPersona.Name)
             : string.Empty;
     }
 
@@ -380,6 +412,6 @@ public sealed partial class ChatGatesViewModel : ObservableObject
 
     private static string DescribeBackend(IAgentBackend backend)
     {
-        return $"CLI {backend.CliName}. Переключение начнёт разговор заново: идентификатор сессии выдаёт сам CLI, и другому он не подходит.{DescribeShell(backend)}";
+        return LocalizationSource.Instance.Format("Chat.Gate.AlternativeTip", backend.CliName, DescribeShell(backend));
     }
 }

@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
+                    xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
                     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
 
@@ -123,7 +124,7 @@
                                                       Margin="0,0,8,0"
                                                       Foreground="{DynamicResource Fg.Secondary}" />
                             <TextBlock x:Name="Caption"
-                                       Text="Другой каталог…"
+                                       Text="{loc:Tr Ui.Scan.Picker.OtherFolderTile}"
                                        VerticalAlignment="Center"
                                        FontFamily="{DynamicResource Font.Sans}"
                                        FontSize="{DynamicResource Font.Size.S}"
@@ -429,8 +430,14 @@
                 <Button Style="{StaticResource RecentChip.Remove}"
                         Command="{Binding DataContext.ForgetTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding Path}"
-                        ToolTip="Убрать из недавних"
-                        AutomationProperties.Name="{Binding Title, StringFormat='Убрать {0} из недавних'}">
+                        ToolTip="{loc:Tr Ui.Scan.Picker.RemoveRecentTip}">
+                    <AutomationProperties.Name>
+                        <MultiBinding Converter="{x:Static loc:LocFormatConverter.Instance}">
+                            <Binding Path="[Ui.Scan.Picker.RemoveRecentNameFormat]"
+                                     Source="{x:Static loc:LocalizationSource.Instance}" />
+                            <Binding Path="Title" />
+                        </MultiBinding>
+                    </AutomationProperties.Name>
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
                                               Width="11"
                                               Height="11"

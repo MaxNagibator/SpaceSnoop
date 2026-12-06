@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.DeleteProgressDialogView"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
@@ -92,7 +93,7 @@
                 MinHeight="88">
             <ItemsControl x:Name="MarkedItems"
                           ItemsSource="{Binding Items}"
-                          AutomationProperties.Name="Помеченные объекты"
+                          AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.MarkedName}"
                           Focusable="True"
                           behaviors:ListNavigation.Enabled="True"
                           behaviors:ListNavigation.FollowIndex="{Binding FollowIndex}"
@@ -197,9 +198,15 @@
                                     Padding="0"
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center"
-                                    ToolTip="Исключить из списка удаления (Delete)"
-                                    AutomationProperties.Name="{Binding Name, StringFormat='Исключить из удаления: {0}'}"
+                                    ToolTip="{loc:Tr Ui.Dialog.Delete.ExcludeTip}"
                                     Visibility="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVisibility}}">
+                                <AutomationProperties.Name>
+                                    <MultiBinding Converter="{x:Static loc:LocFormatConverter.Instance}">
+                                        <Binding Path="[Ui.Dialog.Delete.ExcludeFormat]"
+                                                 Source="{x:Static loc:LocalizationSource.Instance}" />
+                                        <Binding Path="Name" />
+                                    </MultiBinding>
+                                </AutomationProperties.Name>
                                 <Button.InputBindings>
                                     <KeyBinding Key="Delete"
                                                 Command="{Binding DataContext.ExcludeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -228,12 +235,12 @@
                              VerticalAlignment="Center"
                              Minimum="0"
                              Maximum="1"
-                             AutomationProperties.Name="Ход удаления"
+                             AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.ProgressName}"
                              Value="{Binding ProgressValue, Mode=OneWay}"
                              IsIndeterminate="{Binding IsChunkStalled, FallbackValue=False}" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding CountText}"
-                           AutomationProperties.Name="Удалено объектов"
+                           AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.CountName}"
                            AutomationProperties.LiveSetting="Polite"
                            Margin="12,0,0,0"
                            VerticalAlignment="Center"
@@ -253,7 +260,7 @@
                       Margin="0,0,12,0"
                       Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <TextBlock behaviors:PathTrimmer.FullPath="{Binding CurrentPath}"
-                               AutomationProperties.Name="Текущий объект"
+                               AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.CurrentItem}"
                                TextWrapping="NoWrap"
                                VerticalAlignment="Center"
                                FontFamily="{DynamicResource Font.Mono}"
@@ -262,7 +269,7 @@
                                ToolTip="{Binding CurrentPath}"
                                Visibility="{Binding BatchCaption, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}" />
                     <TextBlock Text="{Binding BatchCaption}"
-                               AutomationProperties.Name="Текущая пачка"
+                               AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.CurrentBatch}"
                                AutomationProperties.LiveSetting="Polite"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center"
@@ -275,7 +282,7 @@
 
                 <TextBlock Grid.Column="1"
                            Text="{Binding ChunkElapsedText}"
-                           AutomationProperties.Name="Время текущей операции"
+                           AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.Elapsed}"
                            AutomationProperties.LiveSetting="Polite"
                            MinWidth="104"
                            Margin="0,0,16,0"
@@ -306,7 +313,7 @@
             </Grid>
 
             <TextBlock Text="{Binding DiagnosticsText}"
-                       AutomationProperties.Name="Диагностика удаления"
+                       AutomationProperties.Name="{loc:Tr Ui.Dialog.Delete.Diagnostics}"
                        TextWrapping="Wrap"
                        Margin="0,8,0,0"
                        FontSize="{DynamicResource Font.Size.XS}"
@@ -321,7 +328,7 @@
                         Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Отмена"
+                        Content="{loc:Tr Ui.Schedule.Card.Cancel}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6"
@@ -360,7 +367,7 @@
                         Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Закрыть"
+                        Content="{loc:Tr Ui.TitleBar.CloseTip}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="16,6"

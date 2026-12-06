@@ -25,9 +25,11 @@ public sealed class AdminStartupPrompt(
     Func<Task> restart,
     ToastNotifier? notifier = null)
 {
-    internal static readonly ConfirmChoice ContinueWithoutAdmin = new("Не перезапускать", ConfirmChoiceKind.Dismissive);
+    internal static ConfirmChoice ContinueWithoutAdmin =>
+        new(LocalizationSource.Instance.Get("Scan.AdminStartup.ContinueWithoutAdmin"), ConfirmChoiceKind.Dismissive);
 
-    internal static readonly ConfirmChoice Restart = new("Перезапустить", ConfirmChoiceKind.Primary);
+    internal static ConfirmChoice Restart =>
+        new(LocalizationSource.Instance.Get("Scan.AdminStartup.Restart"), ConfirmChoiceKind.Primary);
 
     public static StartupAdminAction Decide(
         bool isElevated,
@@ -77,7 +79,7 @@ public sealed class AdminStartupPrompt(
         var dialog = BuildConfirm();
         await dialogs.ShowAsync(dialog);
 
-        if (ReferenceEquals(dialog.Chosen, Restart))
+        if (dialog.Chosen?.Kind == ConfirmChoiceKind.Primary)
         {
             if (dialog.RememberChoice)
             {
@@ -87,7 +89,7 @@ public sealed class AdminStartupPrompt(
 
             await restart();
         }
-        else if (dialog.RememberChoice && ReferenceEquals(dialog.Chosen, ContinueWithoutAdmin))
+        else if (dialog.RememberChoice && dialog.Chosen?.Kind == ConfirmChoiceKind.Dismissive)
         {
             shell.StartupAdmin = StartupAdminMode.WithoutAdmin;
         }
@@ -96,19 +98,19 @@ public sealed class AdminStartupPrompt(
     internal static ConfirmDialogViewModel BuildConfirm()
     {
         return new(
-            "Запустить с правами администратора?",
+            LocalizationSource.Instance.Get("Scan.AdminStartup.Title"),
             PackIconLucideKind.ShieldAlert,
             [
-                "Программа запущена без прав администратора, поэтому часть системных папок не прочитается и размеры выйдут заниженными.",
-                "Программа закроется и откроется снова, Windows спросит разрешение.",
-                "Выбор можно изменить в «Настройки → Запуск».",
+                LocalizationSource.Instance.Get("Scan.AdminStartup.Line1"),
+                LocalizationSource.Instance.Get("Scan.AdminStartup.Line2"),
+                LocalizationSource.Instance.Get("Scan.AdminStartup.Line3"),
             ],
             [
                 ContinueWithoutAdmin,
                 Restart,
             ])
         {
-            RememberCaption = "Больше не спрашивать",
+            RememberCaption = LocalizationSource.Instance.Get("Scan.AdminStartup.Remember"),
         };
     }
 }

@@ -28,14 +28,11 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
 
     public IReadOnlyList<SegmentOption> Winners => SyncOptions.Winners;
 
-    public IReadOnlyList<string> Intervals { get; } = ["Ежедневно", "Каждый час", "При входе в систему"];
+    [ObservableProperty]
+    private IReadOnlyList<string> _intervals = BuildIntervals();
 
-    public IReadOnlyList<SegmentOption> IntervalOptions { get; } =
-    [
-        new(PackIconLucideKind.Calendar, "Ежедневно", "Запускать раз в сутки в указанное время"),
-        new(PackIconLucideKind.Clock, "Каждый час", "Запускать каждый час начиная с указанного времени"),
-        new(PackIconLucideKind.LogIn, "При входе", "Запускать при входе пользователя в систему"),
-    ];
+    [ObservableProperty]
+    private IReadOnlyList<SegmentOption> _intervalOptions = BuildIntervalOptions();
 
     public bool PathSuggest => Settings.GetBool(SettingsKeys.SyncPathSuggest, AppDefaults.SyncPathSuggestDefault);
 
@@ -47,12 +44,11 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
 
     public bool HasHistory => History.Count > 0;
 
-    public string PageTitle => "Расписание";
+    public string PageTitle => LocalizationSource.Instance.Get("Schedule.PageTitle");
 
-    public string PageDescription =>
-        "Профили автосинхронизации через Планировщик Windows: каждый со своими каталогами, направлением и временем запуска.";
+    public string PageDescription => LocalizationSource.Instance.Get("Schedule.PageDescription");
 
-    public string? RefreshTooltip => "Обновить статусы и историю";
+    public string? RefreshTooltip => LocalizationSource.Instance.Get("Schedule.RefreshTooltip");
 
     ICommand IPageRefresh.RefreshCommand => RefreshStatusesCommand;
 
@@ -76,6 +72,7 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         Bulk = new(this, dialogs, logger);
 
         ReloadProfiles();
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
 
         Profiles.CollectionChanged += (_, _) =>
         {
@@ -147,6 +144,7 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         if (!_persisting && key == SettingsKeys.ScheduleProfiles)
         {
             ReloadProfiles();
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
         }
         else if (key == SettingsKeys.SyncPathSuggest)
         {
@@ -165,7 +163,7 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         var model = new SyncProfile
         {
             Id = Guid.NewGuid().ToString("N")[..8],
-            Name = $"Профиль {Profiles.Count + 1}",
+            Name = LocalizationSource.Instance.Format("Schedule.NewProfileName", Profiles.Count + 1),
             Left = (Settings.GetStringValue(SettingsKeys.SyncLeft) ?? string.Empty).Trim(),
             Right = (Settings.GetStringValue(SettingsKeys.SyncRight) ?? string.Empty).Trim(),
             Mode = Settings.GetInt(SettingsKeys.SyncMode),
@@ -186,7 +184,9 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
     [RelayCommand]
     private async Task CreateBatch()
     {
-        using var dialog = new BatchCreateProfilesDialogViewModel(Settings, FilePicker, _uiDispatcher, _logger);
+        var dialog = new BatchCreateProfilesDialogViewModel(Settings, FilePicker, _uiDispatcher, _logger);
+
+        using (dialog)
 
         if (!await _dialogs.ShowAsync(dialog) || dialog.CreatedProfiles.Count == 0)
         {
@@ -263,6 +263,43 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         }
 
         OnPropertyChanged(nameof(HasProfiles));
+    }
+
+    private void OnLanguageChanged()
+    {
+        Intervals = BuildIntervals();
+        IntervalOptions = BuildIntervalOptions();
+        OnPropertyChanged(nameof(Modes));
+        OnPropertyChanged(nameof(Winners));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        Bulk.RefreshLanguage();
+
+        foreach (var profile in Profiles)
+        {
+            profile.RefreshLanguage();
+        }
+    }
+
+    private static IReadOnlyList<string> BuildIntervals()
+    {
+        return
+        [
+            LocalizationSource.Instance.Get("Schedule.Interval.Daily"),
+            LocalizationSource.Instance.Get("Schedule.Interval.Hourly"),
+            LocalizationSource.Instance.Get("Schedule.Interval.AtLogon"),
+        ];
+    }
+
+    private static IReadOnlyList<SegmentOption> BuildIntervalOptions()
+    {
+        return
+        [
+            new(PackIconLucideKind.Calendar, LocalizationSource.Instance.Get("Schedule.Interval.Daily"), LocalizationSource.Instance.Get("Schedule.Interval.DailyTip")),
+            new(PackIconLucideKind.Clock, LocalizationSource.Instance.Get("Schedule.Interval.Hourly"), LocalizationSource.Instance.Get("Schedule.Interval.HourlyTip")),
+            new(PackIconLucideKind.LogIn, LocalizationSource.Instance.Get("Schedule.Interval.AtLogonShort"), LocalizationSource.Instance.Get("Schedule.Interval.AtLogonTip")),
+        ];
     }
 }
 

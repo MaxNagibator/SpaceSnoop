@@ -50,13 +50,8 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     public WorkloadCleanupViewModel Workloads { get; }
     public DotNetCleanViewModel DotNetClean { get; }
 
-    public IReadOnlyList<SegmentOption> Areas { get; } =
-    [
-        new(PackIconLucideKind.Package, "Кэши NuGet", "Кэши текущего пользователя"),
-        new(PackIconLucideKind.Folder, "Проекты", "bin/obj, результаты тестов и бенчмарков"),
-        new(PackIconLucideKind.HardDrive, "Workloads", "Очистка хранилища workload"),
-        new(PackIconLucideKind.Terminal, "dotnet clean", "Очистка доверенного проекта"),
-    ];
+    [ObservableProperty]
+    private IReadOnlyList<SegmentOption> _areas = BuildAreas();
 
     public bool IsNuGetActive => SelectedAreaIndex == 0;
     public bool IsProjectsActive => SelectedAreaIndex == 1;
@@ -64,17 +59,19 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     public bool IsDotNetCleanActive => SelectedAreaIndex == 3;
     public bool IsBusy => IsNuGetBusy || Projects.IsBusy || Workloads.IsBusy || DotNetClean.IsBusy;
     public ObservableCollection<NuGetCacheViewModel> Caches { get; } = [];
-    public string PageTitle => "Разработка";
-    public string PageDescription => "Кэши NuGet, артефакты проектов, workloads и доверенная очистка проекта .NET.";
+    public string PageTitle => LocalizationSource.Instance.Get("Cleanup.Dev.PageTitle");
+    public string PageDescription => LocalizationSource.Instance.Get("Cleanup.Dev.PageDescription");
 
-    public string? RefreshTooltip => IsProjectsActive ? "Повторить поиск в выбранном каталоге проектов"
-        : IsWorkloadsActive ? "Определить активный SDK и workloads заново"
-        : IsDotNetCleanActive ? "Проверить SDK в каталоге доверенного проекта" : "Определить пути NuGet и измерить кэши заново";
+    public string? RefreshTooltip => LocalizationSource.Instance.Get(
+        IsProjectsActive ? "Cleanup.Dev.TipProjects"
+        : IsWorkloadsActive ? "Cleanup.Dev.TipWorkloads"
+        : IsDotNetCleanActive ? "Cleanup.Dev.TipDotNetClean"
+        : "Cleanup.Dev.TipNuGet");
 
-    public string? StatusCaption => IsNuGetBusy ? $"NuGet: {StatusText}"
-        : Projects.IsBusy ? $"Проекты: {Projects.StatusText}"
-        : Workloads.IsBusy ? $"Workloads: {Workloads.StatusText}"
-        : DotNetClean.IsBusy ? $"dotnet clean: {DotNetClean.StatusText}"
+    public string? StatusCaption => IsNuGetBusy ? LocalizationSource.Instance.Format("Cleanup.Dev.StatusNuGet", StatusText)
+        : Projects.IsBusy ? LocalizationSource.Instance.Format("Cleanup.Dev.StatusProjects", Projects.StatusText)
+        : Workloads.IsBusy ? LocalizationSource.Instance.Format("Cleanup.Dev.StatusWorkloads", Workloads.StatusText)
+        : DotNetClean.IsBusy ? LocalizationSource.Instance.Format("Cleanup.Dev.StatusDotNetClean", DotNetClean.StatusText)
         : IsProjectsActive ? Projects.StatusText
         : IsWorkloadsActive ? Workloads.StatusText
         : IsDotNetCleanActive ? DotNetClean.StatusText : StatusText;
@@ -93,7 +90,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     public bool HasCaches => Caches.Count > 0;
     public string TotalText => SizeFormatter.Format(Caches.Sum(x => x.Bytes));
     public string SelectedText => SizeFormatter.Format(Caches.Where(x => x.IsSelected && x.CanSelect).Sum(x => x.Bytes));
-    public string SelectionText => $"Категорий: {Caches.Count(x => x.IsSelected && x.CanSelect)} из {Caches.Count}";
+    public string SelectionText => LocalizationSource.Instance.Format("Cleanup.Dev.NuGetSelection", Caches.Count(x => x.IsSelected && x.CanSelect), Caches.Count);
     public bool HasSelectedBytes => Caches.Any(x => x.IsSelected && x.CanSelect && x.Bytes > 0);
     public bool CanClean => !IsBusy && _plan is not null && Caches.Any(x => x.IsSelected && x.CanSelect);
     ICommand IPageRefresh.RefreshCommand => RefreshCommand;
@@ -158,6 +155,43 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             SelectRecommendedCommand.NotifyCanExecuteChanged();
             ClearSelectionCommand.NotifyCanExecuteChanged();
         };
+
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        var areaIndex = SelectedAreaIndex;
+        Areas = BuildAreas();
+        if (areaIndex >= 0 && areaIndex < Areas.Count)
+        {
+            SelectedAreaIndex = areaIndex;
+        }
+
+        OnPropertyChanged(nameof(SelectedAreaIndex));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        OnPropertyChanged(nameof(StatusCaption));
+        OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(SelectedText));
+        OnPropertyChanged(nameof(SelectionText));
+
+        foreach (var cache in Caches)
+        {
+            cache.RefreshLanguage();
+        }
+    }
+
+    private static IReadOnlyList<SegmentOption> BuildAreas()
+    {
+        return
+        [
+            new(PackIconLucideKind.Package, LocalizationSource.Instance.Get("Cleanup.Dev.Area.NuGet"), LocalizationSource.Instance.Get("Cleanup.Dev.Area.NuGetTip")),
+            new(PackIconLucideKind.Folder, LocalizationSource.Instance.Get("Cleanup.Dev.Area.Projects"), LocalizationSource.Instance.Get("Cleanup.Dev.Area.ProjectsTip")),
+            new(PackIconLucideKind.HardDrive, LocalizationSource.Instance.Get("Cleanup.Dev.Area.Workloads"), LocalizationSource.Instance.Get("Cleanup.Dev.Area.WorkloadsTip")),
+            new(PackIconLucideKind.Terminal, LocalizationSource.Instance.Get("Cleanup.Dev.Area.DotNetClean"), LocalizationSource.Instance.Get("Cleanup.Dev.Area.DotNetCleanTip")),
+        ];
     }
 
     public Task EnsureLoadedAsync()
@@ -231,7 +265,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён. Для очистки повторите сканирование.";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetMeasureCancelled");
         }
         catch (Exception exception)
         {
@@ -248,7 +282,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     {
         _plan = null;
         ClearRows();
-        StatusText = "Определяю пути и измеряю NuGet…";
+        StatusText = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetMeasuring");
         var plan = await _service.ScanAsync(token);
         _uiDispatcher.Invoke(() =>
         {
@@ -262,12 +296,11 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             }
 
             var excludedPackages = plan.Caches.Sum(x => x.ExcludedPackages);
-            StatusText = plan.Caches.Any(x => x.Errors.Count > 0)
-                ? "Замер завершён. Категории с ошибками недоступны для очистки."
-                : "Замер завершён. Выберите кэши для очистки.";
+            StatusText = LocalizationSource.Instance.Get(
+                plan.Caches.Any(x => x.Errors.Count > 0) ? "Cleanup.Dev.NuGetDoneWithErrors" : "Cleanup.Dev.NuGetDone");
             if (excludedPackages > 0)
             {
-                StatusText += $" Исключено пакетов: {excludedPackages}. Их файлы не будут удалены.";
+                StatusText += LocalizationSource.Instance.Format("Cleanup.Dev.NuGetExcludedPackages", excludedPackages);
             }
 
             NotifySelection();
@@ -287,8 +320,8 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         var selectedKinds = selected.Select(x => x.Kind).ToArray();
         var lines = new List<ConfirmLine>
         {
-            new ConfirmTextLine("Перед очисткой остановите restore, сборки и операции NuGet в IDE."),
-            new ConfirmTextLine("Будут удалены только файлы из показанного замера. Новые файлы останутся."),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Dev.NuGetStopLine")),
+            new ConfirmTextLine(LocalizationSource.Instance.Get("Cleanup.Dev.NuGetSnapshotLine")),
         };
 
         foreach (var row in selected)
@@ -302,12 +335,15 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         }
 
         var confirmation = new ConfirmDialogViewModel(
-            "Очистка NuGet",
+            LocalizationSource.Instance.Get("Cleanup.Dev.NuGetDialogTitle"),
             PackIconLucideKind.Trash2,
             lines,
-            [new("Отмена", ConfirmChoiceKind.Dismissive), new("Удалить безвозвратно", ConfirmChoiceKind.Destructive)])
+            [
+                new(LocalizationSource.Instance.Get("Cleanup.Confirm.Cancel"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("Cleanup.Dev.NuGetConfirmAction"), ConfirmChoiceKind.Destructive),
+            ])
         {
-            Warning = "Файлы удаляются безвозвратно, мимо корзины. Восстановить их можно только повторной загрузкой из доступного источника.",
+            Warning = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetWarning"),
         };
 
         _operation.Begin(value => IsNuGetBusy = value);
@@ -325,15 +361,20 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             if (!ReferenceEquals(_plan, plan)
                 || !selectedKinds.SequenceEqual(Caches.Where(x => x.IsSelected && x.CanSelect).Select(x => x.Kind)))
             {
-                StatusText = "Выбор или план изменились. Повторите замер.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetPlanChanged");
                 return;
             }
 
             _plan = null;
-            StatusText = "Удаляю выбранные файлы NuGet…";
+            StatusText = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetCleaning");
             var result = await _service.CleanAsync(plan, selected.Select(x => x.Kind).ToArray(), null, _operation.Token);
             ResultText =
-                $"{CleanupOutcomeText.For(result)}. Удалено файлов: {result.Deleted:N0}, данных: {SizeFormatter.Format(result.FreedBytes)}. Пропущено: {result.Skipped:N0}."
+                LocalizationSource.Instance.Format(
+                    "Cleanup.Dev.NuGetResult",
+                    CleanupOutcomeText.For(result),
+                    result.Deleted.ToString("N0"),
+                    SizeFormatter.Format(result.FreedBytes),
+                    result.Skipped.ToString("N0"))
                 + (result.Errors.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, result.Errors));
 
             _logger.DeveloperCleanupFinished(result.Deleted, result.FreedBytes, result.Skipped, result.Cancelled);
@@ -344,12 +385,12 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             }
             catch (OperationCanceledException)
             {
-                StatusText = "Повторный замер отменён. Результат удаления сохранён.";
+                StatusText = LocalizationSource.Instance.Get("Cleanup.Dev.NuGetRemeasureCancelled");
             }
             catch (Exception exception)
             {
                 _logger.DeveloperCleanupFailed(exception.Unwrap());
-                StatusText = $"Повторный замер не выполнен: {exception.Unwrap().Message}";
+                StatusText = LocalizationSource.Instance.Format("Cleanup.Dev.NuGetRemeasureFailed", exception.Unwrap().Message);
             }
         }
         catch (Exception exception)

@@ -11,31 +11,48 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         ["Синхронизация"] = SectionKey.Sync,
         ["Логи"] = SectionKey.Logs,
         ["О программе"] = SectionKey.About,
+        ["Scan"] = SectionKey.Scan,
+        ["Sync"] = SectionKey.Sync,
+        ["Logs"] = SectionKey.Logs,
+        ["About"] = SectionKey.About,
     };
 
-    private readonly NavigationItem _settingsItem;
+    private NavigationItem _settingsItem = null!;
 
-    private readonly Dictionary<string, NavigationItem> _sectionByKey;
+    private Dictionary<string, NavigationItem> _sectionByKey = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly AgentPreferences _agent;
 
-    private readonly NavigationItem _chatItem;
+    private NavigationItem _chatItem = null!;
 
-    private readonly NavigationItem _logsItem;
+    private NavigationItem _logsItem = null!;
 
     private readonly ScanViewModel _scan;
 
     private readonly DeferredPage<CleanupPageViewModel> _cleanup;
 
+    private readonly DeferredPage<OverviewViewModel> _overview;
+
+    private readonly DeferredPage<ScheduleViewModel> _schedule;
+
     private readonly DeferredPage<SyncViewModel> _sync;
 
     private readonly DeferredPage<ChatViewModel> _chat;
 
-    private readonly NavigationItem _scanItem;
+    private readonly DeferredPage<LogsPageViewModel> _logs;
 
-    private readonly NavigationItem _syncItem;
+    private readonly DeferredPage<DiagnosticsPageViewModel> _diagnostics;
+
+    private readonly DeferredPage<AboutViewModel> _about;
+
+    private readonly DeferredPage<SettingsViewModel> _settingsPage;
+
+    private NavigationItem _scanItem = null!;
+
+    private NavigationItem _syncItem = null!;
 
     private readonly UpdateSettingsSectionViewModel? _updateSettings;
+    private INotifyPropertyChanged? _observedRefresh;
 
     public bool IsNavigationLocked => _scan.IsExporting;
 
@@ -51,7 +68,11 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     public bool IsElevated { get; } = AdminElevation.IsElevated;
 
-    public string ElevationCaption => IsElevated ? "Администратор" : "Обычный режим";
+    public string ElevationCaption => IsElevated
+        ? LocalizationSource.Instance.Get("Shell.Elevation.Admin")
+        : LocalizationSource.Instance.Get("Shell.Elevation.User");
+
+    public string RefreshTooltip => CurrentPageRefresh?.RefreshTooltip ?? LocalizationSource.Instance.Get("Ui.TitleBar.RefreshTip");
 
     public override IPageHeader? EffectivePageHeader => Preferences.ShowPageHeader ? CurrentPageHeader : null;
 
@@ -65,8 +86,8 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         DeferredPage<ScheduleViewModel> schedule,
         DeferredPage<CleanupPageViewModel> cleanup,
         DeferredPage<ChatViewModel> chat,
-        DeferredPage<LogsViewModel> logs,
-        DeferredPage<DiagnosticsViewModel> diagnostics,
+        DeferredPage<LogsPageViewModel> logs,
+        DeferredPage<DiagnosticsPageViewModel> diagnostics,
         DeferredPage<AboutViewModel> about,
         DeferredPage<SettingsViewModel> settingsPage,
         ModalHostViewModel modal,
@@ -81,8 +102,14 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
     {
         _scan = scan;
         _cleanup = cleanup;
+        _overview = overview;
+        _schedule = schedule;
         _sync = sync;
         _chat = chat;
+        _logs = logs;
+        _diagnostics = diagnostics;
+        _about = about;
+        _settingsPage = settingsPage;
         _updateSettings = updateSettings;
         Toasts = toasts;
         Hud = hud;
@@ -91,53 +118,18 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         Preferences.PropertyChanged += OnPreferencesPropertyChanged;
         AppUpdate = appUpdate;
 
-        var scanItem = new NavigationItem("Сканирование", PackIconLucideKind.HardDrive, scan, key: SectionKey.Scan);
-        var syncItem = new NavigationItem("Синхронизация", PackIconLucideKind.FolderSync, sync, key: SectionKey.Sync)
-        {
-            KeepAlive = true,
-        };
-
-        var overviewItem = new NavigationItem("Все профили", PackIconLucideKind.LayoutGrid, overview, key: SectionKey.Overview);
-        var scheduleItem = new NavigationItem("Расписание", PackIconLucideKind.CalendarClock, schedule, key: SectionKey.Schedule);
-        var cleanupItem = new NavigationItem("Очистка", PackIconLucideKind.Trash2, cleanup, key: SectionKey.Cleanup);
-        var logsItem = new NavigationItem("Логи", PackIconLucideKind.ScrollText, logs, key: SectionKey.Logs)
-        {
-            StartsGroup = true,
-        };
-
-        var performanceItem = new NavigationItem("Диагностика", PackIconLucideKind.Gauge, diagnostics, key: SectionKey.Performance);
-        var aboutItem = new NavigationItem("О программе", PackIconLucideKind.Info, about, key: SectionKey.About);
-
-        _chatItem = new("Чат", PackIconLucideKind.MessageCircle, chat, key: SectionKey.Chat);
-        _settingsItem = new("Настройки", PackIconLucideKind.Settings, settingsPage, key: SectionKey.Settings);
-        _logsItem = logsItem;
-        _scanItem = scanItem;
-        _syncItem = syncItem;
         _scan.PropertyChanged += OnScanPropertyChanged;
-
-        Sections.Add(scanItem);
-        Sections.Add(syncItem);
-        Sections.Add(overviewItem);
-        Sections.Add(scheduleItem);
-        Sections.Add(cleanupItem);
-        Sections.Add(logsItem);
-        Sections.Add(performanceItem);
-        Sections.Add(aboutItem);
-
-        _sectionByKey = new[]
-            {
-                scanItem, syncItem, overviewItem, scheduleItem, cleanupItem, _chatItem, logsItem, performanceItem, aboutItem, _settingsItem,
-            }
-            .ToDictionary(static item => item.Key, StringComparer.OrdinalIgnoreCase);
-
         _agent = agent;
         _agent.PropertyChanged += OnAgentPreferencesChanged;
+
+        BuildSections();
         ApplyChatSection();
 
         navigator.Attach(this);
 
         IsNavCollapsed = Preferences.NavCollapsed;
         Preferences.PropertyChanged += OnPreferencesChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
         Selected = ResolveStartupSection();
     }
 
@@ -217,9 +209,21 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
             CurrentPageStatus = page as IPageStatus;
             CurrentPageHeader = page as IPageHeader;
             CurrentPageRefresh = page as IPageRefresh;
+            if (_observedRefresh is not null)
+            {
+                _observedRefresh.PropertyChanged -= OnObservedRefreshPropertyChanged;
+            }
+
+            _observedRefresh = CurrentPageRefresh as INotifyPropertyChanged;
+            if (_observedRefresh is not null)
+            {
+                _observedRefresh.PropertyChanged += OnObservedRefreshPropertyChanged;
+            }
+
+            OnPropertyChanged(nameof(RefreshTooltip));
         }
 
-        StatusText = "Готов";
+        StatusText = LocalizationSource.Instance.Get("Shell.Status.Ready");
 
         if (value?.Key is { Length: > 0 } key && Sections.Contains(value))
         {
@@ -298,6 +302,82 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
         OnPropertyChanged(nameof(EffectivePageHeader));
         OnPropertyChanged(nameof(ContentMargin));
+    }
+
+    private void OnLanguageChanged()
+    {
+        var selectedKey = Selected?.Key;
+        BuildSections();
+        ApplyChatSection();
+
+        if (!string.IsNullOrEmpty(selectedKey) && _sectionByKey.TryGetValue(selectedKey, out var selectedItem))
+        {
+            try
+            {
+                Selected = selectedItem;
+            }
+            catch (ObjectDisposedException)
+            {
+                // A disposed test ServiceProvider may keep ShellViewModel weakly alive until GC runs.
+                return;
+            }
+        }
+
+        StatusText = LocalizationSource.Instance.Get("Shell.Status.Ready");
+        OnPropertyChanged(nameof(ElevationCaption));
+        OnPropertyChanged(nameof(RefreshTooltip));
+        OnPropertyChanged(nameof(CurrentPageHeader));
+        OnPropertyChanged(nameof(EffectivePageHeader));
+    }
+
+    private void OnObservedRefreshPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(IPageRefresh.RefreshTooltip))
+        {
+            OnPropertyChanged(nameof(RefreshTooltip));
+        }
+    }
+
+    private void BuildSections()
+    {
+        var scanItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Scan"), PackIconLucideKind.HardDrive, _scan, key: SectionKey.Scan);
+        var syncItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Sync"), PackIconLucideKind.FolderSync, _sync, key: SectionKey.Sync)
+        {
+            KeepAlive = true,
+        };
+
+        var overviewItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Overview"), PackIconLucideKind.LayoutGrid, _overview, key: SectionKey.Overview);
+        var scheduleItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Schedule"), PackIconLucideKind.CalendarClock, _schedule, key: SectionKey.Schedule);
+        var cleanupItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Cleanup"), PackIconLucideKind.Trash2, _cleanup, key: SectionKey.Cleanup);
+        var logsItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Logs"), PackIconLucideKind.ScrollText, _logs, key: SectionKey.Logs)
+        {
+            StartsGroup = true,
+        };
+
+        var performanceItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.Diagnostics"), PackIconLucideKind.Gauge, _diagnostics, key: SectionKey.Performance);
+        var aboutItem = new NavigationItem(LocalizationSource.Instance.Get("Shell.Nav.About"), PackIconLucideKind.Info, _about, key: SectionKey.About);
+
+        _chatItem = new(LocalizationSource.Instance.Get("Shell.Nav.Chat"), PackIconLucideKind.MessageCircle, _chat, key: SectionKey.Chat);
+        _settingsItem = new(LocalizationSource.Instance.Get("Shell.Nav.Settings"), PackIconLucideKind.Settings, _settingsPage, key: SectionKey.Settings);
+        _logsItem = logsItem;
+        _scanItem = scanItem;
+        _syncItem = syncItem;
+
+        Sections.Clear();
+        Sections.Add(scanItem);
+        Sections.Add(syncItem);
+        Sections.Add(overviewItem);
+        Sections.Add(scheduleItem);
+        Sections.Add(cleanupItem);
+        Sections.Add(logsItem);
+        Sections.Add(performanceItem);
+        Sections.Add(aboutItem);
+
+        _sectionByKey = new[]
+            {
+                scanItem, syncItem, overviewItem, scheduleItem, cleanupItem, _chatItem, logsItem, performanceItem, aboutItem, _settingsItem,
+            }
+            .ToDictionary(static item => item.Key, StringComparer.OrdinalIgnoreCase);
     }
 
     [RelayCommand]

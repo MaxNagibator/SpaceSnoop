@@ -7,11 +7,11 @@ namespace SpaceSnoop.Wpf.ViewModels.About;
 
 public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDisposable
 {
-    private static readonly BuildBadge Badge = BuildBadge.Build(
+    private static BuildBadge CreateBadge() => BuildBadge.Build(
         BuildStamp.Read(Environment.ProcessPath, AppInfo.InformationalVersion),
         AppInfo.InformationalVersion,
         AppStorage.PortableDirectory,
-        "отметки сборки рядом нет, поэтому коммит и дата неизвестны");
+        LocalizationSource.Instance.Get("About.BuildBadgeMissing"));
 
     private readonly ErrorReportService _errorReports;
     private readonly IUpdateCoordinator _coordinator;
@@ -61,6 +61,7 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
         _logger = logger;
 
         _coordinator.Changed += OnCoordinatorChanged;
+        LocalizationSource.Instance.SubscribeWeak(this, static vm => vm.OnLanguageChanged());
         SyncChangelogFromCoordinator();
     }
 
@@ -68,13 +69,13 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
 
     public string Version => AppInfo.Version;
 
-    public string BuildInfo => Badge.Value;
+    public string BuildInfo => CreateBadge().Value;
 
-    public string BuildInfoTooltip => Badge.Tooltip;
+    public string BuildInfoTooltip => CreateBadge().Tooltip;
 
     public string RepoSlug => _repositoryProvider.Slug;
 
-    public string Tagline => "Шнырь по твоим накопителям – покажет, где залёг весь хлам";
+    public string Tagline => LocalizationSource.Instance.Get("About.Tagline");
 
     public string DotNetVersion => RuntimeInformation.FrameworkDescription;
 
@@ -84,13 +85,12 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
 
     public bool IsElevated { get; } = AdminElevation.IsElevated;
 
-    public string ElevationCaption => IsElevated
-        ? "Админ на борту – шныряем где угодно"
-        : "Обычный режим – за пару дверей не пустят, запусти от админа для полного шныряния";
+    public string ElevationCaption => LocalizationSource.Instance.Get(
+        IsElevated ? "About.Elevation.Admin" : "About.Elevation.User");
 
-    public string PageTitle => "О программе";
+    public string PageTitle => LocalizationSource.Instance.Get("About.PageTitle");
 
-    public string PageDescription => "Что за шнырь, что у него под капотом и куда бежать, если что-то сломалось.";
+    public string PageDescription => LocalizationSource.Instance.Get("About.PageDescription");
 
     public UpdateSettingsSectionViewModel Updater => _updater;
 
@@ -116,7 +116,7 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
     internal void ApplyChangelogForAutomation(IReadOnlyList<ReleaseChangelogEntry> entries)
     {
         ChangelogEntries = entries;
-        ChangelogStatus = HasChangelog ? string.Empty : "Релизы не найдены";
+        ChangelogStatus = HasChangelog ? string.Empty : LocalizationSource.Instance.Get("About.Changelog.None");
     }
 
     [RelayCommand]
@@ -173,47 +173,46 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
     {
         try
         {
-            var payload = _errorReports.Build(null, "Отчёт из раздела «О программе»");
+            var payload = _errorReports.Build(null, LocalizationSource.Instance.Get("About.Report.Subject"));
             var copied = _clipboard.TrySetText(payload.LogClipboard);
 
             if (!_shell.Open(payload.IssueUrl))
             {
-                _notifier.Notify("Не удалось открыть форму отчёта в браузере.", StatusSeverity.Warning);
+                _notifier.Notify(LocalizationSource.Instance.Get("About.Report.BrowserFailed"), StatusSeverity.Warning);
                 return;
             }
 
             _notifier.Notify(
-                copied
-                    ? "Хвост журнала скопирован в буфер обмена – вставьте его в открывшуюся форму."
-                    : "Форма отчёта открыта, но скопировать журнал в буфер обмена не удалось.",
+                LocalizationSource.Instance.Get(copied ? "About.Report.Copied" : "About.Report.CopyFailed"),
                 copied ? StatusSeverity.Info : StatusSeverity.Warning);
         }
         catch (Exception ex)
         {
             _logger.ReportFormFailed(ex);
-            _notifier.Notify("Не удалось подготовить отчёт об ошибке.", StatusSeverity.Error);
+            _notifier.Notify(LocalizationSource.Instance.Get("About.Report.PrepFailed"), StatusSeverity.Error);
         }
     }
 
     [RelayCommand]
     private void CopyDiagnostics()
     {
+        var rights = LocalizationSource.Instance.Get(IsElevated ? "Shell.Elevation.Admin" : "Shell.Elevation.User");
         var text = new StringBuilder()
             .AppendLine($"{AppName} {Version}")
-            .AppendLine($"Сборка: {BuildInfoTooltip}")
+            .AppendLine(LocalizationSource.Instance.Format("About.Copy.Build", BuildInfoTooltip))
             .AppendLine($".NET: {DotNetVersion}")
-            .AppendLine($"ОС: {OperatingSystem}")
-            .AppendLine($"Архитектура: {Architecture}")
-            .Append($"Права: {(IsElevated ? "Администратор" : "Обычный режим")}")
+            .AppendLine(LocalizationSource.Instance.Format("About.Copy.OS", OperatingSystem))
+            .AppendLine(LocalizationSource.Instance.Format("About.Copy.Arch", Architecture))
+            .Append(LocalizationSource.Instance.Format("About.Copy.Rights", rights))
             .ToString();
 
         if (_clipboard.TrySetText(text))
         {
-            _notifier.Notify("Сведения об окружении скопированы в буфер обмена.", StatusSeverity.Success);
+            _notifier.Notify(LocalizationSource.Instance.Get("About.Copy.Success"), StatusSeverity.Success);
             return;
         }
 
-        _notifier.Notify("Не удалось скопировать сведения об окружении в буфер обмена.", StatusSeverity.Warning);
+        _notifier.Notify(LocalizationSource.Instance.Get("About.Copy.Failed"), StatusSeverity.Warning);
     }
 
     private async Task FetchChangelogAsync()
@@ -221,21 +220,21 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
         try
         {
             IsChangelogLoading = true;
-            ChangelogStatus = "Загружаем историю изменений…";
+            ChangelogStatus = LocalizationSource.Instance.Get("About.Changelog.Loading");
 
             var entries = await _coordinator.LoadChangelogAsync(CancellationToken.None).ConfigureAwait(true);
 
             ChangelogEntries = entries;
-            ChangelogStatus = HasChangelog ? string.Empty : "Релизы не найдены";
+            ChangelogStatus = HasChangelog ? string.Empty : LocalizationSource.Instance.Get("About.Changelog.None");
         }
         catch (UpdateException ex) when (ex.IsRateLimited)
         {
-            ChangelogStatus = "GitHub временно ограничил запросы – историю изменений можно будет загрузить через час";
+            ChangelogStatus = LocalizationSource.Instance.Get("About.Changelog.RateLimited");
             _logger.UpdateChangelogFailed(ex);
         }
         catch (Exception ex)
         {
-            ChangelogStatus = "Не удалось загрузить историю изменений";
+            ChangelogStatus = LocalizationSource.Instance.Get("About.Changelog.Failed");
             _logger.UpdateChangelogFailed(ex);
         }
         finally
@@ -261,5 +260,15 @@ public sealed partial class AboutViewModel : ObservableObject, IPageHeader, IDis
     private void OpenUrl(string url)
     {
         _shell.Open(url);
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(BuildInfo));
+        OnPropertyChanged(nameof(BuildInfoTooltip));
+        OnPropertyChanged(nameof(Tagline));
+        OnPropertyChanged(nameof(ElevationCaption));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(PageDescription));
     }
 }

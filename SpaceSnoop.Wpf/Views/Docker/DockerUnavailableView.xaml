@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Docker.DockerUnavailableView"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Docker"
@@ -39,7 +40,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,10,0"
                                           Foreground="{DynamicResource State.WarningText}" />
-                <TextBlock Text="Docker недоступен"
+                <TextBlock Text="{loc:Tr Ui.Docker.Unavailable.Title}"
                            Style="{StaticResource Docker.SectionTitle}"
                            VerticalAlignment="Center" />
             </StackPanel>
@@ -47,7 +48,7 @@
                        Style="{StaticResource TextBlock.Subtle}"
                        TextWrapping="Wrap"
                        Margin="0,8,0,0" />
-            <TextBlock Text="Убедитесь, что Docker Desktop установлен и запущен, затем обновите."
+            <TextBlock Text="{loc:Tr Ui.Docker.Unavailable.Desc}"
                        Style="{StaticResource TextBlock.Subtle}"
                        Foreground="{DynamicResource Fg.Muted}"
                        TextWrapping="Wrap"
@@ -60,7 +61,7 @@
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.RefreshCw}"
                                               Style="{StaticResource Docker.ActionButtonContent}" />
-                    <TextBlock Text="Обновить"
+                    <TextBlock Text="{loc:Tr Ui.About.Changelog.Reload}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

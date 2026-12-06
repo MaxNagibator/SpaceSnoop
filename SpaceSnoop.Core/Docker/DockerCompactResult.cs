@@ -39,7 +39,9 @@ public sealed record DockerCompactResult(
     public bool RequiresWslShutdownConfirmation => Status == DockerCompactStatus.RequiresWslShutdownConfirmation;
 
     public bool DockerStopped => Steps.Any(step => step.Succeeded
-        && step.Name is "Остановка Docker Desktop" or "Остановка WSL");
+        && (step.Name == CoreLoc.Get("Docker.Step.StopDesktop")
+            || step.Name == CoreLoc.Get("Docker.Step.StopWsl")
+            || step.Name is "Остановка Docker Desktop" or "Остановка WSL" or "Stop Docker Desktop" or "Stop WSL"));
 
     public long? FreedAllocatedBytes => Before is { } before && After is { } after
         ? before.AllocatedBytes - after.AllocatedBytes
@@ -51,32 +53,32 @@ public sealed record DockerCompactResult(
         {
             if (Status == DockerCompactStatus.RequiresWslShutdownConfirmation)
             {
-                return "Docker Desktop не удалось остановить штатно. Требуется отдельное подтверждение остановки WSL.";
+                return CoreLoc.Get("Docker.Summary.RequiresWsl");
             }
 
             if (Status == DockerCompactStatus.Canceled)
             {
                 return DockerStopped
-                    ? "Сжатие диска Docker отменено. Docker Desktop остановлен, запустите его заново."
-                    : "Сжатие диска Docker отменено.";
+                    ? CoreLoc.Get("Docker.Summary.CancelledStopped")
+                    : CoreLoc.Get("Docker.Summary.Cancelled");
             }
 
             if (!Succeeded)
             {
                 var failure = Steps.FirstOrDefault(step => !step.Succeeded)?.Detail
-                    ?? "Сжатие диска Docker не выполнено.";
+                    ?? CoreLoc.Get("Docker.Summary.FailedDefault");
 
-                return DockerStopped ? $"{failure} Docker Desktop остановлен, запустите его заново." : failure;
+                return DockerStopped ? CoreLoc.Format("Docker.Summary.FailedStopped", failure) : failure;
             }
 
             if (After is null)
             {
-                return "Сжатие выполнено. Итоговый размер образа не удалось измерить.";
+                return CoreLoc.Get("Docker.Summary.DoneNoMeasure");
             }
 
             return FreedAllocatedBytes is { } freed && freed > 0
-                ? $"Сжатие выполнено. Освобождено на диске: {SizeFormatter.Format(freed)}."
-                : "Сжатие выполнено, но освобождённого места не обнаружено.";
+                ? CoreLoc.Format("Docker.Summary.DoneFreed", SizeFormatter.Format(freed))
+                : CoreLoc.Get("Docker.Summary.DoneNoFreed");
         }
     }
 
@@ -89,21 +91,23 @@ public sealed record DockerCompactResult(
 
         if (VhdxPath is not null)
         {
-            lines.Add($"Образ: {VhdxPath}");
+            lines.Add(CoreLoc.Format("Docker.Display.Image", VhdxPath));
         }
 
         if (Before is { } before)
         {
-            lines.Add($"До: логический размер {before.LogicalText}, занято на диске {before.AllocatedText}.");
+            lines.Add(CoreLoc.Format("Docker.Display.Before", before.LogicalText, before.AllocatedText));
         }
 
         if (After is { } after)
         {
-            lines.Add($"После: логический размер {after.LogicalText}, занято на диске {after.AllocatedText}.");
+            lines.Add(CoreLoc.Format("Docker.Display.After", after.LogicalText, after.AllocatedText));
         }
 
         lines.Add(string.Empty);
-        lines.AddRange(Steps.Select(step => $"{(step.Succeeded ? "OK" : "Ошибка")}: {step.Name} – {step.Detail}"));
+        var okLabel = CoreLoc.Get("Docker.Display.StepOk");
+        var errLabel = CoreLoc.Get("Docker.Display.StepError");
+        lines.AddRange(Steps.Select(step => $"{(step.Succeeded ? okLabel : errLabel)}: {step.Name} – {step.Detail}"));
 
         return string.Join(Environment.NewLine, lines);
     }

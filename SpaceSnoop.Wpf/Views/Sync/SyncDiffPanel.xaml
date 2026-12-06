@@ -1,4 +1,5 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Sync.SyncDiffPanel"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
@@ -88,15 +89,15 @@
                                Margin="12,0,0,-4">
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.FlatView}"
-                                      ToolTip="Плоский список различающихся файлов вместо дерева каталогов"
-                                      AutomationProperties.Name="Плоский список файлов вместо дерева">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.FlatTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.FlatName}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.List}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Список"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.Flat}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
@@ -105,29 +106,29 @@
 
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.ShowIdentical}"
-                                      ToolTip="Показывать одинаковые файлы"
-                                      AutomationProperties.Name="Показывать одинаковые файлы">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.ShowIdenticalTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.ShowIdenticalTip}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Equal}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Одинаковые"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.ShowIdentical}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.ShowApplied}"
-                                      ToolTip="Показывать строки, успешно применённые при последней синхронизации"
-                                      AutomationProperties.Name="Показывать успешно применённые строки">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.ShowAppliedTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.ShowAppliedName}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.CheckCheck}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Применённые"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.ShowApplied}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
@@ -136,44 +137,44 @@
 
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.ShowSizes}"
-                                      ToolTip="Показывать размеры файлов"
-                                      AutomationProperties.Name="Показывать размеры файлов">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.ShowSizesTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.ShowSizesTip}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Ruler}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Размер"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.Size}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.ShowModified}"
-                                      ToolTip="Показывать время последнего изменения файла"
-                                      AutomationProperties.Name="Показывать время последнего изменения файла">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.ShowDateTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.ShowDateTip}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Clock}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Дата"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.Date}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
                         <ToggleButton Style="{StaticResource ToggleButton.Filter}"
                                       IsChecked="{Binding Rows.BlankAbsent}"
                                       Margin="0,0,0,4"
-                                      ToolTip="Отсутствующую сторону показывать пустой, а не зачёркнутым именем"
-                                      AutomationProperties.Name="Отсутствующую сторону показывать пустой">
+                                      ToolTip="{loc:Tr Ui.Sync.Diff.BlankAbsentTip}"
+                                      AutomationProperties.Name="{loc:Tr Ui.Sync.Diff.BlankAbsentName}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.EyeOff}"
                                                           Width="14"
                                                           Height="14"
                                                           VerticalAlignment="Center"
                                                           Margin="0,0,6,0" />
-                                <TextBlock Text="Отсутствующие"
+                                <TextBlock Text="{loc:Tr Ui.Sync.Diff.BlankAbsent}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>

@@ -64,7 +64,9 @@ internal sealed class McpInsightTools(
 
     public string GetPerformance(int historySeconds, int historyPoints)
     {
-        logger.McpToolInvoked("get_performance", historySeconds > 0 ? $"история за {historySeconds} с, точек до {historyPoints}" : "-");
+        logger.McpToolInvoked(
+            "get_performance",
+            historySeconds > 0 ? LogLocalization.Format("Log.Mcp.GetPerfDetails", historySeconds, historyPoints) : "-");
 
         var snapshot = performance.Snapshot;
 
@@ -102,7 +104,7 @@ internal sealed class McpInsightTools(
     {
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("docker_usage", $"объекты {includeObjects}, записей до {entryLimit}");
+        logger.McpToolInvoked("docker_usage", LogLocalization.Format("Log.Mcp.DockerDetails", includeObjects, entryLimit));
 
         var snapshot = await docker.GetSnapshotAsync(cancellationToken).ConfigureAwait(false);
 

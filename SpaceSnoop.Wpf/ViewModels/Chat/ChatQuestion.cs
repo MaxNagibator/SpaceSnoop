@@ -1,4 +1,4 @@
-﻿namespace SpaceSnoop.Wpf.ViewModels.Chat;
+namespace SpaceSnoop.Wpf.ViewModels.Chat;
 
 public static class ChatQuestion
 {
@@ -6,9 +6,7 @@ public static class ChatQuestion
     {
         var size = sizeText.Length > 0 ? $" ({sizeText})" : string.Empty;
 
-        return isDirectory
-            ? $"Что занимает место в `{path}`{size} и что оттуда можно убрать?"
-            : $"Что это за файл `{path}`{size} и можно ли его убрать?";
+        return LocalizationSource.Instance.Format(isDirectory ? "Chat.Question.AskDir" : "Chat.Question.AskFile", path, size);
     }
 
     public static string ForSyncNode(
@@ -19,21 +17,21 @@ public static class ChatQuestion
         string rightSizeText,
         string diffReason)
     {
-        var kind = isDirectory ? "Каталог" : "Файл";
+        var kind = LocalizationSource.Instance.Get(isDirectory ? "Chat.Question.KindDir" : "Chat.Question.KindFile");
         var details = DescribeSides(leftSizeText, rightSizeText, diffReason);
 
-        return $"{kind} `{relativePath}` в открытом сравнении числится как «{Describe(status)}»{details}. Почему так и что с ним делать?";
+        return LocalizationSource.Instance.Format("Chat.Question.AskSyncNode", kind, relativePath, Describe(status), details);
     }
 
     public static string Describe(ComparisonStatus status)
     {
         return status switch
         {
-            ComparisonStatus.LeftOnly => "только слева",
-            ComparisonStatus.RightOnly => "только справа",
-            ComparisonStatus.Modified => "изменён",
-            ComparisonStatus.Conflict => "спорный",
-            _ => "идентичен",
+            ComparisonStatus.LeftOnly => LocalizationSource.Instance.Get("Chat.Question.SyncStatusLeft"),
+            ComparisonStatus.RightOnly => LocalizationSource.Instance.Get("Chat.Question.SyncStatusRight"),
+            ComparisonStatus.Modified => LocalizationSource.Instance.Get("Chat.Question.SyncStatusModified"),
+            ComparisonStatus.Conflict => LocalizationSource.Instance.Get("Chat.Question.SyncStatusConflict"),
+            _ => LocalizationSource.Instance.Get("Chat.Question.SyncStatusIdentical"),
         };
     }
 
@@ -43,17 +41,17 @@ public static class ChatQuestion
 
         if (leftSizeText.Length > 0)
         {
-            parts.Add($"слева {leftSizeText}");
+            parts.Add(LocalizationSource.Instance.Format("Chat.Question.LeftSize", leftSizeText));
         }
 
         if (rightSizeText.Length > 0)
         {
-            parts.Add($"справа {rightSizeText}");
+            parts.Add(LocalizationSource.Instance.Format("Chat.Question.RightSize", rightSizeText));
         }
 
         if (diffReason.Length > 0)
         {
-            parts.Add($"различие: {diffReason}");
+            parts.Add(LocalizationSource.Instance.Format("Chat.Question.DiffReason", diffReason));
         }
 
         return parts.Count == 0 ? string.Empty : $" ({string.Join(", ", parts)})";

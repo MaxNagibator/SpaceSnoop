@@ -11,6 +11,7 @@ public partial class SettingsView : UserControl, IView<SettingsViewModel>
 
     private readonly List<FrameworkElement> _anchors = [];
 
+    private SettingsViewModel? _model;
     private SettingsSectionList? _sections;
 
     public SettingsView()
@@ -35,15 +36,42 @@ public partial class SettingsView : UserControl, IView<SettingsViewModel>
             return;
         }
 
-        _sections = model.Sections;
-        _sections.ChildActivated += OnChildActivated;
-        _sections.PropertyChanged += OnSectionsChanged;
+        _model = model;
+        _model.PropertyChanged += OnModelPropertyChanged;
+        AttachSections(model.Sections);
 
-        var child = _sections.SelectedChild;
+        var child = _sections?.SelectedChild;
         _ = Dispatcher.InvokeAsync(() => ScrollTo(child), DispatcherPriority.Loaded);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_model is not null)
+        {
+            _model.PropertyChanged -= OnModelPropertyChanged;
+            _model = null;
+        }
+
+        DetachSections();
+    }
+
+    private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsViewModel.Sections) && _model is not null)
+        {
+            AttachSections(_model.Sections);
+        }
+    }
+
+    private void AttachSections(SettingsSectionList sections)
+    {
+        DetachSections();
+        _sections = sections;
+        _sections.ChildActivated += OnChildActivated;
+        _sections.PropertyChanged += OnSectionsChanged;
+    }
+
+    private void DetachSections()
     {
         if (_sections is null)
         {

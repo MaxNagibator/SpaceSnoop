@@ -133,6 +133,7 @@ public partial class App : Application
             });
 
         services.AddSingleton<PerformanceOperations>();
+        services.AddSingleton<DiagnosticsPageViewModel>();
         services.AddSingleton<PerformanceHudViewModel>();
         services.AddSingleton<ScanOperationsCard>();
         services.AddSingleton<IDiagnosticsCard>(static provider => provider.GetRequiredService<ScanOperationsCard>());
@@ -175,6 +176,7 @@ public partial class App : Application
         services.AddSingleton<DotNetCleanViewModel>();
         services.AddSingleton<ChatViewModel>();
         services.AddSingleton<LogsViewModel>();
+        services.AddSingleton<LogsPageViewModel>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<SettingsViewModel>();
 
@@ -283,6 +285,7 @@ public partial class App : Application
             var freshProfile = !AppStorage.HasSettings(AppStorage.DataDirectory);
             ISettingsStore settings = new SettingsStore(settingsPath);
             _settings = settings;
+            LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
 
             if (freshProfile)
             {
@@ -301,7 +304,7 @@ public partial class App : Application
                 if (AdminElevation.TryRestartAsAdmin())
                 {
                     SkipUpdateOnExit();
-                    Log.Information("Перезапуск с правами администратора по настройке запуска");
+                    _logging?.CreateLogger<App>().AppRestartingAsAdmin();
                     Shutdown();
                     return;
                 }
@@ -316,18 +319,23 @@ public partial class App : Application
 
             ViewLocator.InstallIntoApplication();
 
-            Log.Information("{Marker}...", AppInfo.SessionStartMarker);
+            _logging?.CreateLogger<App>().AppSessionStarting(AppInfo.SessionStartMarker);
 
-            splash = new(AppInfo.Name, AppInfo.Version, $"Запуск {AppInfo.Name}", 2, _logging.CreateLogger<StartupSplash>());
+            splash = new(
+                AppInfo.Name,
+                AppInfo.Version,
+                LocalizationSource.Instance.Format("App.SplashStarting", AppInfo.Name),
+                2,
+                new LocalizedSplashLogger(_logging!.CreateLogger<StartupSplash>()));
 
-            using (splash.StartSpan("Подготовка сервисов..."))
+            using (splash.StartSpan(LocalizationSource.Instance.Get("App.SplashPrepareServices")))
             {
                 _services = ConfigureServices(settings, _logging);
             }
 
             ReportSettingsWriteFailures(settings, _services);
 
-            using (splash.StartSpan("Открытие главного окна..."))
+            using (splash.StartSpan(LocalizationSource.Instance.Get("App.SplashOpeningWindow")))
             {
                 var window = _services.GetRequiredService<MainWindow>();
                 MainWindow = window;
@@ -342,7 +350,7 @@ public partial class App : Application
 
             var diagnostics = _services.GetRequiredService<DiagnosticsCollector>();
             diagnostics.CaptureMachine(MainWindow!);
-            _logging.CreateLogger<MachineProfile>().MachineProfileCaptured(string.Join(" · ", diagnostics.Machine.Describe()));
+            _logging.CreateLogger<MachineProfile>().MachineProfileCaptured(Diagnostics.DiagnosticsText.MachineProfileLog(diagnostics.Machine));
             _logging.CreateLogger<SpaceSnoopBundleSource>().DiagnosticsSessionStarted(SpaceSnoopBundleSource.SessionId, Environment.ProcessId, AppInfo.InformationalVersion);
 
             var networkDrives = _services.GetRequiredService<NetworkDriveRestore>();
@@ -492,12 +500,12 @@ public partial class App : Application
     private void ReportStartupFailure(Exception exception, string? logsDirectory)
     {
         SkipUpdateOnExit();
-        Log.Fatal(exception, $"{AppInfo.Name}.Wpf не смог запуститься");
+        AppLog.StaticLogger.AppStartupFatal(exception, AppInfo.Name);
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         var text = StartupFailureNote.Describe(exception, logsDirectory);
-        var caption = $"{AppInfo.Name} – ошибка запуска";
+        var caption = LocalizationSource.Instance.Format("App.StartupFailureTitle", AppInfo.Name);
 
         try
         {
@@ -522,7 +530,7 @@ public partial class App : Application
             logger.SettingsWriteFailed(failure.Exception, failure.FilePath);
 
             dispatcher.Invoke(() => notifier.Notify(
-                $"Настройка не сохранена: файл «{failure.FilePath}» не записан. Значение осталось только в окне и пропадёт при следующем запуске.",
+                LocalizationSource.Instance.Format("App.SettingsWriteFailed", failure.FilePath),
                 StatusSeverity.Error));
         };
     }
@@ -545,7 +553,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Сетевые диски пользователя в сеансе администратора не переподключены");
+            AppLog.StaticLogger.AppNetworkDrivesRestoreFailed(ex);
         }
     }
 
@@ -556,23 +564,31 @@ public partial class App : Application
         var shell = services.GetRequiredService<ShellPreferences>();
         var notifier = services.GetRequiredService<ToastNotifier>();
         var welcomePending = scan.FirstRun.IsVisible;
+        var logger = AppLog.StaticLogger;
 
-        Log.Information(isElevated ? "Приложение запущено от имени администратора" : "Приложение запущено без прав администратора");
+        if (isElevated)
+        {
+            logger.AppStartedElevated();
+        }
+        else
+        {
+            logger.AppStartedStandard();
+        }
 
         if (elevationRefused)
         {
-            Log.Information("Повышение прав при запуске отклонено пользователем, работа продолжается без прав администратора");
+            logger.AppElevationRejected();
         }
         else
         {
             switch (AdminStartupPrompt.Decide(isElevated, welcomePending, shell.StartupAdmin))
             {
                 case StartupAdminAction.WelcomeCard:
-                    Log.Information("Первый запуск: вместо вопроса о правах администратора показана карточка первого запуска");
+                    logger.AppFirstLaunchWelcomeShown();
                     break;
 
                 case StartupAdminAction.None when !isElevated:
-                    Log.Information("Предупреждение о запуске без прав администратора отключено в настройках");
+                    logger.AppElevationPromptDisabled();
                     break;
             }
         }
@@ -584,7 +600,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Вопрос о правах администратора не показан");
+            logger.AppElevationPromptFailed(ex);
         }
     }
 
@@ -608,6 +624,7 @@ public partial class App : Application
                 var settingsPath = Path.Combine(fixture.Root, TomlSettingsFile.PrimaryFileName);
                 ISettingsStore settings = new SettingsStore(settingsPath);
                 _settings = settings;
+                LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
                 SyncProfileStore.Save(settings, GalleryFixtures.Profiles(fixture));
                 settings.SetBool(UpdateSetup.SettingsKeys.AutomaticCheckEnabled, false);
                 settings.SetDouble(SettingsKeys.FontScale, options.Arguments.FontScale);
@@ -625,7 +642,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                Log.Fatal(ex.Unwrap(), "Галерея не отрисована");
+                _logging?.CreateLogger<App>().GalleryRenderFailed(ex.Unwrap());
             }
 
             Shutdown(exitCode);
@@ -641,11 +658,12 @@ public partial class App : Application
             var settingsPath = Path.Combine(AppStorage.DataDirectory, TomlSettingsFile.PrimaryFileName);
             ISettingsStore settings = new SettingsStore(settingsPath);
             _settings = settings;
+            LocalizationSource.Instance.Apply(settings.GetEnum(SettingsKeys.Language, AppDefaults.LanguageDefault));
             exitCode = HeadlessSync.Run(settings, _logging!, profileId);
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "Автосинхронизация не смогла запуститься");
+            _logging?.CreateLogger<App>().HeadlessSyncStartupFailed(ex);
         }
 
         Shutdown(exitCode);
@@ -654,14 +672,14 @@ public partial class App : Application
     private void AttachExceptionHandlers(string logsDirectory)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            Log.Fatal(args.ExceptionObject as Exception, "Необработанное исключение домена");
+            AppLog.StaticLogger.UnhandledDomainException(args.ExceptionObject as Exception);
 
         DispatcherUnhandledException += (_, args) =>
         {
-            Log.Error(args.Exception, "Необработанное исключение UI-потока");
+            AppLog.StaticLogger.UnhandledUiException(args.Exception);
             StyledMessageBox.Show(
                 UnexpectedErrorNote.Describe(logsDirectory),
-                "Ошибка",
+                LocalizationSource.Instance.Get("App.UnexpectedErrorTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 

@@ -11,12 +11,12 @@ public sealed class SpaceSnoopDuplicateTools
     }
 
     [McpServerTool(Name = "find_duplicates")]
-    [Description("Ищет дубликаты в дереве, которое сейчас открыто на странице «Сканирование»: файлы одного размера сличаются побайтно, совпадение хеша дубликатом не считается. Ничего не удаляет и не помечает. Жёсткие и символьные ссылки показываются членом группы, но места не возвращают, поэтому reclaimableBytes считает только настоящие копии. Скана нет – ошибка: сначала scan_directory с show=true.")]
+    [Description("Finds duplicate files in the tree currently open on the Scan page: files of matching size are compared byte-by-byte (hash collisions are never treated as duplicates). Does not delete or mark anything. Hard links and symlinks are listed in the group but do not free space, so reclaimableBytes counts only real copies. Fails if no scan is open: call scan_directory with show=true first.")]
     public static Task<string> FindDuplicatesAsync(
         McpBridge bridge,
-        [Description("Файлы меньше этого размера в байтах не рассматриваются")]
+        [Description("Files smaller than this threshold in bytes are ignored")]
         long minSize = 1,
-        [Description("Сколько групп и сколько файлов в группе выгружать (крупнейшие по возвращаемому месту)")]
+        [Description("Maximum number of groups and files per group to return (largest by reclaimable space)")]
         int entryLimit = AppDefaults.McpEntryLimitDefault,
         CancellationToken cancellationToken = default)
     {

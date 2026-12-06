@@ -40,7 +40,12 @@ public sealed class SyncQuickProfileItem : ObservableObject
 
     public string Id => Model.Id;
 
-    public string Name => string.IsNullOrWhiteSpace(Model.Name) ? "Без названия" : Model.Name;
+    public string Name => string.IsNullOrWhiteSpace(Model.Name) ? LocalizationSource.Instance.Get("Sync.Quick.Untitled") : Model.Name;
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Name));
+    }
 
     public string EditName
     {

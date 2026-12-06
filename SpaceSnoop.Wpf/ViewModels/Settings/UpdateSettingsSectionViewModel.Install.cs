@@ -29,7 +29,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён");
+                _logger.UpdateInstallTokenDisposed(exception);
             }
         }
 
@@ -63,7 +63,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён перед отменой");
+                _logger.UpdateInstallTokenDisposedBeforeCancel(exception);
             }
         }
 
@@ -103,7 +103,7 @@ public sealed partial class UpdateSettingsSectionViewModel
                 }
                 catch (ObjectDisposedException exception)
                 {
-                    _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён при освобождении модели");
+                    _logger.UpdateInstallTokenDisposedOnDispose(exception);
                 }
             }
         }
@@ -173,15 +173,15 @@ public sealed partial class UpdateSettingsSectionViewModel
         }
 
         var confirm = new ConfirmDialogViewModel(
-            "Установка обновления",
+            LocalizationSource.Instance.Get("UpdateBanner.ConfirmTitle"),
             PackIconLucideKind.Download,
             [
-                new ConfirmTextLine($"Версия {versionText} уже загружена и готова к установке."),
-                new ConfirmTextLine("Приложение закроется, обновит файл и запустится заново."),
+                new ConfirmTextLine(LocalizationSource.Instance.Format("UpdateBanner.ConfirmReadyLine", versionText)),
+                new ConfirmTextLine(LocalizationSource.Instance.Get("UpdateBanner.ConfirmRestartLine")),
             ],
             [
-                new("Не сейчас", ConfirmChoiceKind.Dismissive),
-                new("Установить сейчас", ConfirmChoiceKind.Primary),
+                new(LocalizationSource.Instance.Get("UpdateBanner.ConfirmNotNow"), ConfirmChoiceKind.Dismissive),
+                new(LocalizationSource.Instance.Get("UpdateBanner.ConfirmInstallNow"), ConfirmChoiceKind.Primary),
             ]);
 
         return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
@@ -228,11 +228,11 @@ public sealed partial class UpdateSettingsSectionViewModel
 
             if (!succeeded)
             {
-                var error = Coordinator.Error ?? "Не удалось скачать обновление.";
+                var error = Coordinator.Error ?? LocalizationSource.Instance.Get("UpdateBanner.DownloadFailed");
                 _isInstalling = false;
                 UpdateBusyState();
-                (StatusText, StatusSeverity) = ($"Ошибка загрузки: {error}", StatusSeverity.Error);
-                _dialogs.Error("Ошибка обновления", error);
+                (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.DownloadErrorStatus", error), StatusSeverity.Error);
+                _dialogs.Error(LocalizationSource.Instance.Get("UpdateBanner.ErrorTitle"), error);
                 return;
             }
 
@@ -256,8 +256,8 @@ public sealed partial class UpdateSettingsSectionViewModel
         {
             _isInstalling = false;
             UpdateBusyState();
-            (StatusText, StatusSeverity) = ($"Ошибка загрузки: {exception.Message}", StatusSeverity.Error);
-            _dialogs.Error("Ошибка обновления", exception.Message);
+            (StatusText, StatusSeverity) = (LocalizationSource.Instance.Format("Settings.Update.DownloadErrorStatus", exception.Message), StatusSeverity.Error);
+            _dialogs.Error(LocalizationSource.Instance.Get("UpdateBanner.ErrorTitle"), exception.Message);
         }
         finally
         {

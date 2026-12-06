@@ -21,22 +21,31 @@ public sealed partial class ProjectArtifactViewModel : ObservableObject
     public bool HasContents => Contents.Count > 0;
     public string SizeText => SizeFormatter.Format(Bytes);
     public string ProjectSizeText => SizeFormatter.Format(ProjectBytes);
-    public string FilesText => $"Файлов: {Files:N0}";
+    public string FilesText => LocalizationSource.Instance.Format("Cleanup.Dev.FilesLine", Files.ToString("N0"));
 
     public string Name => Kind switch
     {
-        ProjectArtifactKind.Bin => "bin · результаты сборки",
-        ProjectArtifactKind.Obj => "obj · промежуточные файлы",
-        ProjectArtifactKind.TestResults => "TestResults · результаты тестов",
-        ProjectArtifactKind.Benchmarks => "BenchmarkDotNet · результаты замеров",
-        ProjectArtifactKind.Coverage => "Coverage · отчёт покрытия",
-        ProjectArtifactKind.CustomOutput => "Нестандартный output",
+        ProjectArtifactKind.Bin => LocalizationSource.Instance.Get("Cleanup.Proj.KindBin"),
+        ProjectArtifactKind.Obj => LocalizationSource.Instance.Get("Cleanup.Proj.KindObj"),
+        ProjectArtifactKind.TestResults => LocalizationSource.Instance.Get("Cleanup.Proj.KindTestResults"),
+        ProjectArtifactKind.Benchmarks => LocalizationSource.Instance.Get("Cleanup.Proj.KindBenchmarks"),
+        ProjectArtifactKind.Coverage => LocalizationSource.Instance.Get("Cleanup.Proj.KindCoverage"),
+        ProjectArtifactKind.CustomOutput => LocalizationSource.Instance.Get("Cleanup.Proj.KindCustom"),
         _ => string.Empty,
     };
 
     public string Hint => Kind is ProjectArtifactKind.TestResults or ProjectArtifactKind.Benchmarks or ProjectArtifactKind.Coverage
-        ? "Отчёты могут быть нужны для сравнения и диагностики. Выбирайте отдельно."
+        ? LocalizationSource.Instance.Get("Cleanup.Proj.OptInHint")
         : string.Empty;
+
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(ProjectSizeText));
+        OnPropertyChanged(nameof(FilesText));
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Hint));
+    }
 
     public ProjectArtifactViewModel(ProjectArtifactScan scan, long projectBytes = 0)
         : this(

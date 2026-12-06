@@ -1,0 +1,319 @@
+<UserControl x:Class="SpaceSnoop.Wpf.Views.LogsPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
+             xmlns:keepshell="https://schemas.keepshell.dev/wpf"
+             xmlns:keepshellBehaviors="clr-namespace:KeepShell.Views.Behaviors;assembly=KeepShell"
+             xmlns:keepshellVm="clr-namespace:KeepShell.ViewModels;assembly=KeepShell"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:LogsPageViewModel}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0"
+              Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Tr Ui.Logs.LevelLabel}"
+                       Style="{StaticResource TextBlock.Subtle}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0" />
+
+            <ComboBox Grid.Column="1"
+                      Style="{StaticResource ComboBox.Toolbar}"
+                      IsTextSearchEnabled="False"
+                      Height="36"
+                      MinWidth="140"
+                      AutomationProperties.Name="{loc:Tr Ui.Logs.LevelName}"
+                      ItemsSource="{Binding Levels}"
+                      SelectedItem="{Binding MinimumLevel, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock>
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static loc:LogLevelCaptionConverter.Instance}">
+                                    <Binding />
+                                    <Binding Path="CurrentCode"
+                                             Source="{x:Static loc:LocalizationSource.Instance}" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBox Grid.Column="2"
+                     Style="{StaticResource TextBox.Toolbar}"
+                     Height="36"
+                     Margin="16,0,0,0"
+                     keepshell:PlaceholderBehavior.Placeholder="{loc:Tr Ui.Logs.SearchPlaceholder}"
+                     AutomationProperties.Name="{loc:Tr Ui.Logs.SearchPlaceholder}"
+                     ToolTip="{loc:Tr Ui.Logs.SearchTip}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBox Grid.Column="3"
+                     Style="{StaticResource TextBox.Toolbar}"
+                     Height="36"
+                     Margin="16,0,0,0"
+                     keepshell:PlaceholderBehavior.Placeholder="{loc:Tr Ui.Logs.SourcePlaceholder}"
+                     AutomationProperties.Name="{loc:Tr Ui.Logs.SourcePlaceholder}"
+                     ToolTip="{loc:Tr Ui.Logs.SourceTip}"
+                     Text="{Binding SourceFilterText, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+
+        <Grid Grid.Row="1"
+              Margin="0,0,0,2">
+            <WrapPanel Orientation="Horizontal">
+                <ToggleButton Style="{StaticResource ToggleButton.Toolbar}"
+                              Height="36"
+                              Margin="0,0,8,8"
+                              IsChecked="{Binding IsPaused, Mode=TwoWay}"
+                              AutomationProperties.Name="{Binding PauseCaption}"
+                              ToolTip="{Binding PauseTooltip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Width="16"
+                                                  Height="16"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0">
+                            <iconPacks:PackIconLucide.Style>
+                                <Style TargetType="iconPacks:PackIconLucide">
+                                    <Setter Property="Kind" Value="Pause" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                            <Setter Property="Kind" Value="Play" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </iconPacks:PackIconLucide.Style>
+                        </iconPacks:PackIconLucide>
+                        <TextBlock Text="{Binding PauseCaption}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <ToggleButton Style="{StaticResource ToggleButton.Toolbar}"
+                              Height="36"
+                              Margin="0,0,8,8"
+                              IsChecked="{Binding AutoScroll, Mode=TwoWay}"
+                              AutomationProperties.Name="{loc:Tr Ui.Logs.AutoScroll}"
+                              ToolTip="{loc:Tr Ui.Logs.AutoScrollTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="ArrowDownToLine"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Logs.AutoScroll}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button Style="{StaticResource Button.Ghost}"
+                        Margin="0,0,16,8"
+                        Click="OnJumpToBottomClick"
+                        AutomationProperties.Name="{loc:Tr Ui.Logs.JumpToEnd}"
+                        ToolTip="{loc:Tr Ui.Logs.JumpToEndTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="ChevronsDown"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Logs.JumpToEnd}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <ToggleButton Style="{StaticResource ToggleButton.Toolbar}"
+                              Height="36"
+                              Margin="0,0,16,8"
+                              IsChecked="{Binding WrapText, Mode=TwoWay}"
+                              AutomationProperties.Name="{loc:Tr Ui.Logs.WrapText}"
+                              ToolTip="{loc:Tr Ui.Logs.WrapTextTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="TextWrap"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Logs.WrapText}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button Style="{StaticResource Button.Ghost}"
+                        Margin="0,0,8,8"
+                        Command="{Binding ClearCommand}"
+                        Content="{loc:Tr Ui.Logs.Clear}"
+                        AutomationProperties.Name="{loc:Tr Ui.Logs.Clear}" />
+
+                <Button Style="{StaticResource Button.Ghost}"
+                        Margin="0,0,16,8"
+                        Command="{Binding OpenLogsFolderCommand}"
+                        AutomationProperties.Name="{loc:Tr Ui.Logs.LogsFolder}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="ExternalLink"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Logs.LogsFolder}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource Button.Ghost}"
+                        Margin="0,0,0,8"
+                        Command="{Binding ReportIssueCommand}"
+                        AutomationProperties.Name="{loc:Tr Ui.Logs.ReportIssue}"
+                        ToolTip="{loc:Tr Ui.Logs.ReportIssueTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="MessageCircle"
+                                                  Width="14"
+                                                  Height="14"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Tr Ui.Logs.ReportIssue}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="2"
+                      MaxHeight="360"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.Name="{loc:Tr Ui.Logs.PanelsName}">
+            <ItemsControl Focusable="False"
+                          ItemsSource="{Binding Panels}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Expander Style="{DynamicResource Expander.Section}"
+                                  Margin="0,0,0,8"
+                                  Header="{Binding Title}"
+                                  IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                            <ContentPresenter Content="{Binding}" />
+                        </Expander>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="3"
+                Background="{DynamicResource Bg.Surface}"
+                BorderBrush="{DynamicResource Border.Default}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <ListBox x:Name="LogList"
+                     AutomationProperties.Name="{loc:Tr Ui.Logs.ListName}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     SelectionMode="Extended"
+                     keepshellBehaviors:ListBoxClipboardBehavior.IsEnabled="True"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.ScrollChanged="OnScrollChanged"
+                     ItemsSource="{Binding Items}">
+                <ListBox.InputBindings>
+                    <KeyBinding Key="C"
+                                Modifiers="Control"
+                                Command="ApplicationCommands.Copy" />
+                    <KeyBinding Key="A"
+                                Modifiers="Control"
+                                Command="ApplicationCommands.SelectAll" />
+                </ListBox.InputBindings>
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{loc:Tr Ui.Logs.Copy}"
+                                  InputGestureText="Ctrl+C"
+                                  Command="ApplicationCommands.Copy"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="{loc:Tr Ui.Logs.SelectAll}"
+                                  InputGestureText="Ctrl+A"
+                                  Command="ApplicationCommands.SelectAll"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.Style>
+                    <Style TargetType="ListBox"
+                           BasedOn="{StaticResource {x:Type ListBox}}">
+                        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WrapText}" Value="True">
+                                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.Style>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem"
+                           BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="Padding" Value="8,3" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Cursor" Value="IBeam" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type keepshellVm:LogRowViewModel}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       FontFamily="{DynamicResource Font.Mono}"
+                                       FontSize="{DynamicResource Font.Size.S}"
+                                       Foreground="{DynamicResource Fg.Muted}"
+                                       VerticalAlignment="Top"
+                                       Margin="0,0,8,0"
+                                       Text="{Binding TimestampText}" />
+                            <TextBlock Grid.Column="1"
+                                       FontFamily="{DynamicResource Font.Mono}"
+                                       FontSize="{DynamicResource Font.Size.S}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Top"
+                                       Margin="0,0,8,0"
+                                       Text="{Binding LevelText}"
+                                       Foreground="{Binding LevelBrush}" />
+                            <TextBlock Grid.Column="2"
+                                       FontFamily="{DynamicResource Font.Mono}"
+                                       FontSize="{DynamicResource Font.Size.S}"
+                                       Text="{Binding FullText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="NoWrap" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.WrapText, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                <Setter Property="TextWrapping" Value="Wrap" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</UserControl>

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
+             xmlns:loc="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -57,8 +58,8 @@
                         Padding="8,2"
                         MinHeight="22"
                         VerticalAlignment="Center"
-                        ToolTip="Остановить операцию (Esc)"
-                        AutomationProperties.Name="Остановить операцию"
+                        ToolTip="{loc:Tr Ui.StatusBar.StopTip}"
+                        AutomationProperties.Name="{loc:Tr Ui.StatusBar.StopName}"
                         Visibility="{Binding CurrentPageStatus.CancelCommand, Converter={StaticResource NullToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.X}"
@@ -66,7 +67,7 @@
                                                   Height="12"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Остановить"
+                        <TextBlock Text="{loc:Tr Ui.StatusBar.Stop}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>

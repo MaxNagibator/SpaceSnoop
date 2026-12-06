@@ -4,6 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
         xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
+        xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
         xmlns:keepshell="https://schemas.keepshell.dev/wpf"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -32,7 +33,15 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DiagnosticsPageViewModel}">
+            <views:DiagnosticsPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LogsPageViewModel}">
+            <views:LogsPageView />
+        </DataTemplate>
         <Style TargetType="keepshell:NavigationRailView">
+            <Setter Property="behaviors:NavigationRailLocalization.Enabled"
+                    Value="True" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsNavigationLocked}"
                              Value="True">
