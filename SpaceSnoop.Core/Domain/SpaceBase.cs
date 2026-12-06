@@ -87,10 +87,10 @@ public abstract class SpaceBase
     public virtual string GetTooltipText()
     {
         return $"""
-            Название: {Name}
-            Путь: {AbsolutePath}
-            Дата создания: {CreationDate}
-            Последний доступ: {LastAccessTime}
+            {Strings.Format_Tooltip_Name(Name)}
+            {Strings.Format_Tooltip_Path(AbsolutePath)}
+            {Strings.Format_Tooltip_Created(CreationDate)}
+            {Strings.Format_Tooltip_LastAccess(LastAccessTime)}
             """;
     }
 

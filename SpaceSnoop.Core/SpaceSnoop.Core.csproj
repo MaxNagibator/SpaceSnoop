@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="KeepShell.Localization" Version="0.1.378" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
   </ItemGroup>
 

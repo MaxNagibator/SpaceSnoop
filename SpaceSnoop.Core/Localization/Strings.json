@@ -5,6 +5,9 @@
   "Size.GB": "GB",
   "Size.TB": "TB",
 
+  "ScanSummary.ElapsedUnderTenth": "< {0:F1} s",
+  "ScanSummary.ElapsedSeconds": "{0:F1} s",
+
   "NetworkError.FallbackTarget": "network path",
   "NetworkError.AccessDeniedElevated": "Access denied to \"{0}\": an administrator session cannot see temporary File Explorer logins. Save credentials for the server in Windows Credential Manager or run SpaceSnoop without administrator rights – $MFT reading is not used for network paths anyway.",
   "NetworkError.AccessDenied": "Access denied to \"{0}\". Check permissions and credentials for the server in Windows Credential Manager.",

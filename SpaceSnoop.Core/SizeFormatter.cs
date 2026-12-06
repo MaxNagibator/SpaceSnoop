@@ -1,12 +1,15 @@
-﻿namespace SpaceSnoop.Core;
+﻿using System.Globalization;
+
+namespace SpaceSnoop.Core;
 
 /// <summary>
-/// Русифицированный форматировщик размера файла.
+/// Форматировщик размера файла.
 /// </summary>
 public static class SizeFormatter
 {
     private const decimal SizeUnit = 1024m;
-    private static readonly string[] SizeSuffixes = ["байт", "КБ", "МБ", "ГБ", "ТБ"];
+    private static readonly string[] EnglishSuffixes =
+        [Strings.English.Size_Bytes, Strings.English.Size_KB, Strings.English.Size_MB, Strings.English.Size_GB, Strings.English.Size_TB];
 
     /// <summary>
     /// Форматирует размер в виде строки с суффиксом размера.
@@ -16,20 +19,20 @@ public static class SizeFormatter
     /// <returns>Строка с форматированным размером.</returns>
     public static string Format(long size, int decimalPlaces = 1)
     {
-        if (size < 0)
-        {
-            return $"-{Format(-size, decimalPlaces)}";
-        }
+        return Format(size, decimalPlaces, UiSuffixes.Values, CultureInfo.CurrentCulture);
+    }
 
-        if (size == 0)
-        {
-            return $"0 {SizeSuffixes[0]}";
-        }
+    internal static string FormatEnglish(long size, int decimalPlaces = 1)
+    {
+        return Format(size, decimalPlaces, EnglishSuffixes, CultureInfo.InvariantCulture);
+    }
 
+    private static string Format(long size, int decimalPlaces, string[] suffixes, CultureInfo culture)
+    {
         var i = 0;
-        var value = (decimal)size;
+        var value = Math.Abs((decimal)size);
 
-        while (value >= SizeUnit && i < (SizeSuffixes.Length - 1))
+        while (value >= SizeUnit && i < suffixes.Length - 1)
         {
             value /= SizeUnit;
             i++;
@@ -37,6 +40,12 @@ public static class SizeFormatter
 
         value = Math.Round(value, decimalPlaces);
 
-        return $"{value} {SizeSuffixes[i]}";
+        var sign = size < 0 ? "-" : string.Empty;
+        return string.Create(culture, $"{sign}{value} {suffixes[i]}");
+    }
+
+    private static class UiSuffixes
+    {
+        internal static readonly string[] Values = [Strings.Size_Bytes, Strings.Size_KB, Strings.Size_MB, Strings.Size_GB, Strings.Size_TB];
     }
 }

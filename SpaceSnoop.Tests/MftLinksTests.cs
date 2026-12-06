@@ -267,13 +267,13 @@ public class MftLinksTests
                 Is.EqualTo(
                     new[]
                     {
-                        "40->63[свободна]", "37->20[поколение 3!=7]", "36->61[свободна]", "41->40[ветка]",
+                        "40->63[free]", "37->20[gen 3!=7]", "36->61[free]", "41->40[branch]",
                     }));
 
-            Assert.That(report, Does.Contain("без записи родителя 3"));
-            Assert.That(report, Does.Contain("устаревших ссылок на родителя 1"));
-            Assert.That(report, Does.Contain("в оторванных ветках 1"));
-            Assert.That(report, Does.Contain("примеры: 40->63[свободна]"));
+            Assert.That(report, Does.Contain("missing parents 3"));
+            Assert.That(report, Does.Contain("stale parents 1"));
+            Assert.That(report, Does.Contain("unreachable branches 1"));
+            Assert.That(report, Does.Contain("samples: 40->63[free]"));
         }
     }
 
@@ -540,10 +540,10 @@ public class MftLinksTests
                 table.Statistics.DetachedSamples.Select(static x => x.Text),
                 Is.EqualTo(new[]
                 {
-                    "69998->69995[поколение 99!=2]",
-                    "40->69999[поколение 99!=1]",
-                    "41->40[ветка]",
-                    "69997->69998[ветка]",
+                    "69998->69995[gen 99!=2]",
+                    "40->69999[gen 99!=1]",
+                    "41->40[branch]",
+                    "69997->69998[branch]",
                 }));
         }
     }

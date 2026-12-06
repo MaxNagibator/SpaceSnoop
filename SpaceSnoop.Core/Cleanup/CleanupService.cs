@@ -345,12 +345,12 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
         }
         catch (IOException exception)
         {
-            _logger.CleanupFileFailed(exception, "Корзина");
+            _logger.CleanupFileFailed(exception, Strings.Cleanup_Target_RecycleBin_Name);
 
             return new(0, 0, items, [exception.Message]);
         }
 
-        progress?.Report(new(items, "Корзина", content.Bytes));
+        progress?.Report(new(items, Strings.Cleanup_Target_RecycleBin_Name, content.Bytes));
 
         return new(content.Bytes, items, 0, []);
     }
@@ -396,7 +396,7 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
     {
         foreach (var path in unreadable)
         {
-            Report(errors, $"«{path}»: каталог не читается");
+            Report(errors, Strings.Format_Cleanup_Service_DirectoryUnreadable(path));
         }
 
         return unreadable.Count;
@@ -431,7 +431,7 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
             if (check == FileCheckOutcome.Changed)
             {
                 skipped++;
-                Report(errors, $"«{file.FullName}»: файл изменился после обхода");
+                Report(errors, Strings.Format_Cleanup_Service_FileChanged(file.FullName));
                 continue;
             }
 
@@ -565,7 +565,7 @@ public sealed class CleanupService(ILogger<CleanupService>? logger = null)
                     _logger.CleanupDirectorySkipped(exception, directory);
                 }
 
-                Report(errors, $"«{directory}»: каталог не удалён – {exception.Message}");
+                Report(errors, Strings.Format_Cleanup_Service_DirectoryNotRemoved(directory, exception.Message));
             }
         }
 

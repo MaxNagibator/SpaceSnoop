@@ -59,7 +59,7 @@ internal static class CacheFileAccess
 
         if ((info.Attributes & (uint)FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException($"«{path}»: ссылки и reparse-точки не очищаются.");
+            throw new IOException(Strings.Format_Cleanup_Cache_ReparsePoint(path));
         }
 
         var buffer = new StringBuilder(512);
@@ -79,7 +79,7 @@ internal static class CacheFileAccess
         if (!canonical.StartsWith(@"\\?\", StringComparison.Ordinal)
             || !string.Equals(Path.TrimEndingDirectorySeparator(path), canonical[4..], StringComparison.OrdinalIgnoreCase))
         {
-            throw new IOException($"«{path}»: путь является псевдонимом другого каталога или файла.");
+            throw new IOException(Strings.Format_Cleanup_Cache_Alias(path));
         }
 
         return new(
@@ -202,7 +202,7 @@ internal static class CacheFileAccess
                     var stamp = Read(handle, current);
                     if ((stamp.Attributes & (uint)FileAttributes.Directory) == 0)
                     {
-                        throw new IOException($"«{current}»: ожидался каталог.");
+                        throw new IOException(Strings.Format_Cleanup_Cache_ExpectedDirectory(current));
                     }
 
                     Stamp = stamp;

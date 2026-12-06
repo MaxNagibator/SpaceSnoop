@@ -294,9 +294,9 @@ public class DirectorySpace : SpaceBase
     {
         return $"""
             {base.GetTooltipText()}
-            Общий размер: {TotalSizeText}
-            Размер файлов в директории: {SizeText}
-            Вложенных файлов: {TotalFileCount:N0} · каталогов: {TotalDirectoryCount:N0}
+            {Strings.Format_Tooltip_TotalSize(TotalSizeText)}
+            {Strings.Format_Tooltip_DirectoryFilesSize(SizeText)}
+            {Strings.Format_Tooltip_ContainedCounts(TotalFileCount, TotalDirectoryCount)}
             """;
     }
 

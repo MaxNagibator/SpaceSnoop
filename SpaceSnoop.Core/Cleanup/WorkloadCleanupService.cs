@@ -61,14 +61,14 @@ public sealed class WorkloadCleanupService
         var executable = _resolveExecutable();
         var versionLog = _logPath("inspect-version");
         var version = await _run(executable, ["--version"], directory, versionLog, InspectTimeout, token, _environment).ConfigureAwait(false);
-        var sdk = RequireSuccess(version, "Не удалось определить активную версию SDK.").Trim();
+        var sdk = RequireSuccess(version, Strings.Cleanup_Workload_SdkVersionDetect).Trim();
         if (!Regex.IsMatch(sdk, @"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
         {
-            throw new WorkloadInspectionException("dotnet --version вернул некорректную версию SDK.", version);
+            throw new WorkloadInspectionException(Strings.Cleanup_Workload_InvalidSdkVersion, version);
         }
 
         var workloads = await _run(executable, ["workload", "list"], directory, _logPath("inspect-workloads"), InspectTimeout, token, _environment).ConfigureAwait(false);
-        var installed = RequireSuccess(workloads, "Не удалось получить список workloads.", true);
+        var installed = RequireSuccess(workloads, Strings.Cleanup_Workload_ListFailed, true);
         return new(_owner, executable, directory, sdk, installed.Trim(), _utcNow(), workloads.LogPath);
     }
 
@@ -76,12 +76,12 @@ public sealed class WorkloadCleanupService
     {
         if (plan.Owner != _owner || Interlocked.Exchange(ref plan.Used, 1) != 0)
         {
-            return new(DotNetCliOutcome.Failed, null, string.Empty, string.Empty, false, "План уже использован или принадлежит другому сеансу. Повторите проверку.");
+            return new(DotNetCliOutcome.Failed, null, string.Empty, string.Empty, false, Strings.Cleanup_Workload_PlanUsed);
         }
 
         if ((_utcNow() - plan.CreatedUtc) > CleanupDefaults.PlanLifetime)
         {
-            return new(DotNetCliOutcome.Failed, null, string.Empty, string.Empty, false, "План устарел. Повторите проверку.");
+            return new(DotNetCliOutcome.Failed, null, string.Empty, string.Empty, false, Strings.Cleanup_Workload_PlanStale);
         }
 
         if (token.IsCancellationRequested)
@@ -100,7 +100,7 @@ public sealed class WorkloadCleanupService
                     current.InstalledWorkloads,
                     current.WorkloadListLogPath,
                     false,
-                    "SDK или список workloads изменились после проверки. Повторите проверку.");
+                    Strings.Cleanup_Workload_ContextChanged);
             }
 
             token.ThrowIfCancellationRequested();

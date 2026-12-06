@@ -125,7 +125,7 @@ public sealed class MftScanner
         CancellationToken cancel = default)
     {
         var letter = MftReader.VolumeLetter(directory.FullName)
-            ?? throw new InvalidOperationException($"Путь {directory.FullName} не лежит на локальном томе с буквой");
+            ?? throw new InvalidOperationException(Strings.Format_Mft_Error_NotLocalVolume(directory.FullName));
 
         if (TryRefreshFromUsnCache(directory, letter, progress, cancel, MftUsnLostMarksMode.Consume, out var cachedResult))
         {
@@ -142,7 +142,7 @@ public sealed class MftScanner
 
                 if (directAvailability == MftAvailability.NotNtfs)
                 {
-                    throw new InvalidDataException($"Том {letter}: не NTFS");
+                    throw new InvalidDataException(Strings.Format_Mft_Error_NotNtfs(letter));
                 }
 
                 if (hasDirect && directBoot is not null)
@@ -326,21 +326,19 @@ public sealed class MftScanner
 
     internal static string FormatReport(MftStatistics statistics, long unknownSizeFiles)
     {
-        var report =
-            $"записей {statistics.RecordsScanned:N0}, занято {statistics.RecordsInUse:N0}, расширений {statistics.Extensions:N0}, "
-            + $"с несколькими именами {statistics.HardLinkedFiles:N0}, пропущено ссылок {statistics.SkippedLinks:N0}, "
-            + $"безымянных {statistics.Nameless:N0}, оторванных {statistics.Detached:N0}, повреждённых {statistics.Damaged:N0}, "
-            + $"неполных {statistics.Partial:N0}, без размера {unknownSizeFiles:N0}, "
-            + $"устаревших ссылок на родителя {statistics.StaleParents:N0}, переподвешено {statistics.Rehomed:N0}";
+        var report = Strings.English.Format_Mft_Stats_Report(
+            statistics.RecordsScanned, statistics.RecordsInUse, statistics.Extensions,
+            statistics.HardLinkedFiles, statistics.SkippedLinks, statistics.Nameless, statistics.Detached,
+            statistics.Damaged, statistics.Partial, unknownSizeFiles, statistics.StaleParents, statistics.Rehomed);
 
         if (statistics.Detached > 0 || statistics.MissingParents > 0 || statistics.Unreachable > 0)
         {
-            report += $", без записи родителя {statistics.MissingParents:N0}, в оторванных ветках {statistics.Unreachable:N0}";
+            report += Strings.English.Format_Mft_Stats_DetachedTail(statistics.MissingParents, statistics.Unreachable);
         }
 
         if (statistics.DetachedSamples.Count > 0)
         {
-            report += $" (примеры: {string.Join(", ", statistics.DetachedSamples.Select(static x => x.Text))})";
+            report += Strings.English.Format_Mft_Stats_Samples(string.Join(", ", statistics.DetachedSamples.Select(static x => x.Text)));
         }
 
         return report;
@@ -1082,7 +1080,7 @@ public sealed class MftScanner
                 if (attempt.Volume is null)
                 {
                     fallbackReason = string.IsNullOrWhiteSpace(attempt.FailureReason)
-                        ? "проверка физического диска не пройдена"
+                        ? Strings.Mft_Error_RawCheckFailed
                         : attempt.FailureReason;
                 }
                 else
@@ -1107,7 +1105,7 @@ public sealed class MftScanner
 
                         if (table.Statistics.Damaged > 0 || table.Statistics.Partial > 0)
                         {
-                            fallbackReason = $"несогласованные записи $MFT на диске (повреждено {table.Statistics.Damaged:N0}, неполных {table.Statistics.Partial:N0})";
+                            fallbackReason = Strings.Format_Mft_Error_InconsistentRawRecords(table.Statistics.Damaged, table.Statistics.Partial);
                             table = null;
                         }
                     }
@@ -1138,14 +1136,14 @@ public sealed class MftScanner
                 }
             }
 
-            progress?.Announce($"Разбор связей тома {letter}:");
+            progress?.Announce(Strings.Format_Mft_Stage_ResolvingLinks(letter));
 
             var links = MftLinks.Build(table, cancel);
             var start = Locate(table, links, directory, letter);
 
             if (start < 0)
             {
-                throw new DirectoryNotFoundException($"Каталог {directory.FullName} не найден в $MFT тома {letter}:");
+                throw new DirectoryNotFoundException(Strings.Format_Mft_Error_DirNotFound(directory.FullName, letter));
             }
 
             links.Rehome(table, start, cancel);
@@ -1254,9 +1252,9 @@ public sealed class MftScanner
         volume?.Dispose();
         throw availability switch
         {
-            MftAvailability.AccessDenied => new UnauthorizedAccessException($"Чтение $MFT тома {letter}: требует прав администратора"),
-            MftAvailability.NotNtfs => new InvalidDataException($"Том {letter}: не NTFS"),
-            _ => new IOException($"Не удалось открыть том {letter}:"),
+            MftAvailability.AccessDenied => new UnauthorizedAccessException(Strings.Format_Mft_Error_RequiresAdmin(letter)),
+            MftAvailability.NotNtfs => new InvalidDataException(Strings.Format_Mft_Error_NotNtfs(letter)),
+            _ => new IOException(Strings.Format_Mft_Error_OpenFailed(letter)),
         };
     }
 
@@ -1310,7 +1308,7 @@ public sealed class MftScanner
             {
                 source?.Dispose();
                 InvalidateUsnSession(upper, session);
-                _log.MftUsnFallback(upper, $"не удалось открыть USN-источник ({openErr})", openWin32);
+                _log.MftUsnFallback(upper, Strings.Format_Mft_Usn_OpenSource(openErr), openWin32);
                 result = null;
                 return false;
             }
@@ -1333,7 +1331,7 @@ public sealed class MftScanner
             if (!session.Index.TryResolveDirectory(directory, out var dirIndex))
             {
                 InvalidateUsnSession(upper, session);
-                _log.MftUsnFallback(upper, $"каталог «{directory.FullName}» не найден в USN-индексе", 0);
+                _log.MftUsnFallback(upper, Strings.Format_Mft_Usn_DirNotFound(directory.FullName), 0);
                 result = null;
                 return false;
             }

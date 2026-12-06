@@ -5,6 +5,9 @@
   "Size.GB": "ГБ",
   "Size.TB": "ТБ",
 
+  "ScanSummary.ElapsedUnderTenth": "< {0:F1} с",
+  "ScanSummary.ElapsedSeconds": "{0:F1} с",
+
   "NetworkError.FallbackTarget": "сетевой путь",
   "NetworkError.AccessDeniedElevated": "Нет доступа к «{0}»: сеанс администратора не видит временный вход Проводника. Сохраните учётные данные для сервера в Диспетчере учётных данных Windows или запустите SpaceSnoop без прав администратора – чтение $MFT для сети всё равно не используется.",
   "NetworkError.AccessDenied": "Нет доступа к «{0}». Проверьте права и учётные данные для сервера в Диспетчере учётных данных Windows.",

@@ -151,7 +151,7 @@ internal sealed class DotNetCli
                 catch (TimeoutException)
                 {
                     outcome = DotNetCliOutcome.LoggingFailed;
-                    error = "Потоки вывода dotnet не завершились в течение 5 секунд.";
+                    error = Strings.Cleanup_Cli_StreamsTimeout;
                     var stopError = await StopOwnedProcessAsync(process, stdout, stderr, log, gate, processStarted).ConfigureAwait(false);
                     if (stopError is not null)
                     {
@@ -274,7 +274,7 @@ internal sealed class DotNetCli
             }
         }
 
-        throw new Win32Exception("Не удалось найти dotnet.exe в абсолютных каталогах PATH.");
+        throw new Win32Exception(Strings.Cleanup_Cli_DotNetNotFound);
     }
 
     private static async Task PumpAsync(
@@ -352,7 +352,7 @@ internal sealed class DotNetCli
             }
             catch (OperationCanceledException)
             {
-                error = "Не удалось дождаться остановки процесса. Проверьте его состояние перед повторным запуском.";
+                error = Strings.Cleanup_Cli_ProcessStopTimeout;
             }
             catch (InvalidOperationException)
             {

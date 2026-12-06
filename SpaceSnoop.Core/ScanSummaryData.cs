@@ -9,11 +9,11 @@ internal readonly record struct ScanSummaryData(string Size, string Files, strin
     {
         if (value.TotalSeconds < 0.05)
         {
-            return "< 0,1 с";
+            return Strings.Format_ScanSummary_ElapsedUnderTenth(0.1);
         }
 
         return value.TotalSeconds < 60
-            ? $"{value.TotalSeconds:F1} с"
+            ? Strings.Format_ScanSummary_ElapsedSeconds(value.TotalSeconds)
             : $"{(int)value.TotalMinutes}:{value.Seconds:D2}";
     }
 }

@@ -154,7 +154,7 @@ internal static class MftReader
     {
         if (boot.Length < MftRawDiskGuard.BootSectorBytes || !MftLayout.IsNtfs(boot))
         {
-            throw new InvalidDataException($"Том {letter}: не NTFS");
+            throw new InvalidDataException(Strings.Format_Mft_Error_NotNtfs(letter));
         }
 
         var bytesPerSector = BinaryPrimitives.ReadUInt16LittleEndian(boot[0x0B..]);
@@ -162,7 +162,7 @@ internal static class MftReader
 
         if (bytesPerSector == 0 || sectorsPerCluster == 0)
         {
-            throw new InvalidDataException($"Том {letter}: непригодный загрузочный сектор");
+            throw new InvalidDataException(Strings.Format_Mft_Error_InvalidBoot(letter));
         }
 
         var bytesPerCluster = bytesPerSector * sectorsPerCluster;
@@ -181,12 +181,12 @@ internal static class MftReader
 
         if (recordSize < bytesPerSector || recordSize > BlockBytes || recordSize % bytesPerSector != 0)
         {
-            throw new InvalidDataException($"Том {letter}: непригодный размер записи $MFT ({recordSize})");
+            throw new InvalidDataException(Strings.Format_Mft_Error_InvalidRecordSize(letter, recordSize));
         }
 
         if (mftCluster <= 0)
         {
-            throw new InvalidDataException($"Том {letter}: непригодное положение $MFT ({mftCluster})");
+            throw new InvalidDataException(Strings.Format_Mft_Error_InvalidMftCluster(letter, mftCluster));
         }
 
         return new(bytesPerSector, bytesPerCluster, mftCluster, recordSize);
@@ -248,20 +248,20 @@ internal static class MftReader
 
         if (!"FILE"u8.SequenceEqual(self.AsSpan(0, 4)) || !MftLayout.ApplyFixup(self, bytesPerSector))
         {
-            throw new InvalidDataException($"Том {letter}: собственная запись $MFT не читается как запись NTFS");
+            throw new InvalidDataException(Strings.Format_Mft_Error_SelfRecordUnreadable(letter));
         }
 
         var (runs, mftBytes) = ReadSelfTableLayout(self, volume, bytesPerCluster, recordSize, bytesPerSector, letter, out var attributeList);
 
         if (minMftBytes is { } expectedBytes && mftBytes < expectedBytes)
         {
-            throw new InvalidDataException($"Том {letter}: размер $MFT на диске ({mftBytes:N0} Б) меньше длины NTFS ({expectedBytes:N0} Б)");
+            throw new InvalidDataException(Strings.Format_Mft_Error_MftSmallerThanNtfs(letter, mftBytes, expectedBytes));
         }
 
         if (partitionExtentLength is { } extentLength
             && !MftRawDiskGuard.ValidateRunsWithinPartition(runs, extentLength, bytesPerCluster, out var runReason))
         {
-            throw new InvalidDataException($"Том {letter}: {runReason}");
+            throw new InvalidDataException(Strings.Format_Mft_Error_VolumeReason(letter, runReason));
         }
 
         if (deferVolumeReady)
@@ -271,14 +271,14 @@ internal static class MftReader
 
         if (mftBytes <= 0)
         {
-            throw new InvalidDataException($"Том {letter}: непригодный размер $MFT ({mftBytes})");
+            throw new InvalidDataException(Strings.Format_Mft_Error_InvalidMftSize(letter, mftBytes));
         }
 
         var total = mftBytes / recordSize;
 
         if (total > int.MaxValue)
         {
-            throw new InvalidDataException($"Том {letter}: в $MFT {total:N0} записей, столько за один проход не читается");
+            throw new InvalidDataException(Strings.Format_Mft_Error_TooManyRecords(letter, total));
         }
 
         var records = (int)total;
@@ -293,7 +293,7 @@ internal static class MftReader
 
         if (map.Length < needed)
         {
-            throw new InvalidDataException($"Том {letter}: отрезки $MFT покрывают {map.Length:N0} Б из {needed:N0} Б, разметка неполна");
+            throw new InvalidDataException(Strings.Format_Mft_Error_IncompleteMap(letter, map.Length, needed));
         }
 
         var alignment = Math.Max(bytesPerSector, BufferAlignment);
@@ -338,7 +338,7 @@ internal static class MftReader
 
         if (spans.Count == 0)
         {
-            progress?.Announce($"Чтение $MFT тома {letter}: 100 %");
+            progress?.Announce(Strings.Format_Mft_Stage_ReadingVolume(letter, 100));
             parts = [];
         }
         else if (threads <= 1 || workerCount <= 1)
@@ -414,7 +414,7 @@ internal static class MftReader
                                     nameCache);
                             }
 
-                            progress?.Announce($"Чтение $MFT тома {letter}: {Interlocked.Increment(ref completed) * 100L / spans.Count} %");
+                            progress?.Announce(Strings.Format_Mft_Stage_ReadingVolume(letter, Interlocked.Increment(ref completed) * 100L / spans.Count));
                         }
                     });
             }
@@ -515,7 +515,7 @@ internal static class MftReader
                         nameCache);
                 }
 
-                progress?.Announce($"Чтение $MFT тома {letter}: {(index + 1L) * 100L / spans.Count} %");
+                progress?.Announce(Strings.Format_Mft_Stage_ReadingVolume(letter, (index + 1L) * 100L / spans.Count));
                 currentSlot = nextSlot;
             }
 
@@ -1167,7 +1167,7 @@ internal static class MftReader
 
         if (runs is null)
         {
-            throw new InvalidDataException($"Том {letter}: в записи $MFT нет нерезидентного $DATA");
+            throw new InvalidDataException(Strings.Format_Mft_Error_NoNonResidentData(letter));
         }
 
         if (attributeList is not null)
@@ -1683,19 +1683,19 @@ internal static class MftReader
     {
         if (attribute.Length < NonResidentHeaderBytes)
         {
-            throw new InvalidDataException($"Том {letter}: заголовок $DATA записи $MFT обрезан");
+            throw new InvalidDataException(Strings.Format_Mft_Error_DataHeaderTruncated(letter));
         }
 
         if (BinaryPrimitives.ReadInt64LittleEndian(attribute[0x10..]) != 0)
         {
-            throw new InvalidDataException($"Том {letter}: $DATA записи $MFT начинается не с первого экстента");
+            throw new InvalidDataException(Strings.Format_Mft_Error_DataWrongStart(letter));
         }
 
         var runOffset = BinaryPrimitives.ReadUInt16LittleEndian(attribute[0x20..]);
 
         if (runOffset >= attribute.Length)
         {
-            throw new InvalidDataException($"Том {letter}: runlist записи $MFT лежит вне атрибута");
+            throw new InvalidDataException(Strings.Format_Mft_Error_DataRunlistOutside(letter));
         }
 
         var realSize = BinaryPrimitives.ReadInt64LittleEndian(attribute[0x30..]);
@@ -1703,7 +1703,7 @@ internal static class MftReader
 
         if (truncated || runs.Count == 0)
         {
-            throw new InvalidDataException($"Том {letter}: runlist записи $MFT неполон");
+            throw new InvalidDataException(Strings.Format_Mft_Error_DataRunlistIncomplete(letter));
         }
 
         return new(runs, realSize);
@@ -1718,7 +1718,7 @@ internal static class MftReader
 
             if ((valueOffset + valueLength) > attribute.Length)
             {
-                throw new InvalidDataException($"Том {letter}: $ATTRIBUTE_LIST записи $MFT обрезан");
+                throw new InvalidDataException(Strings.Format_Mft_Error_AttrListTruncated(letter));
             }
 
             return attribute.Slice(valueOffset, valueLength).ToArray();
@@ -1726,28 +1726,28 @@ internal static class MftReader
 
         if (attribute.Length < NonResidentHeaderBytes)
         {
-            throw new InvalidDataException($"Том {letter}: заголовок $ATTRIBUTE_LIST записи $MFT обрезан");
+            throw new InvalidDataException(Strings.Format_Mft_Error_AttrListHeaderTruncated(letter));
         }
 
         var size = BinaryPrimitives.ReadInt64LittleEndian(attribute[0x30..]);
 
         if (size <= 0 || size > AttributeListLimitBytes)
         {
-            throw new InvalidDataException($"Том {letter}: непригодный размер $ATTRIBUTE_LIST записи $MFT ({size:N0} Б)");
+            throw new InvalidDataException(Strings.Format_Mft_Error_AttrListInvalidSize(letter, size));
         }
 
         var runOffset = BinaryPrimitives.ReadUInt16LittleEndian(attribute[0x20..]);
 
         if (runOffset >= attribute.Length)
         {
-            throw new InvalidDataException($"Том {letter}: runlist $ATTRIBUTE_LIST записи $MFT лежит вне атрибута");
+            throw new InvalidDataException(Strings.Format_Mft_Error_AttrListRunlistOutside(letter));
         }
 
         var runs = MftLayout.DecodeRuns(attribute[runOffset..], out var truncated);
 
         if (truncated || runs.Count == 0)
         {
-            throw new InvalidDataException($"Том {letter}: runlist $ATTRIBUTE_LIST записи $MFT неполон");
+            throw new InvalidDataException(Strings.Format_Mft_Error_AttrListRunlistIncomplete(letter));
         }
 
         var map = new MftMap(runs, bytesPerCluster);
@@ -1755,7 +1755,7 @@ internal static class MftReader
 
         if (map.Length < aligned)
         {
-            throw new InvalidDataException($"Том {letter}: отрезки $ATTRIBUTE_LIST покрывают {map.Length:N0} Б из {size:N0} Б");
+            throw new InvalidDataException(Strings.Format_Mft_Error_AttrListIncompleteMap(letter, map.Length, size));
         }
 
         var value = new byte[aligned];
@@ -1786,7 +1786,7 @@ internal static class MftReader
 
             if (extent.Vcn > covered)
             {
-                throw new InvalidDataException($"Том {letter}: экстенты $MFT не сходятся, после {covered:N0} кластеров в списке идёт VCN {extent.Vcn:N0}");
+                throw new InvalidDataException(Strings.Format_Mft_Error_ExtentGap(letter, covered, extent.Vcn));
             }
 
             var map = new MftMap(runs, bytesPerCluster);
@@ -1794,14 +1794,14 @@ internal static class MftReader
 
             if ((offset + recordSize) > map.Length)
             {
-                throw new InvalidDataException($"Том {letter}: запись-расширение $MFT {extent.Record:N0} лежит вне прочитанной части таблицы");
+                throw new InvalidDataException(Strings.Format_Mft_Error_ExtensionRecordOutside(letter, extent.Record));
             }
 
             map.Read(volume, offset, record);
 
             if (!"FILE"u8.SequenceEqual(record.AsSpan(0, 4)) || !MftLayout.ApplyFixup(record, bytesPerSector))
             {
-                throw new InvalidDataException($"Том {letter}: запись-расширение $MFT {extent.Record:N0} не читается как запись NTFS");
+                throw new InvalidDataException(Strings.Format_Mft_Error_ExtensionRecordUnreadable(letter, extent.Record));
             }
 
             runs.AddRange(ReadExtentRuns(record, extent, letter));
@@ -1848,7 +1848,7 @@ internal static class MftReader
             return runs!;
         }
 
-        throw new InvalidDataException($"Том {letter}: в записи-расширении $MFT {extent.Record:N0} нет $DATA с VCN {extent.Vcn:N0}");
+        throw new InvalidDataException(Strings.Format_Mft_Error_ExtensionMissingData(letter, extent.Record, extent.Vcn));
     }
 
     private static bool TryReadExtentRuns(byte[] record, uint targetType, long expectedVcn, out List<MftRun>? runs)
@@ -2116,7 +2116,7 @@ internal sealed class MftMap
     {
         if (logical < 0 || (logical + length) > Length)
         {
-            throw new EndOfStreamException($"Чтение $MFT вышло за разметку: {logical:N0} + {length:N0} Б при длине {Length:N0} Б");
+            throw new EndOfStreamException(Strings.Format_Mft_Error_ReadOutOfLayout(logical, length, Length));
         }
     }
 

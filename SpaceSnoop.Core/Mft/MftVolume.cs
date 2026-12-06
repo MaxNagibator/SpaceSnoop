@@ -143,8 +143,8 @@ internal sealed class MftFileVolume : IMftVolume
         handle.Dispose();
 
         throw error == ErrorAccessDenied
-            ? new UnauthorizedAccessException($"Чтение $MFT тома {name} требует прав администратора")
-            : new IOException($"Не удалось открыть том {name}, код {error}");
+            ? new UnauthorizedAccessException(Strings.English.Format_Mft_Error_RequiresAdmin(name))
+            : new IOException(Strings.Format_Mft_Error_OpenFailedCode(name, error));
     }
 
     internal bool TryQueryNtfsVolumeData(byte[] buffer, out int bytesReturned)
@@ -219,7 +219,7 @@ internal sealed class MftFileVolume : IMftVolume
 
             if (more == 0)
             {
-                throw new EndOfStreamException($"Чтение тома оборвалось на смещении {offset + read}");
+                throw new EndOfStreamException(Strings.Format_Mft_Error_ReadTruncated(offset + read));
             }
 
             read += more;
@@ -236,7 +236,7 @@ internal sealed class MftFileVolume : IMftVolume
 
             if (more == 0)
             {
-                throw new EndOfStreamException($"Чтение тома оборвалось на смещении {offset + read}");
+                throw new EndOfStreamException(Strings.Format_Mft_Error_ReadTruncated(offset + read));
             }
 
             read += more;
@@ -372,13 +372,13 @@ internal sealed class MftFileVolume : IMftVolume
                 var error = Marshal.GetLastWin32Error();
                 handle.Dispose();
 
-                throw new IOException($"Не удалось переоткрыть том {_name} буферизованным, код {error}");
+                throw new IOException(Strings.Format_Mft_Error_ReopenBufferedFailed(_name, error));
             }
 
             if (_suppressFlush && !TrySuppressVolumeOpenFlush(handle))
             {
                 handle.Dispose();
-                throw new IOException($"Не удалось подавить сброс тома {_name} при буферизованном переоткрытии");
+                throw new IOException(Strings.Format_Mft_Error_SuppressFlushFailed(_name));
             }
 
             Volatile.Write(ref _buffered, handle);

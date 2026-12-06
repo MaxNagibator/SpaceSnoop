@@ -37,7 +37,7 @@ internal static class NuGetCacheDiscovery
         }
         catch (Win32Exception exception)
         {
-            throw new InvalidOperationException("Не удалось найти dotnet. Для определения кэшей нужен .NET SDK.", exception);
+            throw new InvalidOperationException(Strings.Cleanup_NuGet_DotNetMissing, exception);
         }
 
         var result = await cli.RunAsync(
@@ -60,12 +60,12 @@ internal static class NuGetCacheDiscovery
 
         if (result.Outcome == DotNetCliOutcome.TimedOut)
         {
-            throw new TimeoutException($"dotnet не ответил за 30 секунд. Журнал: {result.LogPath}");
+            throw new TimeoutException(Strings.Format_Cleanup_NuGet_DiscoverTimeout(result.LogPath));
         }
 
         if (!result.Succeeded || result.OutputTruncated)
         {
-            throw new InvalidOperationException($"Не удалось определить кэши NuGet. {result.Error} {result.OutputTail} Журнал: {result.LogPath}");
+            throw new InvalidOperationException(Strings.Format_Cleanup_NuGet_DiscoverFailed(result.Error, result.OutputTail, result.LogPath));
         }
 
         return Parse(result.OutputTail, context);
@@ -86,14 +86,14 @@ internal static class NuGetCacheDiscovery
                 var path = line[(name.Length + 1)..].Trim();
                 if (!paths.TryAdd(kind, NuGetCleanupService.Normalize(path)))
                 {
-                    throw new InvalidOperationException($"Неоднозначный путь NuGet: {name}.");
+                    throw new InvalidOperationException(Strings.Format_Cleanup_NuGet_AmbiguousPath(name));
                 }
             }
         }
 
         if (paths.Count != Names.Count)
         {
-            throw new InvalidOperationException("dotnet вернул неполный список кэшей NuGet.");
+            throw new InvalidOperationException(Strings.Cleanup_NuGet_IncompleteList);
         }
 
         return new(context, paths);

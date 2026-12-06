@@ -30,7 +30,7 @@ public sealed class RecycleBinUnavailableException : IOException
 
     public static string Describe(string path)
     {
-        return $"Путь «{path}» не поддерживает корзину Windows – безопасное удаление в корзину невозможно.";
+        return Strings.Format_RecycleBin_Unsupported(path);
     }
 }
 
@@ -69,7 +69,7 @@ public static class RecycleBin
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException("Пустой путь на удаление.", nameof(path));
+            throw new ArgumentException(Strings.RecycleBin_EmptyPath, nameof(path));
         }
 
         DeleteSilent([path], SupportsRecycleBin, RecycleWithFileOperation);
@@ -147,7 +147,7 @@ public static class RecycleBin
 
             if (string.IsNullOrWhiteSpace(path))
             {
-                throw new ArgumentException("Пустой путь в списке на удаление.", nameof(paths));
+                throw new ArgumentException(Strings.RecycleBin_EmptyPathInList, nameof(paths));
             }
 
             string fullPath;
@@ -181,8 +181,8 @@ public static class RecycleBin
         catch (COMException exception)
         {
             var message = paths.Count == 1
-                ? $"Не удалось удалить в корзину «{paths[0]}»."
-                : $"Не удалось удалить в корзину пачку из {paths.Count} объект(ов).";
+                ? Strings.Format_RecycleBin_FailedSingle(paths[0])
+                : Strings.Format_RecycleBin_FailedBatch(paths.Count);
             throw new IOException(message, exception);
         }
     }
@@ -282,7 +282,7 @@ public static class RecycleBin
 
         if (result != 0)
         {
-            throw new IOException($"Не удалось очистить корзину (код {result}).");
+            throw new IOException(Strings.Format_RecycleBin_EmptyFailed(result));
         }
     }
 
@@ -308,7 +308,7 @@ public static class RecycleBin
     {
         if (path.IndexOf('\0') >= 0)
         {
-            throw new ArgumentException("Путь содержит недопустимый символ.", nameof(path));
+            throw new ArgumentException(Strings.RecycleBin_InvalidChar, nameof(path));
         }
 
         if (UncPath.IsUnc(path) || path.StartsWith(LongPrefix, StringComparison.Ordinal))
@@ -549,7 +549,7 @@ public static class RecycleBin
             {
                 if (HasTrailingSpaceOrDotSegment(path))
                 {
-                    throw new IOException($"Путь «{path}» содержит пробел или точку в конце имени – удаление в корзину отменено.");
+                    throw new IOException(Strings.Format_RecycleBin_TrailingSpaceOrDot(path));
                 }
 
                 SHCreateItemFromParsingName(path, nint.Zero, ref itemId, out var item);
@@ -564,14 +564,14 @@ public static class RecycleBin
             if (aborted)
             {
                 var failureMessage = paths.Count == 1
-                    ? $"Не удалось удалить в корзину «{paths[0]}»."
-                    : $"Не удалось удалить в корзину пачку из {paths.Count} объект(ов).";
+                    ? Strings.Format_RecycleBin_FailedSingle(paths[0])
+                    : Strings.Format_RecycleBin_FailedBatch(paths.Count);
                 throw new IOException(failureMessage);
             }
 
             if (paths.FirstOrDefault(static x => File.Exists(ExtendedForWin32(x)) || Directory.Exists(ExtendedForWin32(x))) is { } remaining)
             {
-                throw new IOException($"Не удалось удалить в корзину «{remaining}».");
+                throw new IOException(Strings.Format_RecycleBin_FailedSingle(remaining));
             }
         }
         finally
@@ -601,7 +601,7 @@ public static class RecycleBin
 
         if (!comparer.Equals(actualName, expectedName))
         {
-            throw new IOException($"Оболочка Windows изменила путь «{expectedPath}» на «{actualPath}» – удаление в корзину отменено.");
+            throw new IOException(Strings.Format_RecycleBin_ShellChangedPath(expectedPath, actualPath));
         }
     }
 

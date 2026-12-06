@@ -18,8 +18,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "TempFiles",
-                Name = "Временные файлы",
-                Description = "Каталог %TEMP% текущего пользователя",
+                Name = Strings.Cleanup_Target_TempFiles_Name,
+                Description = Strings.Cleanup_Target_TempFiles_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.GetTempPath(),
                 MinimumAge = age,
@@ -27,8 +27,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "SystemTemp",
-                Name = "Временные файлы системы",
-                Description = @"Каталог Windows\Temp",
+                Name = Strings.Cleanup_Target_SystemTemp_Name,
+                Description = Strings.Cleanup_Target_SystemTemp_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "Temp"),
                 MinimumAge = age,
@@ -36,8 +36,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "WindowsUpdate",
-                Name = "Кэш обновлений Windows",
-                Description = "Скачанные пакеты Центра обновления",
+                Name = Strings.Cleanup_Target_WindowsUpdate_Name,
+                Description = Strings.Cleanup_Target_WindowsUpdate_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, @"SoftwareDistribution\Download"),
                 MinimumAge = age,
@@ -45,8 +45,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "DeliveryOptimization",
-                Name = "Кэш доставки обновлений",
-                Description = "Пакеты Центра обновления и магазина, сохранённые службой Delivery Optimization",
+                Name = Strings.Cleanup_Target_DeliveryOptimization_Name,
+                Description = Strings.Cleanup_Target_DeliveryOptimization_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"),
                 MinimumAge = age,
@@ -55,7 +55,7 @@ public static class CleanupCatalog
             {
                 Id = "Prefetch",
                 Name = "Prefetch",
-                Description = "Данные предзагрузки приложений, Windows наполнит их заново",
+                Description = Strings.Cleanup_Target_Prefetch_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "Prefetch"),
                 MinimumAge = age,
@@ -63,8 +63,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "Thumbnails",
-                Name = "Кэш эскизов",
-                Description = "Файлы thumbcache_* проводника",
+                Name = Strings.Cleanup_Target_Thumbnails_Name,
+                Description = Strings.Cleanup_Target_Thumbnails_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, @"Microsoft\Windows\Explorer"),
                 SearchPattern = "thumbcache_*",
@@ -74,8 +74,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "DirectXShaderCache",
-                Name = "Кэш шейдеров DirectX",
-                Description = "Скомпилированные шейдеры DirectX – игры и приложения создадут их заново",
+                Name = Strings.Cleanup_Target_DirectXShaderCache_Name,
+                Description = Strings.Cleanup_Target_DirectXShaderCache_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, "D3DSCache"),
                 MinimumAge = age,
@@ -83,8 +83,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "GpuShaderCache",
-                Name = "Кэш шейдеров видеокарты",
-                Description = "Скомпилированные шейдеры драйверов NVIDIA, AMD и Intel – пересобираются автоматически",
+                Name = Strings.Cleanup_Target_GpuShaderCache_Name,
+                Description = Strings.Cleanup_Target_GpuShaderCache_Description,
                 Kind = CleanupTargetKind.Directory,
                 Paths =
                 [
@@ -105,16 +105,16 @@ public static class CleanupCatalog
             new()
             {
                 Id = "RecycleBin",
-                Name = "Корзина",
-                Description = "Удалённые файлы всех томов",
+                Name = Strings.Cleanup_Target_RecycleBin_Name,
+                Description = Strings.Cleanup_Target_RecycleBin_Description,
                 Kind = CleanupTargetKind.RecycleBin,
                 MinimumAge = TimeSpan.Zero,
             },
             new()
             {
                 Id = "ErrorReports",
-                Name = "Отчёты об ошибках",
-                Description = "Дампы аварийно завершившихся программ",
+                Name = Strings.Cleanup_Target_ErrorReports_Name,
+                Description = Strings.Cleanup_Target_ErrorReports_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(localAppData, "CrashDumps"),
                 MinimumAge = age,
@@ -122,8 +122,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "WindowsErrorReporting",
-                Name = "Системные отчёты об ошибках",
-                Description = "Архив и очередь отчётов службы Windows Error Reporting",
+                Name = Strings.Cleanup_Target_WindowsErrorReporting_Name,
+                Description = Strings.Cleanup_Target_WindowsErrorReporting_Description,
                 Kind = CleanupTargetKind.Directory,
                 Paths =
                 [
@@ -136,8 +136,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "LiveKernelReports",
-                Name = "Дампы сбоев ядра и драйверов",
-                Description = @"Дампы нефатальных сбоев ядра и видеодрайвера в Windows\LiveKernelReports",
+                Name = Strings.Cleanup_Target_LiveKernelReports_Name,
+                Description = Strings.Cleanup_Target_LiveKernelReports_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(windows, "LiveKernelReports"),
                 SearchPattern = "*.dmp",
@@ -146,8 +146,8 @@ public static class CleanupCatalog
             new()
             {
                 Id = "OldWindowsInstallation",
-                Name = "Предыдущая установка Windows",
-                Description = @"Каталог Windows.old, удаляется штатным средством системы",
+                Name = Strings.Cleanup_Target_OldWindowsInstallation_Name,
+                Description = Strings.Cleanup_Target_OldWindowsInstallation_Description,
                 Kind = CleanupTargetKind.Directory,
                 Path = Path.Combine(systemDrive, "Windows.old"),
                 Supported = false,
