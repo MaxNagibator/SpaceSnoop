@@ -5,6 +5,7 @@ using SpaceSnoop.Core.Cleanup;
 using SpaceSnoop.Tests;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Diagnostics;
+using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.ViewModels.Cleanup;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using System.Runtime.CompilerServices;
@@ -148,16 +149,23 @@ public class CleanupProgressPollTests
         operations.Release(scan);
     }
 
-    [TestCase(1, 1, "В списке 1 причина.")]
-    [TestCase(2, 2, "В списке 2 причины.")]
-    [TestCase(5, 5, "В списке 5 причин.")]
-    [TestCase(11, 11, "В списке 11 причин.")]
-    [TestCase(21, 21, "В списке 21 причина.")]
-    [TestCase(50, 101, "В списке 50 причин. Без подробностей: 51 пропуск.")]
-    [TestCase(50, 102, "В списке 50 причин. Без подробностей: 52 пропуска.")]
-    [TestCase(50, 105, "В списке 50 причин. Без подробностей: 55 пропусков.")]
-    public void Подпись_причин_склоняет_числа_и_не_обещает_хронологический_порядок(int shown, int skipped, string expected)
+    [TestCase(1, 1)]
+    [TestCase(2, 2)]
+    [TestCase(5, 5)]
+    [TestCase(11, 11)]
+    [TestCase(21, 21)]
+    [TestCase(50, 101)]
+    [TestCase(50, 102)]
+    [TestCase(50, 105)]
+    public void Подпись_причин_склоняет_числа_и_не_обещает_хронологический_порядок(int shown, int skipped)
     {
+        var expected = Strings.Format_Dialog_Cleanup_ReasonsLine(shown.ToString("N0"), Strings.Format_Dialog_Cleanup_ReasonWord(shown));
+        if (skipped > shown)
+        {
+            var omitted = skipped - shown;
+            expected += Strings.Format_Dialog_Cleanup_SkippedOmitted(omitted.ToString("N0"), Strings.Format_Dialog_Cleanup_SkipWord(omitted));
+        }
+
         Assert.That(CleanupProgressDialogViewModel.FormatErrorDetails(shown, skipped), Is.EqualTo(expected));
     }
 

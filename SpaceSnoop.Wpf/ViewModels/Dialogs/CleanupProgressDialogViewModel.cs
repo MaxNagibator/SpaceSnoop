@@ -113,11 +113,11 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
 
     internal static string FormatErrorDetails(int shown, int skipped)
     {
-        var text = Strings.Format_Dialog_Cleanup_ReasonsLine(shown.ToString("N0"), Plural.Word(shown, Strings.Dialog_Cleanup_ReasonWord));
+        var text = Strings.Format_Dialog_Cleanup_ReasonsLine(shown.ToString("N0"), Strings.Format_Dialog_Cleanup_ReasonWord(shown));
         var omitted = Math.Max(0, skipped - shown);
         if (omitted > 0)
         {
-            text += Strings.Format_Dialog_Cleanup_SkippedOmitted(omitted.ToString("N0"), Plural.Word(omitted, Strings.Dialog_Cleanup_SkipWord));
+            text += Strings.Format_Dialog_Cleanup_SkippedOmitted(omitted.ToString("N0"), Strings.Format_Dialog_Cleanup_SkipWord(omitted));
         }
 
         return text;

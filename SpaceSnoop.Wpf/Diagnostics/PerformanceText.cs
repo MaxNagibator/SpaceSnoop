@@ -104,7 +104,7 @@ public static class PerformanceText
 
         if (operation.ItemsPerSecond is { } items)
         {
-            parts.Add(Strings.Format_Perf_RatePerSec(items, Plural.Word((long)items, Strings.Perf_File)));
+            parts.Add(Strings.Format_Perf_RatePerSec(items, Strings.Format_Perf_File((long)items)));
         }
 
         if (!operation.LogicalBytes && operation.BytesPerSecond is { } bytes)
@@ -129,7 +129,7 @@ public static class PerformanceText
 
         if (operation.DirectoriesPerSecond is { } rate)
         {
-            parts.Add(Strings.Format_Perf_RatePerSec(rate, Plural.Word((long)rate, Strings.Perf_Dir)));
+            parts.Add(Strings.Format_Perf_RatePerSec(rate, Strings.Format_Perf_Dir((long)rate)));
         }
 
         return string.Join(" · ", parts);
@@ -144,7 +144,7 @@ public static class PerformanceText
 
         var parts = new List<string>(3)
         {
-            Plural.Format(traversal.Parallelism, Strings.Perf_Thread),
+            Strings.Format_Perf_Thread(traversal.Parallelism),
         };
 
         if (traversal.FailedDirectories > 0)
@@ -190,7 +190,7 @@ public static class PerformanceText
 
     private static string Directories(long count)
     {
-        return $"{count:N0} {Plural.Word(count, Strings.Perf_Dir)}";
+        return $"{count:N0} {Strings.Format_Perf_Dir(count)}";
     }
 
     private static string Volume(PerformanceOperation operation)
@@ -199,7 +199,7 @@ public static class PerformanceText
 
         if (operation.Items > 0)
         {
-            parts.Add($"{operation.Items:N0} {Plural.Word(operation.Items, Strings.Perf_File)}");
+            parts.Add($"{operation.Items:N0} {Strings.Format_Perf_File(operation.Items)}");
         }
 
         if (operation.Bytes > 0)

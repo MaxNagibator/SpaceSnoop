@@ -11,7 +11,7 @@ public static class ScanUnreadNote
             return null;
         }
 
-        return $"{unreadDirectories} {Plural.Word(unreadDirectories, Strings.ScanNote_Unread_Dir)}";
+        return Strings.Format_ScanNote_Unread_Dir(unreadDirectories);
     }
 
     public static string Explain(bool isElevated)

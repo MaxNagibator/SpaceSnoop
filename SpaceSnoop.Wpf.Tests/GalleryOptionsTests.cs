@@ -17,6 +17,17 @@ public class GalleryOptionsTests
         AppThemes.Register();
     }
 
+    [TestCase("--culture", "pl-PL", "pl-PL")]
+    [TestCase("--language", "fr-ca", "fr-CA")]
+    public void Галерея_принимает_произвольный_тег_культуры(string key, string tag, string expected)
+    {
+        var options = GalleryOptions.Parse([key, tag], Default);
+
+        Assert.That(options.Arguments.Culture, Is.EqualTo(expected));
+        Assert.That(GalleryOptions.ReadCulture(["--themes", "dark", key, tag]).Name, Is.EqualTo(expected));
+        Assert.That(options.Arguments.Unknown, Is.Empty);
+    }
+
     [Test]
     public void Без_аргументов_снимаются_все_страницы_в_двух_темах()
     {

@@ -227,7 +227,7 @@ public partial class App : Application
             if (galleryIndex >= 0)
             {
                 var galleryArgs = e.Args[(galleryIndex + 1)..];
-                UiLanguage.Initialize(GalleryOptions.ReadLanguage(galleryArgs));
+                UiLanguage.Initialize(GalleryOptions.ReadCulture(galleryArgs));
                 var directory = Path.Combine(AppStorage.DataDirectory, GalleryRunner.FolderName);
                 galleryOptions = GalleryOptions.Parse(galleryArgs, directory);
                 galleryFixture = GalleryFixtures.Create();

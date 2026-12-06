@@ -264,7 +264,7 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
 
         var dirCount = nodes.Count(static n => n.IsDirectory);
         var fileCount = nodes.Count - dirCount;
-        Title = $"{nodes.Count:N0} {Plural.Word(nodes.Count, Strings.Scan_Inspector_ObjectWord)}";
+        Title = $"{nodes.Count:N0} {Strings.Format_Scan_Inspector_ObjectWord(nodes.Count)}";
         KindText = ResolveMultiSelectionKind(dirCount, fileCount);
         IsDirectory = dirCount > 0;
         ShowCounts = true;

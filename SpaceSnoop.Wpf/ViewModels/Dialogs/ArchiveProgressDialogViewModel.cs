@@ -87,7 +87,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         SourceName = Path.GetFileName(request.SourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        SourceSize = $"≈ {SizeFormatter.Format(request.TotalBytes)} · ≈ {request.EstimatedFiles:N0} {Plural.Word(request.EstimatedFiles, Strings.Perf_File)}";
+        SourceSize = $"≈ {SizeFormatter.Format(request.TotalBytes)} · ≈ {request.EstimatedFiles:N0} {Strings.Format_Perf_File(request.EstimatedFiles)}";
         TargetName = Path.GetFileName(request.TargetPath);
         NeedsPermanentOriginalConfirm = request.DeleteOriginal && request.Interactive
             && (needsPermanentConfirm ?? RequiresPermanentConfirmation(request.SourcePath));
@@ -199,7 +199,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
             default:
                 _packTotal = update.Entries;
-                SourceSize = $"{SizeFormatter.Format(update.Bytes)} · {update.Files:N0} {Plural.Word(update.Files, Strings.Perf_File)}";
+                SourceSize = $"{SizeFormatter.Format(update.Bytes)} · {update.Files:N0} {Strings.Format_Perf_File(update.Files)}";
                 SetPhaseTotal(update.Entries);
                 return;
         }

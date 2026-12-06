@@ -21,7 +21,7 @@ public class ArchitectureRuleTests
     public void Конвейер_сравнения_и_синхронизации_собирается_только_в_use_case()
     {
         var offenders = SourceFiles()
-            .Where(static file => !IsUseCase(file) && !IsTestProject(file))
+            .Where(static file => !IsUseCase(file))
             .SelectMany(file => Matches(file, PipelineConstruction))
             .ToList();
 
@@ -126,8 +126,10 @@ public class ArchitectureRuleTests
     {
         var root = RepositoryRoot();
 
-        return Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
-            .Where(static path => !IsBuildOutput(path))
+        return Directory.EnumerateDirectories(root, "SpaceSnoop.*")
+            .Where(static path => !path.EndsWith(".Tests", StringComparison.Ordinal))
+            .Append(Path.Combine(root, "classic", "SpaceSnoop"))
+            .SelectMany(static project => ProjectFiles.Enumerate(project, "*.cs"))
             .Order(StringComparer.Ordinal);
     }
 
@@ -140,11 +142,6 @@ public class ArchitectureRuleTests
     private static bool IsUseCase(string path)
     {
         return path.Contains($"SpaceSnoop.Core{Path.DirectorySeparatorChar}UseCases{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-    }
-
-    private static bool IsTestProject(string path)
-    {
-        return path.Contains(".Tests" + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> Matches(string file, Regex[] patterns)

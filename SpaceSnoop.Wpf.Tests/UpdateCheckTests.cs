@@ -8,8 +8,10 @@ using KeepShell.Updates.Wpf;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Settings;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -33,6 +35,19 @@ public class UpdateCheckTests
         Assert.That(result.Body, translated ? Does.StartWith("## Changes\n\n### Updates") : Is.EqualTo(body));
         Assert.That(result.Body, Does.EndWith(body));
         Assert.That(LocalizedReleaseSource.AddEnglishNotes(result), Is.SameAs(result));
+    }
+
+    [TestCase("pl-PL", "Polish notes")]
+    [TestCase("ru-RU", "Original notes")]
+    [TestCase("de-DE", "### Updates")]
+    public void История_выбирает_раздел_по_культуре_с_откатом_на_английский(string tag, string expected)
+    {
+        const string body = "## Изменения\n\nOriginal notes\n\n## Changes [pl]\n\nPolish notes";
+        var release = new ReleaseInfo("v2.8.94", "https://github.com/TheVSAKeeper/SpaceSnoop/releases/tag/v2.8.94", body, false, false, []);
+
+        var result = LocalizedReleaseSource.AddEnglishNotes(release);
+
+        Assert.That(ReleaseChangelog.ExtractChanges(result.Body, CultureInfo.GetCultureInfo(tag)), Does.StartWith(expected));
     }
 
     [Test]
@@ -275,7 +290,7 @@ public class UpdateCheckTests
             {
                 Assert.That(found, Is.True);
                 Assert.That(banner.IsPillVisible, Is.True);
-                Assert.That(banner.PillText, Is.EqualTo("Доступна версия 9.9.0.0"));
+                Assert.That(banner.PillText, Is.EqualTo(Strings.Format_UpdateBanner_Available(new Version(9, 9, 0, 0))));
             }
 
             await banner.PrimaryActionCommand.ExecuteAsync(null);
@@ -285,7 +300,7 @@ public class UpdateCheckTests
                 Assert.That(openedDetails, Is.True);
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
                 Assert.That(coordinator.Pending, Is.Not.Null);
-                Assert.That(banner.PillText, Is.EqualTo("Готово к установке"));
+                Assert.That(banner.PillText, Is.EqualTo(Strings.UpdateBanner_ReadyToApply));
                 Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             }
 

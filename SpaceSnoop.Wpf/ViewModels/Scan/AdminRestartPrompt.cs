@@ -40,7 +40,7 @@ public sealed class AdminRestartPrompt(IDialogService dialogs, ToastNotifier not
             ])
         {
             Warning =
-                Strings.Format_Scan_AdminRestart_Warning(Plural.Format(marked, Strings.Scan_AdminRestart_MarkedWord), Plural.Word(marked, Strings.Scan_AdminRestart_WillNotRecycleWord)),
+                Strings.Format_Scan_AdminRestart_Warning(Strings.Format_Scan_AdminRestart_MarkedWord(marked), Strings.Format_Scan_AdminRestart_WillNotRecycleWord(marked)),
         };
     }
 }

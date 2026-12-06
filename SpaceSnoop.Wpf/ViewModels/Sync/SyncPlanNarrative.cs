@@ -201,14 +201,14 @@ internal static partial class SyncPlanNarrative
             return null;
         }
 
-        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore(Plural.Format(paths.Count - 1, Strings.Perf_Dir)) : string.Empty;
+        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore($"{paths.Count - 1} {Strings.Format_Perf_Dir(paths.Count - 1)}") : string.Empty;
 
         return Strings.Format_Sync_Plan_Incomplete(paths[0], tail);
     }
 
     internal static string DescribeSkippedLinks(IReadOnlyList<string> paths)
     {
-        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore(Plural.Format(paths.Count - 1, Strings.Sync_Plan_LinkWord)) : string.Empty;
+        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore(Strings.Format_Sync_Plan_LinkWord(paths.Count - 1)) : string.Empty;
 
         return Strings.Format_Sync_Plan_LinksSkipped(paths[0], tail);
     }

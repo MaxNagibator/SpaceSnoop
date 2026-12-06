@@ -63,8 +63,10 @@ public class DockerInventoryTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(image.Detail, Is.EqualTo("2 часа назад"));
-            Assert.That(container.Detail, Is.EqualTo("Остановлен (137), 2 дня назад"));
+            Assert.That(image.Detail, Is.EqualTo(Core.Localization.Strings.Format_Docker_Status_Ago(
+                Core.Localization.Strings.Format_Docker_Unit_Hour(2))));
+            var stoppedAgo = Core.Localization.Strings.Format_Docker_Status_Ago(Core.Localization.Strings.Format_Docker_Unit_Day(2));
+            Assert.That(container.Detail, Is.EqualTo($"{Core.Localization.Strings.Docker_Status_Stopped} (137), {stoppedAgo}"));
         }
     }
 

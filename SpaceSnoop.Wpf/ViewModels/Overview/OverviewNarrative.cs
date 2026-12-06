@@ -167,7 +167,7 @@ internal static class OverviewNarrative
             return null;
         }
 
-        var tail = affected.Count > 1 ? Strings.Format_Overview_Batch_AndMore(Plural.Word(affected.Count - 1, Strings.Format_Schedule_Batch_ProfilePlural(affected.Count - 1))) : string.Empty;
+        var tail = affected.Count > 1 ? Strings.Format_Overview_Batch_AndMore(Strings.Format_Schedule_Batch_ProfilePlural(affected.Count - 1)) : string.Empty;
 
         return Strings.Format_Overview_Narrative_Incomplete(affected[0], tail);
     }

@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using KeepShell.Localization;
 using KeepShell.Updates;
 
 namespace SpaceSnoop.Wpf.Bootstrap;
@@ -11,13 +10,13 @@ internal sealed class LocalizedReleaseSource(GitHubReleaseSource source) : IRele
     public async Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
     {
         var release = await source.GetLatestReleaseAsync(cancellationToken).ConfigureAwait(false);
-        return release is null || UiLanguage.Culture.TwoLetterISOLanguageName == "ru" ? release : AddEnglishNotes(release);
+        return release is null ? null : AddEnglishNotes(release);
     }
 
     public async Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
     {
         var releases = await source.GetReleasesAsync(limit, cancellationToken).ConfigureAwait(false);
-        return UiLanguage.Culture.TwoLetterISOLanguageName == "ru" ? releases : releases.Select(AddEnglishNotes).ToArray();
+        return releases.Select(AddEnglishNotes).ToArray();
     }
 
     public Task<string?> DownloadTextAsync(string url, CancellationToken cancellationToken) =>
@@ -31,7 +30,8 @@ internal sealed class LocalizedReleaseSource(GitHubReleaseSource source) : IRele
         if (release.Draft || release.Prerelease || !IsSpaceSnoopRelease(release.HtmlUrl) ||
             !UpdateVersioning.TryParseTag(release.TagName, out var version) ||
             !EnglishNotes.Value.TryGetValue(version, out var notes) ||
-            release.Body.Split('\n').Any(line => line.TrimEnd() == "## Changes"))
+            release.Body.Split('\n').Any(line => line.TrimEnd().Equals("## Changes", StringComparison.OrdinalIgnoreCase) ||
+                                                  line.TrimEnd().Equals("## Changes [en]", StringComparison.OrdinalIgnoreCase)))
         {
             return release;
         }

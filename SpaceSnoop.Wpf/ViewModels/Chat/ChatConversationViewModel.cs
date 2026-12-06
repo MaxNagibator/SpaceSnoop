@@ -13,7 +13,7 @@ public sealed partial class ChatConversationViewModel : ObservableObject
 
     public string Title => Record.Title.Length > 0 ? Record.Title : ChatHistoryStore.UntitledConversation;
 
-    public string Subtitle => $"{Plural.Format(Record.Messages.Count, Strings.Chat_Conv_MessagesWord)} · {Record.UpdatedUtc.ToLocalTime():d MMMM, HH:mm}";
+    public string Subtitle => $"{Strings.Format_Chat_Conv_MessagesWord(Record.Messages.Count)} · {Record.UpdatedUtc.ToLocalTime():d MMMM, HH:mm}";
 
     public ChatConversationViewModel(ChatConversationRecord record)
     {

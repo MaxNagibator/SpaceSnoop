@@ -102,8 +102,8 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
     public string SizeText => SizeFormatter.Format(SizeBytes);
 
     public string FilesText => Model.Kind == CleanupTargetKind.RecycleBin
-        ? $"{Files:N0} {Plural.Word(Files, Strings.Cleanup_Target_ObjectWord)}"
-        : $"{Files:N0} {Plural.Word(Files, Strings.Cleanup_Target_FileWord)}";
+        ? $"{Files:N0} {Strings.Format_Cleanup_Target_ObjectWord(Files)}"
+        : $"{Files:N0} {Strings.Format_Cleanup_Target_FileWord(Files)}";
 
     public string AvailabilityText => FormatAvailabilityText();
 

@@ -37,7 +37,7 @@ public sealed partial class ScanMarksViewModel : ObservableObject
     public bool HasMarked => MarkedCount > 0;
 
     public string DeleteHint => HasMarked
-        ? Strings.Format_Scan_Marks_DeleteHint(MarkedCount, Plural.Word(MarkedCount, Strings.Scan_Inspector_ObjectWord), MarkedSizeText)
+        ? Strings.Format_Scan_Marks_DeleteHint(MarkedCount, Strings.Format_Scan_Inspector_ObjectWord(MarkedCount), MarkedSizeText)
         : Strings.Scan_Marks_DeleteEmptyHint;
 
     internal ScanMarksViewModel(

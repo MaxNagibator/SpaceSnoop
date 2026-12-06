@@ -1,6 +1,7 @@
 ﻿using KeepShell.Testing;
 using KeepShell.ViewModels;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using SpaceSnoop.Wpf.ViewModels.Scan;
 
@@ -61,7 +62,8 @@ public class AdminRestartPromptTests
             Assert.That(confirm.Choices[0].Kind, Is.EqualTo(ConfirmChoiceKind.Dismissive));
             Assert.That(confirm.Choices[1].Kind, Is.EqualTo(ConfirmChoiceKind.Destructive));
             Assert.That(confirm.TryAccept(), Is.False);
-            Assert.That(confirm.Warning, Does.Contain("3 объекта не уйдут в корзину"));
+            Assert.That(confirm.Warning, Is.EqualTo(Strings.Format_Scan_AdminRestart_Warning(
+                Strings.Format_Scan_AdminRestart_MarkedWord(3), Strings.Format_Scan_AdminRestart_WillNotRecycleWord(3))));
         }
     }
 }

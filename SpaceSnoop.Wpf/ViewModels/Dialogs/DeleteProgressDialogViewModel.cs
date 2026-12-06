@@ -95,14 +95,14 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
             : Strings.Schedule_Card_Delete;
 
     public string IntroText => IsMixed
-        ? Strings.Format_Dialog_Delete_IntroMixed(Plural.Format(_recycleCount, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_recycleBytes), Plural.Format(_permanentCount, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_permanentBytes))
-        : Strings.Format_Dialog_Delete_IntroUniform(ActionVerb, Plural.Format(Items.Count, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_totalBytes));
+        ? Strings.Format_Dialog_Delete_IntroMixed($"{_recycleCount} {Strings.Format_Scan_Inspector_ObjectWord(_recycleCount)}", SizeFormatter.Format(_recycleBytes), $"{_permanentCount} {Strings.Format_Scan_Inspector_ObjectWord(_permanentCount)}", SizeFormatter.Format(_permanentBytes))
+        : Strings.Format_Dialog_Delete_IntroUniform(ActionVerb, $"{Items.Count} {Strings.Format_Scan_Inspector_ObjectWord(Items.Count)}", SizeFormatter.Format(_totalBytes));
 
     public string CancelHint => IsMixed
-        ? Strings.Format_Dialog_Delete_CancelHintMixed(Plural.Format(RecycleChunkSize, Strings.Scan_Inspector_ObjectWord))
+        ? Strings.Format_Dialog_Delete_CancelHintMixed($"{RecycleChunkSize} {Strings.Format_Scan_Inspector_ObjectWord(RecycleChunkSize)}")
         : _allPermanent
             ? Strings.Dialog_Delete_CancelHintPerm
-            : Strings.Format_Dialog_Delete_CancelHintBin(Plural.Format(RecycleChunkSize, Strings.Scan_Inspector_ObjectWord));
+            : Strings.Format_Dialog_Delete_CancelHintBin($"{RecycleChunkSize} {Strings.Format_Scan_Inspector_ObjectWord(RecycleChunkSize)}");
 
     public string CancelCaption => CancelRequested ? Strings.Dialog_Delete_CancelRequested : Strings.Dialog_Delete_CancelAction;
 

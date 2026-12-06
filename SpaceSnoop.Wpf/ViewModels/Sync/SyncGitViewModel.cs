@@ -213,7 +213,7 @@ public sealed partial class SyncGitViewModel : ObservableObject
             return Strings.Sync_Git_Yesterday;
         }
 
-        return Plural.Word(days, Strings.Format_Sync_Git_DaysAgoPlural(days.ToString("N0")));
+        return Strings.Format_Sync_Git_DaysAgoPlural(days);
     }
 
     internal async Task ReadAsync(string left, string right, CancellationToken cancellationToken)

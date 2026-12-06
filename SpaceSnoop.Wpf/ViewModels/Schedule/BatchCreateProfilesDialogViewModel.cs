@@ -117,7 +117,7 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
     public string SelectionSummary => Strings.Format_Schedule_Batch_SelectionSummary(SelectedCount, SelectableCount);
 
     public string CreateCaption => SelectedCount > 0
-        ? Strings.Format_Schedule_Batch_CreateCount(Plural.Word(SelectedCount, Strings.Format_Schedule_Batch_ProfilePlural(SelectedCount)))
+        ? Strings.Format_Schedule_Batch_CreateCount(Strings.Format_Schedule_Batch_ProfilePlural(SelectedCount))
         : Strings.Schedule_Batch_CreateDefault;
 
     public bool? AllSelected

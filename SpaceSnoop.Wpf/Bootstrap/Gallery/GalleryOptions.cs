@@ -1,5 +1,7 @@
 ﻿namespace SpaceSnoop.Wpf.Bootstrap.Gallery;
 
+using System.Globalization;
+
 public sealed record GalleryOptions(
     GalleryArguments Arguments,
     IReadOnlyList<string> Dialogs,
@@ -22,6 +24,23 @@ public sealed record GalleryOptions(
 
     public static IReadOnlyList<string> DefaultThemes { get; } = [AppThemes.LightKey, AppThemes.DarkKey];
 
+    internal static CultureInfo ReadCulture(IEnumerable<string> args)
+    {
+        // Разбор темы обращается к строкам каркаса. Язык нужен до поиска темы.
+        const string deferredThemesKey = "--gallery-themes";
+        var cultureArgs = NormalizeArguments(args).Select(static arg =>
+            arg.Trim().Equals(GalleryArguments.ThemesKey, StringComparison.OrdinalIgnoreCase) ? deferredThemesKey : arg);
+        var defaults = new GalleryDefaults
+        {
+            Directory = string.Empty,
+            Themes = [],
+            Culture = CultureInfo.CurrentUICulture.Name,
+        };
+        var parsed = GalleryArguments.Parse(cultureArgs, defaults, static (_, _) => [],
+            [DialogsKey, TipsKey, StateKey, deferredThemesKey]);
+        return CultureInfo.GetCultureInfo(parsed.Culture);
+    }
+
     public static GalleryOptions Parse(IEnumerable<string> args, string defaultDirectory)
     {
         var defaults = new GalleryDefaults
@@ -36,18 +55,12 @@ public sealed record GalleryOptions(
             FrameDelayMs = AppDefaults.GalleryFrameDelayMs,
         };
 
-        var arguments = GalleryArguments.Parse(args, defaults, ResolvePages, [DialogsKey, TipsKey, StateKey, LanguageKey]);
+        var arguments = GalleryArguments.Parse(NormalizeArguments(args), defaults, ResolvePages, [DialogsKey, TipsKey, StateKey]);
 
         var unknown = new List<string>();
         var dialogs = ParseSet(arguments.Extra(DialogsKey), GalleryDialogs.All, unknown);
         var tips = ParseSet(arguments.Extra(TipsKey), GalleryTips.All, unknown);
         var state = ParseState(arguments.Extra(StateKey), unknown);
-        var languageText = arguments.Extra(LanguageKey);
-        if (languageText.Length > 0 && ParseLanguage(languageText) == KeepShell.Localization.AppLanguage.System)
-        {
-            unknown.Add(languageText);
-        }
-
         if (unknown.Count > 0)
         {
             arguments = arguments with
@@ -59,20 +72,10 @@ public sealed record GalleryOptions(
         return new(arguments, dialogs, tips, state);
     }
 
-    internal static KeepShell.Localization.AppLanguage ReadLanguage(string[] args)
-    {
-        var index = Array.FindLastIndex(args, arg => string.Equals(arg.Trim(), LanguageKey, StringComparison.OrdinalIgnoreCase));
-        return index >= 0 && index + 1 < args.Length
-            ? ParseLanguage(args[index + 1].Trim())
-            : KeepShell.Localization.AppLanguage.System;
-    }
-
-    private static KeepShell.Localization.AppLanguage ParseLanguage(string value) => value switch
-    {
-        "en" => KeepShell.Localization.AppLanguage.English,
-        "ru" => KeepShell.Localization.AppLanguage.Russian,
-        _ => KeepShell.Localization.AppLanguage.System,
-    };
+    private static IEnumerable<string> NormalizeArguments(IEnumerable<string> args) =>
+        args.Select(static arg => arg.Trim().Equals(LanguageKey, StringComparison.OrdinalIgnoreCase)
+            ? GalleryArguments.CultureKey
+            : arg);
 
     private static IReadOnlyList<string> ResolvePages(IReadOnlyList<string> requested, ICollection<string> unknown)
     {

@@ -5,14 +5,6 @@ public static class DockerText
     private const int ShortIdLength = 12;
     private const int AnonymousVolumeLength = 64;
 
-    private static readonly string[] Seconds = Strings.Docker_Unit_Second.Split('|');
-    private static readonly string[] Minutes = Strings.Docker_Unit_Minute.Split('|');
-    private static readonly string[] Hours = Strings.Docker_Unit_Hour.Split('|');
-    private static readonly string[] Days = Strings.Docker_Unit_Day.Split('|');
-    private static readonly string[] Weeks = Strings.Docker_Unit_Week.Split('|');
-    private static readonly string[] Months = Strings.Docker_Unit_Month.Split('|');
-    private static readonly string[] Years = Strings.Docker_Unit_Year.Split('|');
-
     public static string Category(string type)
     {
         return type.Trim() switch
@@ -179,43 +171,17 @@ public static class DockerText
             return null;
         }
 
-        var forms = Forms(value[(space + 1)..].Trim().TrimEnd('s'));
-
-        return forms is null ? null : $"{count} {Plural(count, forms)}";
-    }
-
-    private static string[]? Forms(string unit)
-    {
-        return unit.ToLowerInvariant() switch
+        var unit = value[(space + 1)..].Trim().TrimEnd('s').ToLowerInvariant();
+        return unit switch
         {
-            "second" => Seconds,
-            "minute" => Minutes,
-            "hour" => Hours,
-            "day" => Days,
-            "week" => Weeks,
-            "month" => Months,
-            "year" => Years,
+            "second" => Strings.Format_Docker_Unit_Second(count),
+            "minute" => Strings.Format_Docker_Unit_Minute(count),
+            "hour" => Strings.Format_Docker_Unit_Hour(count),
+            "day" => Strings.Format_Docker_Unit_Day(count),
+            "week" => Strings.Format_Docker_Unit_Week(count),
+            "month" => Strings.Format_Docker_Unit_Month(count),
+            "year" => Strings.Format_Docker_Unit_Year(count),
             _ => null,
-        };
-    }
-
-    private static string Plural(int count, string[] forms)
-    {
-        if (forms.Length == 2)
-        {
-            return count == 1 ? forms[0] : forms[1];
-        }
-
-        if (count % 100 is >= 11 and <= 14)
-        {
-            return forms[2];
-        }
-
-        return (count % 10) switch
-        {
-            1 => forms[0],
-            2 or 3 or 4 => forms[1],
-            _ => forms[2],
         };
     }
 
