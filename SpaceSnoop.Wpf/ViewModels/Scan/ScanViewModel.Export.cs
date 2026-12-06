@@ -40,7 +40,6 @@ public sealed partial class ScanViewModel
             LastScanNotes.PartialRecords);
 
         string? path = null;
-        string? temporaryPath = null;
         CancellationTokenSource? cancellation = null;
         try
         {
@@ -48,7 +47,7 @@ public sealed partial class ScanViewModel
                 new("Сохранить скан", "JSON (*.json)|*.json")
                 {
                     DefaultExtension = ".json",
-                    FileName = BuildFullScanFileName(root.AbsolutePath),
+                    FileName = FullScanExport.CreateFileName(root.AbsolutePath),
                 });
 
             if (string.IsNullOrWhiteSpace(path))
@@ -57,8 +56,6 @@ public sealed partial class ScanViewModel
             }
 
             path = Path.GetFullPath(path);
-            var temporaryFile = Path.Combine(Path.GetDirectoryName(path)!, $"spacesnoop-{Guid.NewGuid():N}.tmp");
-            temporaryPath = temporaryFile;
             var cancellationSource = new CancellationTokenSource();
             cancellation = cancellationSource;
             _exportCancellation = cancellationSource;
@@ -74,15 +71,10 @@ public sealed partial class ScanViewModel
             });
 
             await Task.Run(
-                () =>
-                {
-                    using var output = new FileStream(temporaryFile, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.SequentialScan);
-                    FullScanExport.WriteJson(output, root, root.AbsolutePath, options, AppInfo.Version, notes, progress, cancellationSource.Token);
-                },
+                () => FullScanExport.SaveFile(path, root, options, AppInfo.Version, notes, progress, cancellationSource.Token,
+                    (exception, temporary) => _logger.ScanExportTemporaryFileCleanupFailed(exception, temporary)),
                 cancellationSource.Token);
 
-            cancellationSource.Token.ThrowIfCancellationRequested();
-            File.Move(temporaryFile, path, true);
             ExportProgressPercent = 100;
             ExportProgressText = $"Сохранено: {root.TotalFileCount:N0} файлов, {root.TotalDirectoryCount:N0} каталогов";
             _logger.ScanExportCompleted(path, root.TotalFileCount, root.TotalDirectoryCount);
@@ -99,18 +91,6 @@ public sealed partial class ScanViewModel
         }
         finally
         {
-            if (temporaryPath is not null)
-            {
-                try
-                {
-                    File.Delete(temporaryPath);
-                }
-                catch (Exception exception)
-                {
-                    _logger.ScanExportTemporaryFileCleanupFailed(exception, temporaryPath);
-                }
-            }
-
             cancellation?.Dispose();
             _exportCancellation = null;
 
@@ -131,20 +111,6 @@ public sealed partial class ScanViewModel
     private void CancelFullScanExport()
     {
         _exportCancellation?.Cancel();
-    }
-
-    private static string BuildFullScanFileName(string rootPath)
-    {
-        var trimmed = Path.TrimEndingDirectorySeparator(rootPath);
-        var name = Path.GetFileName(trimmed);
-
-        if (name.Length == 0)
-        {
-            name = Path.GetPathRoot(rootPath)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace(":", string.Empty) ?? "root";
-        }
-
-        var safe = string.Join("_", name.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
-        return $"scan-{(safe.Length == 0 ? "root" : safe)}-{DateTime.Now:yyyyMMdd-HHmmss}.json";
     }
 
     partial void OnIsExportingChanged(bool value)

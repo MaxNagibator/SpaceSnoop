@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace SpaceSnoop.Core.Export;
@@ -6,6 +7,61 @@ namespace SpaceSnoop.Core.Export;
 public static class FullScanExport
 {
     private const int InitialPathBufferCapacity = 1024;
+
+    internal static void SaveFile(
+        string destination,
+        DirectorySpace root,
+        ScanExportOptions options,
+        string? version,
+        ScanExportNotes? notes,
+        IProgress<int>? progress,
+        CancellationToken cancel,
+        Action<Exception, string>? reportCleanupFailure = null)
+    {
+        cancel.ThrowIfCancellationRequested();
+        var path = Path.GetFullPath(destination);
+        var temporary = Path.Combine(Path.GetDirectoryName(path)!, $"spacesnoop-{Guid.NewGuid():N}.tmp");
+        var ownsTemporary = false;
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.SequentialScan))
+            {
+                ownsTemporary = true;
+                WriteJson(output, root, root.AbsolutePath, options, version, notes, progress, cancel);
+            }
+
+            cancel.ThrowIfCancellationRequested();
+            File.Move(temporary, path, overwrite: true);
+            ownsTemporary = false;
+        }
+        finally
+        {
+            if (ownsTemporary)
+            {
+                try
+                {
+                    File.Delete(temporary);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    reportCleanupFailure?.Invoke(exception, temporary);
+                }
+            }
+        }
+    }
+
+    internal static string CreateFileName(string rootPath)
+    {
+        var trimmed = Path.TrimEndingDirectorySeparator(rootPath);
+        var name = Path.GetFileName(trimmed);
+        if (name.Length == 0)
+        {
+            name = Path.GetPathRoot(rootPath)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace(":", string.Empty) ?? "root";
+        }
+
+        var safe = string.Join("_", name.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
+        return $"scan-{(safe.Length == 0 ? "root" : safe)}-{DateTime.Now:yyyyMMdd-HHmmss}.json";
+    }
 
     public static void WriteJson(
         Stream output,
@@ -21,7 +77,7 @@ public static class FullScanExport
             output,
             new()
             {
-                Encoder = ExportJson.Options.Encoder,
+                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             });
 
         var total = root.TotalFileCount + root.TotalDirectoryCount;
@@ -67,8 +123,13 @@ public static class FullScanExport
 
         if (notes is not null)
         {
-            writer.WritePropertyName("notes"u8);
-            JsonSerializer.Serialize(writer, notes, ExportJson.Options);
+            writer.WriteStartObject("notes"u8);
+            writer.WriteNumber("extraNameBytes"u8, notes.ExtraNameBytes);
+            writer.WriteNumber("droppedObjects"u8, notes.DroppedObjects);
+            writer.WriteNumber("droppedBytes"u8, notes.DroppedBytes);
+            writer.WriteNumber("unknownSizeFiles"u8, notes.UnknownSizeFiles);
+            writer.WriteNumber("partialRecords"u8, notes.PartialRecords);
+            writer.WriteEndObject();
         }
 
         writer.WriteEndObject();
