@@ -13,13 +13,15 @@ public sealed partial class ScanViewModel : IScanAutomation
 
     string IScanAutomation.ResultPath => Summary.ResultPath;
 
-    string IScanAutomation.ResultSizeText => Summary.ResultSizeText;
+    string IScanAutomation.ResultSizeText => CurrentRoot is { } root ? SizeFormatter.FormatEnglish(root.TotalSize) : Summary.ResultSizeText;
 
     string IScanAutomation.ResultFileCountText => Summary.ResultFileCountText;
 
     string IScanAutomation.ResultDirCountText => Summary.ResultDirCountText;
 
-    string IScanAutomation.ResultRateText => Summary.ResultRateText;
+    string IScanAutomation.ResultRateText => CurrentRoot is { } root
+        ? PerformanceText.Rate(new(string.Empty, root.TotalFileCount, root.TotalSize, LastScanElapsed, LogicalBytes: true), english: true) ?? "–"
+        : Summary.ResultRateText;
 
     TimeSpan IScanAutomation.LastScanElapsed => LastScanElapsed;
 
@@ -207,14 +209,14 @@ public sealed partial class ScanViewModel : IScanAutomation
         if (notes.HasDrops)
         {
             _notifier.Notify(
-                "Скан неполон: "
+                Strings.Scan_Automation_IncompletePrefix
                 + ScanDropNote.Explain(notes.DroppedObjects, notes.DroppedBytes, notes.UnknownSizeFiles, notes.PartialRecords),
                 StatusSeverity.Warning);
         }
 
         if (lost > 0)
         {
-            _notifier.Notify($"Не перенесено пометок на удаление: {lost} – этих путей нет в новом скане", StatusSeverity.Warning);
+            _notifier.Notify(Strings.Format_Scan_Automation_LostMarks(lost), StatusSeverity.Warning);
         }
 
         return true;

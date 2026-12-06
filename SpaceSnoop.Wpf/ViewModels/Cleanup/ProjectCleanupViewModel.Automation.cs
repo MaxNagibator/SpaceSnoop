@@ -66,7 +66,7 @@ public sealed partial class ProjectCleanupViewModel
             }
 
             RowsView.Refresh();
-            StatusText = "Пример результатов поиска. Очистка в демонстрации недоступна.";
+            StatusText = Strings.Cleanup_Dev_DemoSearch;
             NotifySelection();
         });
     }

@@ -44,7 +44,7 @@ public sealed partial class ChatMessageViewModel : ObservableObject
 
     public bool IsUser => Role == ChatRole.User;
 
-    public string AuthorName => IsUser ? "Вы" : AgentPersona.Name;
+    public string AuthorName => IsUser ? Strings.Chat_Message_UserName : AgentPersona.Name;
 
     public bool HasText => Text.Length > 0;
 
@@ -63,8 +63,8 @@ public sealed partial class ChatMessageViewModel : ObservableObject
     public bool HasUsage => CostUsd > 0 || Tokens > 0;
 
     public string UsageText => CostUsd > 0
-        ? $"Стоимость хода: ${CostUsd:0.0000}"
-        : $"Токенов за ход: {Tokens:N0}";
+        ? Strings.Format_Chat_Message_CostUsd($"{CostUsd:0.0000}")
+        : Strings.Format_Chat_Message_TokensCount($"{Tokens:N0}");
 
     public ObservableCollection<ChatToolCall> ToolCalls { get; } = [];
 

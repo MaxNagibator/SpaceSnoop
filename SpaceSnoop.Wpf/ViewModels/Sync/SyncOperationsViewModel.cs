@@ -6,7 +6,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Sync;
 
 public sealed partial class SyncOperationsViewModel : ObservableObject
 {
-    internal const string CompareCaption = "Сравнение каталогов:";
+    internal static string CompareCaption => Strings.Sync_Op_CompareCaption;
 
     private readonly ISettingsStore _settings;
     private readonly IDialogService _dialogs;
@@ -143,7 +143,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         ApplyPlanState(_planState.AfterComparison());
         comparison.ApplyMode(_setup.CurrentMode, _setup.Mirror, _setup.CurrentWinner);
         RaiseComparisonChanged(SyncComparisonChange.Reloaded);
-        _reportSummary("Результат сравнения перенесён со страницы «Все профили».");
+        _reportSummary(Strings.Sync_Op_CarriedOver);
         _ = ReadGitStateAsync();
     }
 
@@ -177,7 +177,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.ContentCompareFailed(ex, file.RelativePath);
-            _dialogs.Error("Сравнение содержимого", FormatUncError(ex, leftPath, rightPath));
+            _dialogs.Error(Strings.Sync_Op_ContentCompareTitle, FormatUncError(ex, leftPath, rightPath));
             return;
         }
 
@@ -205,7 +205,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right))
         {
-            _dialogs.Warning("Сравнение", "Укажите оба каталога.");
+            _dialogs.Warning(Strings.Sync_Op_CompareTitle, Strings.Sync_Op_SpecifyBoth);
             return;
         }
 
@@ -220,7 +220,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
             {
                 if (!Directory.Exists(left) || !Directory.Exists(right))
                 {
-                    return new CompareRefused("Одного из каталогов нет на диске.");
+                    return new CompareRefused(Strings.Sync_Op_FolderMissingDisk);
                 }
 
                 if (SyncRoots.Refusal(left, right) is { } refusal)
@@ -241,7 +241,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         if (outcome is CompareRefused refused)
         {
             DiscardComparisonIfInputChanged();
-            _dialogs.Warning("Сравнение", refused.Text);
+            _dialogs.Warning(Strings.Sync_Op_CompareTitle, refused.Text);
             return;
         }
 
@@ -262,7 +262,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
             || !string.Equals(_setup.Exclusions.Trim(), request.Exclusions.Trim(), StringComparison.Ordinal))
         {
             ClearComparison();
-            Report("Пути или исключения изменились во время сравнения – нажмите «Сравнить» заново.");
+            Report(Strings.Sync_Op_InputsChanged);
             return;
         }
 
@@ -280,7 +280,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         RaiseComparisonChanged(SyncComparisonChange.Reloaded);
         var unreadable = Result.IncompleteDirectories();
         var incomplete = SyncPlanNarrative.DescribeIncomplete(Result);
-        Report($"Сравнение завершено за {stopwatch.Elapsed.TotalSeconds:F2} с{(incomplete is null ? string.Empty : $". {incomplete}")}");
+        Report(Strings.Format_Sync_Op_CompareFinished(stopwatch.Elapsed.TotalSeconds.ToString("F2"), incomplete is null ? string.Empty : $". {incomplete}"));
 
         if (incomplete is not null)
         {
@@ -343,7 +343,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         _logger.HashStarted();
 
         var sizes = await _session.RunAsync(
-            "Вычисление хешей:",
+            Strings.Sync_Op_HashCaption,
             (token, progress) =>
             {
                 var done = 0;
@@ -371,7 +371,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
         Outcomes = [];
         HashesCompared = true;
         RaiseComparisonChanged(SyncComparisonChange.Recomputed);
-        Report($"Хеши вычислены за {stopwatch.Elapsed.TotalSeconds:F2} с");
+        Report(Strings.Format_Sync_Op_HashesFinished(stopwatch.Elapsed.TotalSeconds.ToString("F2")));
 
         _logger.HashFinished((long)stopwatch.Elapsed.TotalMilliseconds);
         DiscardComparisonIfInputChanged();
@@ -413,7 +413,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
 
         var count = Result.ResolveAllConflicts(action);
         RaiseComparisonChanged(SyncComparisonChange.Rebuilt);
-        _session.StatusCaption = $"Разрешено элементов: {count}.";
+        _session.StatusCaption = Strings.Format_Sync_Op_ResolvedCount(count);
     }
 
     private void RaiseProfileRun(ComparisonResult? comparison, SyncReport? report, long elapsedMs, SyncVerifyState verify = SyncVerifyState.None)
@@ -444,7 +444,7 @@ public sealed partial class SyncOperationsViewModel : ObservableObject
 
     private void ReportSuperseded()
     {
-        _session.StatusCaption = "Результат устарел: сравнение сменилось.";
+        _session.StatusCaption = Strings.Sync_Op_Superseded;
         DiscardComparisonIfInputChanged();
     }
 

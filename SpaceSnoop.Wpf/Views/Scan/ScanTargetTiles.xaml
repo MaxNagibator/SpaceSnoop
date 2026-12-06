@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
                     xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
                     xmlns:icons="https://schemas.keepshell.dev/wpf">
@@ -123,7 +124,7 @@
                                                       Margin="0,0,8,0"
                                                       Foreground="{DynamicResource Fg.Secondary}" />
                             <TextBlock x:Name="Caption"
-                                       Text="Другой каталог…"
+                                       Text="{x:Static l:Strings.Scan_Picker_OtherFolderTile}"
                                        VerticalAlignment="Center"
                                        FontFamily="{DynamicResource Font.Sans}"
                                        FontSize="{DynamicResource Font.Size.S}"
@@ -429,8 +430,8 @@
                 <Button Style="{StaticResource RecentChip.Remove}"
                         Command="{Binding DataContext.ForgetTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding Path}"
-                        ToolTip="Убрать из недавних"
-                        AutomationProperties.Name="{Binding Title, StringFormat='Убрать {0} из недавних'}">
+                        ToolTip="{x:Static l:Strings.Scan_Picker_RemoveRecentTip}"
+                        AutomationProperties.Name="{Binding Title, StringFormat={x:Static l:Strings.Scan_Picker_RemoveRecentNameFormat}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                               Width="11"
                                               Height="11"

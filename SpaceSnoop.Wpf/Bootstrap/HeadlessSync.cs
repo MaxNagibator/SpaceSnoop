@@ -35,7 +35,7 @@ internal sealed class HeadlessSync
 
             if (!acquired)
             {
-                logger.HeadlessSyncAborted("другой прогон ещё выполняется");
+                logger.HeadlessSyncAborted(Strings.HeadlessSync_AlreadyRunning);
                 return 1;
             }
 
@@ -115,7 +115,7 @@ internal sealed class HeadlessSync
 
             if (profile is null)
             {
-                logger.HeadlessSyncAborted($"профиль не найден: {profileId}");
+                logger.HeadlessSyncAborted(Strings.Format_HeadlessSync_ProfileNotFound(profileId));
                 return null;
             }
 
@@ -130,7 +130,7 @@ internal sealed class HeadlessSync
         }
 
         return new(
-            "глобальные настройки",
+            Strings.HeadlessSync_GlobalSettings,
             (settings.GetStringValue(SettingsKeys.SyncLeft) ?? string.Empty).Trim(),
             (settings.GetStringValue(SettingsKeys.SyncRight) ?? string.Empty).Trim(),
             MapMode(settings.GetInt(SettingsKeys.SyncMode)),
@@ -143,13 +143,13 @@ internal sealed class HeadlessSync
     {
         if (string.IsNullOrEmpty(options.Left) || string.IsNullOrEmpty(options.Right))
         {
-            logger.HeadlessSyncAborted("каталоги не настроены");
+            logger.HeadlessSyncAborted(Strings.HeadlessSync_DirsNotConfigured);
             return 2;
         }
 
         if (SyncProfile.SourceMissing(options.Left, options.Right, options.Mode))
         {
-            logger.HeadlessSyncAborted("каталог-источник недоступен");
+            logger.HeadlessSyncAborted(Strings.HeadlessSync_SourceUnavailable);
             return 3;
         }
 
@@ -161,7 +161,7 @@ internal sealed class HeadlessSync
 
         if (options.Mirror && IsMirrorSourceEmpty(options))
         {
-            logger.HeadlessSyncAborted("зеркало отменено: источник пуст");
+            logger.HeadlessSyncAborted(Strings.HeadlessSync_MirrorSourceEmpty);
             return 4;
         }
 

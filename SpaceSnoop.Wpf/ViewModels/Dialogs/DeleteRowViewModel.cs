@@ -33,11 +33,11 @@ public sealed partial class DeleteRowViewModel(
 
     public bool IsWithoutRecycleBin { get; } = isWithoutRecycleBin;
 
-    public string ModeBadgeText => IsPermanent ? "Безвозвратно" : "В корзину";
+    public string ModeBadgeText => IsPermanent ? Strings.Dialog_Delete_BadgePerm : Strings.Dialog_Delete_BadgeBin;
 
     public string ModeToolTip => IsPermanent
-        ? "На сетевом хранилище нет корзины Windows – объект будет удалён безвозвратно"
-        : "Объект будет перемещён в корзину";
+        ? Strings.Dialog_Delete_TooltipPerm
+        : Strings.Dialog_Delete_TooltipBin;
 
     public string? ErrorSummary => Shorten(Error);
 

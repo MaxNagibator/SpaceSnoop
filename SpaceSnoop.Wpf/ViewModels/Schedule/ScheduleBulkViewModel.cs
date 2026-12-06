@@ -63,7 +63,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
     public bool HasSelection => SelectedCount > 0;
 
-    public string SelectionSummary => $"Выбрано профилей: {SelectedCount} из {_owner.Profiles.Count}";
+    public string SelectionSummary => Strings.Format_Schedule_Bulk_SelectionSummary(SelectedCount, _owner.Profiles.Count);
 
     internal ScheduleBulkViewModel(ScheduleViewModel owner, IDialogService dialogs, ILogger logger)
     {
@@ -98,7 +98,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
             return;
         }
 
-        ApplyToSelected(profile => profile.SelectedModeIndex = value, $"направление «{SyncOptions.Modes[value].Text}»");
+        ApplyToSelected(profile => profile.SelectedModeIndex = value, Strings.Format_Schedule_Bulk_WhatMode(SyncOptions.Modes[value].Text));
     }
 
     partial void OnWinnerIndexChanged(int value)
@@ -108,7 +108,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
             return;
         }
 
-        ApplyToSelected(profile => profile.SelectedWinnerIndex = value, $"победитель «{SyncOptions.Winners[value].Text}»");
+        ApplyToSelected(profile => profile.SelectedWinnerIndex = value, Strings.Format_Schedule_Bulk_WhatWinner(SyncOptions.Winners[value].Text));
     }
 
     [RelayCommand]
@@ -170,7 +170,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         ApplyToSelected(
             profile => profile.Exclusions = value,
-            value.Length == 0 ? "исключения очищены" : $"исключения «{value}»");
+            value.Length == 0 ? Strings.Schedule_Bulk_ExclusionsCleared : Strings.Format_Schedule_Bulk_WhatExclusions(value));
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -178,7 +178,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
     {
         if (IntervalIndex < 0)
         {
-            Message = "Выберите периодичность.";
+            Message = Strings.Schedule_Bulk_PickInterval;
             return;
         }
 
@@ -188,7 +188,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         if (timeApplicable && !SyncProfile.IsValidTime(time))
         {
-            Message = "Время укажите в формате ЧЧ:ММ, например 03:00.";
+            Message = Strings.Sync_Profile_InvalidTime;
             return;
         }
 
@@ -205,7 +205,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
                     profile.Time = time;
                 }
             },
-            $"расписание «{Intervals[interval]}»");
+            Strings.Format_Schedule_Bulk_WhatSchedule(Intervals[interval]));
 
         if (!changed)
         {
@@ -217,7 +217,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         if (run.Cancelled)
         {
-            Message += $"; задачи переписаны у {run.Applied} из {scheduled.Length}, дальше отменено";
+            Message += Strings.Format_Schedule_Bulk_TasksRewrittenPartial(run.Applied, scheduled.Length);
         }
     }
 
@@ -232,20 +232,20 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
         }
 
         var confirm = new ConfirmDialogViewModel(
-            "Удаление профилей",
+            Strings.Schedule_Bulk_DeleteTitle,
             PackIconLucideKind.Trash2,
             [
-                new ConfirmMetricLine("Удалить профилей", $"{targets.Length:N0}", string.Empty, ConfirmMetricTone.Danger),
-                new ConfirmTextLine("Вместе с ними уйдут их задачи в Планировщике.", ConfirmTextTone.Muted),
+                new ConfirmMetricLine(Strings.Schedule_Bulk_DeleteMetric, $"{targets.Length:N0}", string.Empty, ConfirmMetricTone.Danger),
+                new ConfirmTextLine(Strings.Schedule_Bulk_DeleteNote1, ConfirmTextTone.Muted),
                 new ConfirmGapLine(),
-                new ConfirmTextLine("Синхронизированные файлы не затрагиваются."),
+                new ConfirmTextLine(Strings.Schedule_Bulk_DeleteNote2),
             ],
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Удалить профили", ConfirmChoiceKind.Destructive),
+                new(Strings.Schedule_Card_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.Schedule_Bulk_DeleteConfirm, ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning = "Профили удаляются мимо корзины – восстановить их нельзя.",
+            Warning = Strings.Schedule_Bulk_DeleteWarning,
         };
 
         if (!await _dialogs.ShowAsync(confirm))
@@ -274,7 +274,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
         _owner.Persist();
 
         Message = removed.Cancelled
-            ? $"Удалено профилей: {removed.Applied} из {targets.Length}, дальше отменено"
+            ? Strings.Format_Schedule_Bulk_DeletedPartial(removed.Applied, targets.Length)
             : string.Empty;
 
         _logger.ScheduleBulkRemoved(removed.Applied);
@@ -304,18 +304,14 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         var side = mode switch
         {
-            1 => "слева",
-            2 => "на проигравшей стороне",
-            _ => "справа",
+            1 => Strings.Schedule_Bulk_SideLeft,
+            2 => Strings.Schedule_Bulk_SideLoser,
+            _ => Strings.Schedule_Bulk_SideRight,
         };
 
         return _dialogs.ConfirmWarning(
-            "Смена направления",
-            $"""
-            У выбранных профилей с включённым «Зеркалом» ({mirrored}) смена направления меняет сторону удаления: лишнее будет уходить в корзину {side}.
-
-            Сменить направление?
-            """);
+            Strings.Schedule_Bulk_DirectionChangeTitle,
+            Strings.Format_Schedule_Bulk_DirectionChangeBody(mirrored, side));
     }
 
     private void SetMirror(bool value)
@@ -326,15 +322,15 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         if (targets.Length == 0)
         {
-            Message = $"Зеркало неприменимо ни к одному из выбранных ({skipped}): в двустороннем режиме нужен победитель «Слева» или «Справа».";
+            Message = Strings.Format_Schedule_Bulk_MirrorInapplicable(skipped);
             return;
         }
 
-        ApplyTo(targets, profile => profile.Mirror = value, value ? "зеркало включено" : "зеркало выключено");
+        ApplyTo(targets, profile => profile.Mirror = value, value ? Strings.Schedule_Bulk_MirrorOn : Strings.Schedule_Bulk_MirrorOff);
 
         if (skipped > 0)
         {
-            Message += $", пропущено {skipped} (зеркало неприменимо)";
+            Message += Strings.Format_Schedule_Bulk_MirrorSkipped(skipped);
         }
     }
 
@@ -381,14 +377,14 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         _owner.Persist();
 
-        var rest = rejected > 0 ? " (остальные не прошли проверку, причина в карточке)" : string.Empty;
-        var tail = run.Cancelled ? ", дальше отменено" : string.Empty;
+        var rest = rejected > 0 ? Strings.Schedule_Bulk_RejectedSuffix : string.Empty;
+        var tail = run.Cancelled ? Strings.Schedule_Bulk_CancelledSuffix : string.Empty;
 
         Message = value
-            ? $"Включено: {run.Applied} из {targets.Length}{rest}{tail}"
-            : $"Выключено: {run.Applied}{tail}";
+            ? Strings.Format_Schedule_Bulk_EnabledSummary(run.Applied, targets.Length, rest, tail)
+            : Strings.Format_Schedule_Bulk_DisabledSummary(run.Applied, tail);
 
-        _logger.ScheduleBulkApplied(value ? "включение" : "выключение", run.Applied);
+        _logger.ScheduleBulkApplied(value ? Strings.English.Schedule_Bulk_LogEnable : Strings.English.Schedule_Bulk_LogDisable, run.Applied);
     }
 
     private Task<BatchRun> RewriteTasksAsync(SyncProfileViewModel[] targets)
@@ -455,7 +451,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
     {
         if (targets.Length == 0)
         {
-            Message = "Ни один профиль не подходит для этого действия.";
+            Message = Strings.Schedule_Bulk_NoApplicable;
             return false;
         }
 
@@ -466,7 +462,7 @@ public sealed partial class ScheduleBulkViewModel : ObservableObject
 
         _owner.Persist();
 
-        Message = $"Применено к {targets.Length}: {what}";
+        Message = Strings.Format_Schedule_Bulk_AppliedTo(targets.Length, what);
         _logger.ScheduleBulkApplied(what, targets.Length);
 
         return true;

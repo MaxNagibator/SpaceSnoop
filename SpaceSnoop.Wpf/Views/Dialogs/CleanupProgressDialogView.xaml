@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.CleanupProgressDialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
@@ -60,7 +61,7 @@
                                                           Foreground="{DynamicResource Fg.Muted}" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding TargetName}"
-                                           AutomationProperties.Name="Что очищается"
+                                           AutomationProperties.Name="{x:Static l:Strings.Dialog_Cleanup_TargetName}"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"
                                            FontWeight="Medium"
@@ -97,10 +98,10 @@
                                 Margin="0,14,0,0">
                             <UniformGrid Columns="3">
                                 <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Освобождено"
+                                    <TextBlock Text="{x:Static l:Strings.Dialog_Delete_FreedDone}"
                                                Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding FreedText}"
-                                               AutomationProperties.Name="Освобождено"
+                                               AutomationProperties.Name="{x:Static l:Strings.Dialog_Delete_FreedDone}"
                                                FontSize="{DynamicResource Font.Size.XL}"
                                                FontWeight="SemiBold"
                                                TextWrapping="Wrap"
@@ -108,10 +109,10 @@
                                                Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Удалено"
+                                    <TextBlock Text="{x:Static l:Strings.Dialog_Cleanup_DeletedLabel}"
                                                Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding DeletedText}"
-                                               AutomationProperties.Name="Удалено файлов"
+                                               AutomationProperties.Name="{x:Static l:Strings.Dialog_Cleanup_DeletedName}"
                                                FontSize="{DynamicResource Font.Size.XL}"
                                                FontWeight="SemiBold"
                                                TextWrapping="Wrap"
@@ -119,10 +120,10 @@
                                                Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel Margin="8,0,0,0">
-                                    <TextBlock Text="Пропущено"
+                                    <TextBlock Text="{x:Static l:Strings.Overview_Row_StatusSkipped}"
                                                Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding SkippedText}"
-                                               AutomationProperties.Name="Пропущено файлов"
+                                               AutomationProperties.Name="{x:Static l:Strings.Dialog_Cleanup_SkippedName}"
                                                FontSize="{DynamicResource Font.Size.XL}"
                                                FontWeight="SemiBold"
                                                TextWrapping="Wrap"
@@ -141,7 +142,7 @@
                                 </StackPanel>
                             </UniformGrid>
                         </Border>
-                        <TextBlock Text="Корзину Windows отмена не остановила: этот шаг не прерывается."
+                        <TextBlock Text="{x:Static l:Strings.Dialog_Cleanup_RecycleBinNote}"
                                    TextWrapping="Wrap"
                                    Style="{StaticResource TextBlock.Subtle}"
                                    Margin="0,12,0,0"
@@ -162,11 +163,11 @@
                                      Minimum="0"
                                      Maximum="1"
                                      IsIndeterminate="{Binding IsIndeterminate}"
-                                     AutomationProperties.Name="Ход очистки"
+                                     AutomationProperties.Name="{x:Static l:Strings.Dialog_Cleanup_ProgressName}"
                                      Value="{Binding ProgressValue, Mode=OneWay}" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding CountText}"
-                                   AutomationProperties.Name="Удалено"
+                                   AutomationProperties.Name="{x:Static l:Strings.Dialog_Cleanup_DeletedLabel}"
                                    AutomationProperties.LiveSetting="Polite"
                                    Margin="12,0,0,0"
                                    VerticalAlignment="Center"
@@ -176,7 +177,7 @@
                     </Grid>
 
                     <TextBlock behaviors:PathTrimmer.FullPath="{Binding CurrentPath}"
-                               AutomationProperties.Name="Текущий файл"
+                               AutomationProperties.Name="{x:Static l:Strings.Dialog_CurrentFile}"
                                Margin="0,8,0,0"
                                TextWrapping="NoWrap"
                                FontFamily="{DynamicResource Font.Mono}"
@@ -193,7 +194,7 @@
                                Visibility="{Binding IsStepIndivisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                 </StackPanel>
 
-                <Expander Header="Что осталось"
+                <Expander Header="{x:Static l:Strings.Dialog_Cleanup_RemainingHeader}"
                           IsExpanded="{Binding IsDetailsExpanded, Mode=TwoWay}"
                           Style="{DynamicResource Expander.Section}"
                           Margin="0,12,0,0"
@@ -219,7 +220,7 @@
                                                        Foreground="{DynamicResource Fg.Secondary}"
                                                        TextWrapping="Wrap"
                                                        Margin="0,4,0,0" />
-                                            <Expander Header="Путь и подробности"
+                                            <Expander Header="{x:Static l:Strings.Cleanup_Dev_DetailsTitle}"
                                                       IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
                                                       Style="{DynamicResource Expander.Section}"
                                                       Margin="-6,4,0,0">
@@ -233,13 +234,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="Устраните причины и повторите замер перед новой попыткой."
+                        <TextBlock Text="{x:Static l:Strings.Dialog_Cleanup_FixRetryNote}"
                                    TextWrapping="Wrap"
                                    Style="{StaticResource TextBlock.Subtle}"
                                    Margin="0,8,0,0" />
                     </StackPanel>
                 </Expander>
-                <Expander Header="Сведения об ошибке"
+                <Expander Header="{x:Static l:Strings.Dialog_Cleanup_ErrorDetails}"
                           IsExpanded="{Binding IsFailureExpanded, Mode=TwoWay}"
                           Style="{DynamicResource Expander.Section}"
                           Margin="0,12,0,0"
@@ -259,7 +260,7 @@
                         Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Отмена"
+                        Content="{x:Static l:Strings.Settings_Storage_Cancel}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6"
@@ -287,7 +288,7 @@
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CancelRunCommand}"
                         IsEnabled="{Binding CanCancelStep}"
-                        Content="Остановить"
+                        Content="{x:Static l:Strings.Overview_Stop}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="14,6" />
@@ -298,7 +299,7 @@
                         Visibility="{Binding IsFinished, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                 <Button Style="{StaticResource Button.Secondary}"
                         Command="{Binding CloseCommand}"
-                        Content="Закрыть"
+                        Content="{x:Static l:Strings.TitleBar_CloseTip}"
                         MinWidth="96"
                         MinHeight="{DynamicResource Control.Height.Default}"
                         Padding="16,6"

@@ -2,9 +2,22 @@
 
 public static class Plural
 {
+    public static string Word(long count, string forms)
+    {
+        var words = forms.Split('|');
+        return KeepShell.Localization.UiLanguage.IsRussian
+            ? Word(count, words[0], words[1], words[2])
+            : words[count is 1 or -1 ? 0 : 1];
+    }
+
     public static string Format(int count, string one, string few, string many)
     {
         return $"{count} {Word(count, one, few, many)}";
+    }
+
+    public static string Format(int count, string forms)
+    {
+        return $"{count} {Word(count, forms)}";
     }
 
     public static string Word(long count, string one, string few, string many)

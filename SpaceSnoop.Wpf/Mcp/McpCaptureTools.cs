@@ -12,7 +12,11 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         element = element?.Trim();
         scale = Math.Clamp(scale, ViewCapture.ScaleMin, ViewCapture.ScaleMax);
 
-        logger.McpToolInvoked("capture_view", $"страница {(section is { Length: > 0 } ? section : "текущая")}, элемент {(element is { Length: > 0 } ? element : "всё окно")}, масштаб {scale:0.##}");
+        logger.McpToolInvoked(
+            "capture_view",
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, "section {0}, element {1}, scale {2:0.##}", section is { Length: > 0 } ? section : "current",
+                element is { Length: > 0 } ? element : "full window",
+                scale));
 
         var deferred = false;
 
@@ -20,7 +24,7 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         {
             if (!SectionKey.IsNavigable(section))
             {
-                throw new McpException($"Неизвестная страница «{section}». Доступны: {string.Join(", ", SectionKey.Navigable)}.");
+                throw new McpException(Strings.English.Format_Mcp_Capture_UnknownSection(section, string.Join(", ", SectionKey.Navigable)));
             }
 
             deferred = McpDispatch.Run(() => navigator.DeferOrNavigate(section));
@@ -35,7 +39,7 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
     {
         if (Application.Current?.MainWindow is not { } window)
         {
-            throw new McpException("Окно приложения не открыто – снимать нечего.");
+            throw new McpException(Strings.English.Mcp_Capture_NoWindow);
         }
 
         window.UpdateLayout();
@@ -43,7 +47,9 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         var named = element is { Length: > 0 };
 
         var target = named
-            ? ViewCapture.Find(window, element!) ?? throw new McpException($"В окне нет элемента с именем «{element}». Открыты, например: {string.Join(", ", ViewCapture.Names(window, AppDefaults.ViewCaptureNamesHint))}.")
+            ? ViewCapture.Find(window, element!) ?? throw new McpException(
+                Strings.English.Format_Mcp_Capture_ElementNotFound(element!,
+                    string.Join(", ", ViewCapture.Names(window, AppDefaults.ViewCaptureNamesHint))))
             : window;
 
         var page = navigator.CurrentSectionKey ?? "-";
@@ -62,15 +68,15 @@ internal sealed class McpCaptureTools(McpNavigator navigator, ILogger logger)
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             logger.ViewCaptureFailed(exception, path);
-            throw new McpException($"Снимок не записан в «{path}»: {exception.Message}");
+            throw new McpException(Strings.English.Format_Mcp_Capture_WriteFailed(path, exception.Message));
         }
 
         if (width == 0 || height == 0)
         {
             throw new McpException(
                 named
-                    ? $"Элемент «{element}» не отрисован – он скрыт или ещё не построен на текущей странице."
-                    : "Окно не отрисовано – оно свёрнуто или ещё не показано.");
+                    ? Strings.English.Format_Mcp_Capture_ElementNotRendered(element!)
+                    : Strings.English.Mcp_Capture_WindowNotRendered);
         }
 
         logger.ViewCaptured(path, width, height);

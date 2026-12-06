@@ -67,9 +67,9 @@ public sealed class SpaceSnoopBundleSource(ISettingsStore settings, PerformanceO
     {
         return string.Join(
             Environment.NewLine,
-            "Настройки приложения в пакет не попали.",
+            Strings.Diag_Bundle_NoteHeader,
             reason,
-            "Остальные сведения в пакете на месте, разбор пойдёт без настроек.");
+            Strings.Diag_Bundle_NoteFooter);
     }
 
     private (string Name, string Text) ReadSettings()
@@ -85,15 +85,15 @@ public sealed class SpaceSnoopBundleSource(ISettingsStore settings, PerformanceO
 
             return text.Length > 0
                 ? (SettingsEntry, text)
-                : (SettingsFailureEntry, Note("Файл настроек пуст."));
+                : (SettingsFailureEntry, Note(Strings.Diag_Bundle_EmptyFile));
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
-            return (SettingsFailureEntry, Note("Файла настроек ещё нет: приложение пока ничего в него не записало."));
+            return (SettingsFailureEntry, Note(Strings.Diag_Bundle_MissingFile));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return (SettingsFailureEntry, Note("Файл настроек не удалось прочитать: он занят другой программой или закрыт для чтения."));
+            return (SettingsFailureEntry, Note(Strings.Diag_Bundle_LockedFile));
         }
     }
 }

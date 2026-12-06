@@ -4,10 +4,10 @@ public sealed record GitHistoryCountOption(int Count, string Text, string? Toolt
 {
     public static IReadOnlyList<GitHistoryCountOption> All { get; } =
     [
-        new(4, "4", "Показывать 4 последних коммита"),
-        new(8, "8", "Показывать 8 последних коммитов"),
-        new(16, "16", "Показывать 16 последних коммитов"),
-        new(32, "32", "Показывать 32 последних коммита"),
+        new(4, "4", Strings.Format_Sync_Git_HistoryCountTooltip(4)),
+        new(8, "8", Strings.Format_Sync_Git_HistoryCountTooltip(8)),
+        new(16, "16", Strings.Format_Sync_Git_HistoryCountTooltip(16)),
+        new(32, "32", Strings.Format_Sync_Git_HistoryCountTooltip(32)),
     ];
 
     public static GitHistoryCountOption FromCount(int count)

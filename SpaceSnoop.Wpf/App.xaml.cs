@@ -1,8 +1,8 @@
 ﻿using KeepShell.Diagnostics;
 using KeepShell.Services;
+using KeepShell.Localization;
 using KeepShell.Updates;
 using Microsoft.Extensions.DependencyInjection;
-using Serilog;
 using SpaceSnoop.Wpf.Views;
 using SpaceSnoop.Wpf.Views.Behaviors;
 using System.Diagnostics;
@@ -17,6 +17,7 @@ public partial class App : Application
 
     private ServiceProvider? _services;
     private KeepShellLogging? _logging;
+    private ILogger? _logger;
     private ISettingsStore? _settings;
 
     internal static void SkipUpdateOnExit()
@@ -217,15 +218,18 @@ public partial class App : Application
         var isFinalizeUpdate = e.Args.Any(static arg => string.Equals(arg, UpdateApplier.FinalizeArgument, StringComparison.OrdinalIgnoreCase));
 
         GalleryFixture? galleryFixture = null;
+        GalleryOptions? galleryOptions = null;
+        var freshProfile = false;
         string logsDirectory;
 
         try
         {
-            AppResources.InstallInto(this);
-            ToolTipOwnerWatch.Install();
-
             if (galleryIndex >= 0)
             {
+                var galleryArgs = e.Args[(galleryIndex + 1)..];
+                UiLanguage.Initialize(GalleryOptions.ReadLanguage(galleryArgs));
+                var directory = Path.Combine(AppStorage.DataDirectory, GalleryRunner.FolderName);
+                galleryOptions = GalleryOptions.Parse(galleryArgs, directory);
                 galleryFixture = GalleryFixtures.Create();
             }
 
@@ -240,7 +244,26 @@ public partial class App : Application
                     FileNamePrefix = AppInfo.LogFilePrefix,
                     MinimumLevelOverrides = AppDefaults.LogLevelOverrides,
                 });
+            _logger = _logging.CreateLogger<App>();
 
+            if (galleryOptions is null)
+            {
+                if (syncIndex < 0)
+                {
+                    freshProfile = !AppStorage.HasSettings(AppStorage.DataDirectory);
+                    _settings = new SettingsStore(Path.Combine(AppStorage.DataDirectory, TomlSettingsFile.PrimaryFileName));
+                }
+
+                UiLanguage.Initialize(_settings?.GetEnum(SettingsKeys.UiLanguage, AppLanguage.System) ?? AppLanguage.System);
+            }
+
+            LogTranslations.Register(static (category, eventId) =>
+                category.StartsWith("SpaceSnoop.", StringComparison.Ordinal)
+                    ? Localization.CompiledLogTemplates.Find(typeof(AppLog).FullName!, eventId)
+                      ?? Core.Localization.CompiledLogTemplates.Find(typeof(CoreLog).FullName!, eventId)
+                    : null);
+            AppResources.InstallInto(this);
+            ToolTipOwnerWatch.Install();
             logsDirectory = candidate;
         }
         catch (Exception ex) when (syncIndex < 0 && galleryIndex < 0)
@@ -262,10 +285,10 @@ public partial class App : Application
             return;
         }
 
-        if (galleryIndex >= 0)
+        if (galleryOptions is not null)
         {
             SkipUpdateOnExit();
-            RunGallery(e.Args.Skip(galleryIndex + 1), galleryFixture);
+            RunGallery(galleryOptions, galleryFixture!);
             return;
         }
 
@@ -279,10 +302,7 @@ public partial class App : Application
 
         try
         {
-            var settingsPath = Path.Combine(AppStorage.DataDirectory, TomlSettingsFile.PrimaryFileName);
-            var freshProfile = !AppStorage.HasSettings(AppStorage.DataDirectory);
-            ISettingsStore settings = new SettingsStore(settingsPath);
-            _settings = settings;
+            var settings = _settings!;
 
             if (freshProfile)
             {
@@ -301,7 +321,7 @@ public partial class App : Application
                 if (AdminElevation.TryRestartAsAdmin())
                 {
                     SkipUpdateOnExit();
-                    Log.Information("Перезапуск с правами администратора по настройке запуска");
+                    _logger.AppRestartingElevated();
                     Shutdown();
                     return;
                 }
@@ -316,18 +336,18 @@ public partial class App : Application
 
             ViewLocator.InstallIntoApplication();
 
-            Log.Information("{Marker}...", AppInfo.SessionStartMarker);
+            _logger.AppSessionStarted();
 
-            splash = new(AppInfo.Name, AppInfo.Version, $"Запуск {AppInfo.Name}", 2, _logging.CreateLogger<StartupSplash>());
+            splash = new(AppInfo.Name, AppInfo.Version, Strings.Format_App_SplashStarting(AppInfo.Name), 2, _logging.CreateLogger<StartupSplash>());
 
-            using (splash.StartSpan("Подготовка сервисов..."))
+            using (splash.StartSpan(Strings.App_SplashPrepareServices))
             {
                 _services = ConfigureServices(settings, _logging);
             }
 
             ReportSettingsWriteFailures(settings, _services);
 
-            using (splash.StartSpan("Открытие главного окна..."))
+            using (splash.StartSpan(Strings.App_SplashOpeningWindow))
             {
                 var window = _services.GetRequiredService<MainWindow>();
                 MainWindow = window;
@@ -492,12 +512,12 @@ public partial class App : Application
     private void ReportStartupFailure(Exception exception, string? logsDirectory)
     {
         SkipUpdateOnExit();
-        Log.Fatal(exception, $"{AppInfo.Name}.Wpf не смог запуститься");
+        _logger?.AppStartupFailed(exception);
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         var text = StartupFailureNote.Describe(exception, logsDirectory);
-        var caption = $"{AppInfo.Name} – ошибка запуска";
+        var caption = Strings.Format_App_StartupFailureTitle(AppInfo.Name);
 
         try
         {
@@ -522,12 +542,12 @@ public partial class App : Application
             logger.SettingsWriteFailed(failure.Exception, failure.FilePath);
 
             dispatcher.Invoke(() => notifier.Notify(
-                $"Настройка не сохранена: файл «{failure.FilePath}» не записан. Значение осталось только в окне и пропадёт при следующем запуске.",
+                Strings.Format_App_SettingsWriteFailed(failure.FilePath),
                 StatusSeverity.Error));
         };
     }
 
-    private static async Task RestoreNetworkDrivesAsync(NetworkDriveRestore networkDrives, ScanViewModel scan, IUiDispatcher uiDispatcher)
+    private async Task RestoreNetworkDrivesAsync(NetworkDriveRestore networkDrives, ScanViewModel scan, IUiDispatcher uiDispatcher)
     {
         try
         {
@@ -545,11 +565,11 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Сетевые диски пользователя в сеансе администратора не переподключены");
+            _logger?.AppDriveRestoreFailed(ex);
         }
     }
 
-    private static async Task AskAboutAdministratorAsync(ServiceProvider services, bool elevationRefused)
+    private async Task AskAboutAdministratorAsync(ServiceProvider services, bool elevationRefused)
     {
         var isElevated = AdminElevation.IsElevated;
         var scan = services.GetRequiredService<ScanViewModel>();
@@ -557,22 +577,22 @@ public partial class App : Application
         var notifier = services.GetRequiredService<ToastNotifier>();
         var welcomePending = scan.FirstRun.IsVisible;
 
-        Log.Information(isElevated ? "Приложение запущено от имени администратора" : "Приложение запущено без прав администратора");
+        _logger?.AppElevationState(isElevated);
 
         if (elevationRefused)
         {
-            Log.Information("Повышение прав при запуске отклонено пользователем, работа продолжается без прав администратора");
+            _logger?.AppElevationDeclined();
         }
         else
         {
             switch (AdminStartupPrompt.Decide(isElevated, welcomePending, shell.StartupAdmin))
             {
                 case StartupAdminAction.WelcomeCard:
-                    Log.Information("Первый запуск: вместо вопроса о правах администратора показана карточка первого запуска");
+                    _logger?.AppElevationWelcome();
                     break;
 
                 case StartupAdminAction.None when !isElevated:
-                    Log.Information("Предупреждение о запуске без прав администратора отключено в настройках");
+                    _logger?.AppElevationPromptDisabled();
                     break;
             }
         }
@@ -584,19 +604,16 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Вопрос о правах администратора не показан");
+            _logger?.AppElevationPromptFailed(ex);
         }
     }
 
-    private void RunGallery(IEnumerable<string> args, GalleryFixture? preparedFixture)
+    private void RunGallery(GalleryOptions options, GalleryFixture fixture)
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         AppThemes.Register(typeof(App).Assembly);
         AppThemes.Packages.RegisterInstalled();
-
-        var directory = Path.Combine(AppStorage.DataDirectory, GalleryRunner.FolderName);
-        var options = GalleryOptions.Parse(args, directory);
 
         _ = Dispatcher.InvokeAsync(async () =>
         {
@@ -604,7 +621,6 @@ public partial class App : Application
 
             try
             {
-                var fixture = preparedFixture ?? GalleryFixtures.Create();
                 var settingsPath = Path.Combine(fixture.Root, TomlSettingsFile.PrimaryFileName);
                 ISettingsStore settings = new SettingsStore(settingsPath);
                 _settings = settings;
@@ -625,7 +641,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                Log.Fatal(ex.Unwrap(), "Галерея не отрисована");
+                _logger?.AppGalleryFailed(ex.Unwrap());
             }
 
             Shutdown(exitCode);
@@ -645,7 +661,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "Автосинхронизация не смогла запуститься");
+            _logger?.AppScheduledSyncFailed(ex);
         }
 
         Shutdown(exitCode);
@@ -654,14 +670,14 @@ public partial class App : Application
     private void AttachExceptionHandlers(string logsDirectory)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            Log.Fatal(args.ExceptionObject as Exception, "Необработанное исключение домена");
+            _logger?.AppUnhandledDomainException(args.ExceptionObject as Exception);
 
         DispatcherUnhandledException += (_, args) =>
         {
-            Log.Error(args.Exception, "Необработанное исключение UI-потока");
+            _logger?.AppUnhandledUiException(args.Exception);
             StyledMessageBox.Show(
                 UnexpectedErrorNote.Describe(logsDirectory),
-                "Ошибка",
+                Strings.App_UnexpectedErrorTitle,
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 

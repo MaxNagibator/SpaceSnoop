@@ -19,7 +19,7 @@ internal static class OverviewNarrative
     {
         var incomplete = DescribeIncomplete(rows);
         var network = permanentNetwork
-            ? $"{SyncPlanNarrative.NetworkDeleteWarning}. Перед запуском каталоги будут сравнены заново."
+            ? Strings.Format_Overview_Batch_NetworkDelete(SyncPlanNarrative.NetworkDeleteWarning)
             : null;
 
         return string.Join(
@@ -111,12 +111,12 @@ internal static class OverviewNarrative
 
     internal static string DescribeCompared((int Compared, int Failed, int Skipped) tally)
     {
-        return $"Сравнено пар: {tally.Compared}, ошибок: {tally.Failed}, пропущено: {tally.Skipped}";
+        return Strings.Format_Overview_Narrative_Compared(tally.Compared, tally.Failed, tally.Skipped);
     }
 
     internal static string DescribeSynced((int Synced, int Failed, int Skipped) tally)
     {
-        return $"Синхронизировано профилей: {tally.Synced}, c ошибками: {tally.Failed}, пропущено: {tally.Skipped}";
+        return Strings.Format_Overview_Narrative_Synced(tally.Synced, tally.Failed, tally.Skipped);
     }
 
     internal static IReadOnlyList<ConfirmLine> BuildRowLines(OverviewRowViewModel row, PlannedActions? planned, bool permanentNetwork = false)
@@ -129,8 +129,8 @@ internal static class OverviewNarrative
         ];
 
         var fallback = permanentNetwork
-            ? "Файлы будут скопированы по направлению профиля, удаления на сетевом хранилище – безвозвратно."
-            : "Файлы будут скопированы по направлению профиля, удаления – в корзину.";
+            ? Strings.Overview_Narrative_RowFallbackPerm
+            : Strings.Overview_Narrative_RowFallbackBin;
         AddPlanLines(lines, planned, fallback, permanentNetwork);
 
         return lines;
@@ -138,18 +138,18 @@ internal static class OverviewNarrative
 
     internal static IReadOnlyList<ConfirmLine> BuildBatchLines(int count, int excluded, PlannedActions? planned, bool permanentNetwork = false)
     {
-        List<ConfirmLine> lines = [new ConfirmMetricLine("Профилей в пакете", $"{count:N0}", string.Empty)];
+        List<ConfirmLine> lines = [new ConfirmMetricLine(Strings.Overview_Narrative_BatchProfilesMetric, $"{count:N0}", string.Empty)];
 
         if (excluded > 0)
         {
-            lines.Add(new ConfirmMetricLine("Исключено", $"{excluded:N0}", string.Empty, ConfirmMetricTone.Sub));
+            lines.Add(new ConfirmMetricLine(Strings.Overview_Narrative_BatchExcludedMetric, $"{excluded:N0}", string.Empty, ConfirmMetricTone.Sub));
         }
 
         lines.Add(new ConfirmGapLine());
 
         var fallback = permanentNetwork
-            ? "Файлы будут скопированы по направлению каждого профиля, удаления на сетевом хранилище – безвозвратно."
-            : "Файлы будут скопированы по направлению каждого профиля, удаления – в корзину.";
+            ? Strings.Overview_Narrative_BatchFallbackPerm
+            : Strings.Overview_Narrative_BatchFallbackBin;
         AddPlanLines(lines, planned, fallback, permanentNetwork);
 
         return lines;
@@ -167,9 +167,9 @@ internal static class OverviewNarrative
             return null;
         }
 
-        var tail = affected.Count > 1 ? $" и ещё {Plural.Format(affected.Count - 1, "профиль", "профиля", "профилей")}" : string.Empty;
+        var tail = affected.Count > 1 ? Strings.Format_Overview_Batch_AndMore(Plural.Word(affected.Count - 1, Strings.Format_Schedule_Batch_ProfilePlural(affected.Count - 1))) : string.Empty;
 
-        return $"Сравнение неполное у профиля «{affected[0]}»{tail}. Удаления в непрочитанных ветках отключены.";
+        return Strings.Format_Overview_Narrative_Incomplete(affected[0], tail);
     }
 
     internal static (string Message, StatusSeverity Severity) DescribeOutcome(string caption, int ok, int failed)

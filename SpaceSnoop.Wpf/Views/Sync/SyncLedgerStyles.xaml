@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:conv="clr-namespace:SpaceSnoop.Wpf.Converters"
                     xmlns:icons="https://schemas.keepshell.dev/wpf">
     <conv:FractionToWidthConverter x:Key="FractionToWidth" />
@@ -17,7 +18,7 @@
         <Setter Property="Margin"
                 Value="8,0,0,0" />
         <Setter Property="ToolTip"
-                Value="Каталогов с таким же статусом (файлы внутри посчитаны отдельно)" />
+                Value="{x:Static l:Strings.Sync_Ledger_DirTallyTip}" />
     </Style>
 
     <Style x:Key="DirTallyValue"

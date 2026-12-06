@@ -24,9 +24,9 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     public IReadOnlyList<SegmentOption> Sections { get; } =
     [
-        new(PackIconLucideKind.Trash2, "Windows", "Временные файлы, кэши и корзина"),
-        new(PackIconLucideKind.Container, "Docker", "Образы, контейнеры, тома и кэш сборки"),
-        new(PackIconLucideKind.Wrench, "Разработка", "Кэши NuGet и артефакты проектов .NET"),
+        new(PackIconLucideKind.Trash2, "Windows", Strings.Cleanup_Section_WindowsTip),
+        new(PackIconLucideKind.Container, "Docker", Strings.Cleanup_Section_DockerTip),
+        new(PackIconLucideKind.Wrench, Strings.Cleanup_Section_Dev, Strings.Cleanup_Section_DevTip),
     ];
 
     public bool IsDockerActive
@@ -47,7 +47,7 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     public IReadOnlyList<IPageStatus> Operations { get; }
 
-    public string PageTitle => "Очистка";
+    public string PageTitle => Strings.Shell_Nav_Cleanup;
 
     public string PageDescription => ActiveHeader.PageDescription;
 
@@ -140,7 +140,7 @@ public sealed partial class CleanupPageViewModel : ObservableObject, IPageHeader
 
     private void UpdateElapsed()
     {
-        ElapsedText = $"Время фоновой работы: {_activityWatch.Elapsed:hh\\:mm\\:ss}";
+        ElapsedText = Strings.Format_Cleanup_ElapsedText($"{_activityWatch.Elapsed:hh\\:mm\\:ss}");
     }
 
     private void NotifyProxied()

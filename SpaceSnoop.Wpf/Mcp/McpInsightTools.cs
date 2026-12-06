@@ -64,7 +64,9 @@ internal sealed class McpInsightTools(
 
     public string GetPerformance(int historySeconds, int historyPoints)
     {
-        logger.McpToolInvoked("get_performance", historySeconds > 0 ? $"история за {historySeconds} с, точек до {historyPoints}" : "-");
+        logger.McpToolInvoked(
+            "get_performance",
+            historySeconds > 0 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "history {0} s, max points {1}", historySeconds, historyPoints) : "-");
 
         var snapshot = performance.Snapshot;
 
@@ -80,11 +82,11 @@ internal sealed class McpInsightTools(
                 Math.Round(snapshot.UiPeakMs, 1),
                 Math.Round(snapshot.UiAverageMs, 1),
                 snapshot.ManagedBytes,
-                SizeFormatter.Format(snapshot.ManagedBytes),
+                SizeFormatter.FormatEnglish(snapshot.ManagedBytes),
                 snapshot.WorkingSetBytes,
-                SizeFormatter.Format(snapshot.WorkingSetBytes),
+                SizeFormatter.FormatEnglish(snapshot.WorkingSetBytes),
                 snapshot.WorkingSetPeakBytes,
-                SizeFormatter.Format(snapshot.WorkingSetPeakBytes),
+                SizeFormatter.FormatEnglish(snapshot.WorkingSetPeakBytes),
                 snapshot.Gen0Collections,
                 snapshot.Gen1Collections,
                 snapshot.Gen2Collections,
@@ -102,7 +104,7 @@ internal sealed class McpInsightTools(
     {
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("docker_usage", $"объекты {includeObjects}, записей до {entryLimit}");
+        logger.McpToolInvoked("docker_usage", string.Format(System.Globalization.CultureInfo.InvariantCulture, "objects {0}, max entries {1}", includeObjects, entryLimit));
 
         var snapshot = await docker.GetSnapshotAsync(cancellationToken).ConfigureAwait(false);
 

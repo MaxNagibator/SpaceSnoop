@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanInspectorRail"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
@@ -26,14 +27,14 @@
             <Button Style="{StaticResource Button.Ghost}"
                     Command="{Binding ToggleInspectorCollapsedCommand}"
                     Padding="6,6"
-                    ToolTip="Развернуть панель деталей"
-                    AutomationProperties.Name="Развернуть панель деталей">
+                    ToolTip="{x:Static l:Strings.Scan_Inspector_ExpandTip}"
+                    AutomationProperties.Name="{x:Static l:Strings.Scan_Inspector_ExpandTip}">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.PanelRightOpen}"
                                           Width="16"
                                           Height="16" />
             </Button>
 
-            <TextBlock Text="Детали"
+            <TextBlock Text="{x:Static l:Strings.Scan_Common_DetailsTitle}"
                        Style="{StaticResource Caption}"
                        Margin="0,12,0,0"
                        HorizontalAlignment="Center">
@@ -65,8 +66,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.OpenInExplorerCommand}"
-                        ToolTip="Открыть в проводнике"
-                        AutomationProperties.Name="Открыть в проводнике"
+                        ToolTip="{x:Static l:Strings.Scan_Common_OpenExplorer}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_OpenExplorer}"
                         Visibility="{Binding IsSingleSelection, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.ExternalLink}"
                                               Width="16"
@@ -76,8 +77,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.IgnoreCommand}"
-                        ToolTip="Игнорировать"
-                        AutomationProperties.Name="Игнорировать"
+                        ToolTip="{x:Static l:Strings.Scan_Common_Ignore}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_Ignore}"
                         Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.EyeOff}"
                                               Width="16"
@@ -87,7 +88,7 @@
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.UnignoreCommand}"
                         ToolTip="{Binding Node.EffectiveUnignoreCaption}"
-                        AutomationProperties.Name="Снять игнорирование"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Node_Unignore}"
                         Visibility="{Binding Node.CanUnignoreSelection, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Eye}"
                                               Width="16"
@@ -96,8 +97,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.MarkDeletedCommand}"
-                        ToolTip="Пометить на удаление"
-                        AutomationProperties.Name="Пометить на удаление"
+                        ToolTip="{x:Static l:Strings.Scan_Common_MarkDelete}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_MarkDelete}"
                         Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                               Width="16"
@@ -107,8 +108,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.UnmarkDeletedCommand}"
-                        ToolTip="Снять пометку на удаление"
-                        AutomationProperties.Name="Снять пометку на удаление"
+                        ToolTip="{x:Static l:Strings.Scan_Common_UnmarkDelete}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_UnmarkDelete}"
                         Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
@@ -118,8 +119,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.MarkContentsDeletedCommand}"
-                        ToolTip="Пометить содержимое (папка останется)"
-                        AutomationProperties.Name="Пометить содержимое"
+                        ToolTip="{x:Static l:Strings.Scan_Common_MarkContentsFull}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_MarkContents}"
                         Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderX}"
                                               Width="16"
@@ -129,8 +130,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding Node.UnmarkContentsCommand}"
-                        ToolTip="Снять пометку с содержимого"
-                        AutomationProperties.Name="Снять пометку с содержимого"
+                        ToolTip="{x:Static l:Strings.Scan_Common_UnmarkContents}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_UnmarkContents}"
                         Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
@@ -142,8 +143,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding CopyPathCommand}"
-                        ToolTip="Копировать путь"
-                        AutomationProperties.Name="Копировать путь">
+                        ToolTip="{x:Static l:Strings.Scan_Node_CopyPath}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Node_CopyPath}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Copy}"
                                               Width="16"
                                               Height="16" />
@@ -151,8 +152,8 @@
 
                 <Button Style="{StaticResource RailAction}"
                         Command="{Binding CopyDetailsCommand}"
-                        ToolTip="Копировать детали"
-                        AutomationProperties.Name="Копировать детали">
+                        ToolTip="{x:Static l:Strings.Scan_Common_CopyDetails}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Common_CopyDetails}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clipboard}"
                                               Width="16"
                                               Height="16" />
@@ -168,8 +169,8 @@
                 <Button x:Name="MoreButton"
                         Style="{StaticResource RailAction}"
                         Click="OnMoreClick"
-                        ToolTip="Действия с выбранным узлом"
-                        AutomationProperties.Name="Ещё действия">
+                        ToolTip="{x:Static l:Strings.Scan_Inspector_MoreTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Inspector_MoreName}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Ellipsis}"
                                               Width="16"
                                               Height="16" />
@@ -196,7 +197,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.ExternalLink}"
                                                                   Foreground="{DynamicResource State.InfoText}" />
-                                        <TextBlock Text="Открыть в проводнике"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_OpenExplorer}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -211,7 +212,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.EyeOff}" />
-                                        <TextBlock Text="Игнорировать"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_Ignore}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -236,7 +237,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.Trash2}"
                                                                   Foreground="{DynamicResource State.ErrorText}" />
-                                        <TextBlock Text="Пометить на удаление"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_MarkDelete}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -249,7 +250,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.RotateCcw}"
                                                                   Foreground="{DynamicResource State.SuccessText}" />
-                                        <TextBlock Text="Снять пометку на удаление"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkDelete}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -262,7 +263,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.FolderX}"
                                                                   Foreground="{DynamicResource State.ErrorText}" />
-                                        <TextBlock Text="Пометить содержимое (папка останется)"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_MarkContentsFull}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -275,7 +276,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.RotateCcw}"
                                                                   Foreground="{DynamicResource State.SuccessText}" />
-                                        <TextBlock Text="Снять пометку с содержимого"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkContents}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -289,7 +290,7 @@
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.Copy}" />
                                         <TextBlock
-                                            Text="{Binding Node.CopyPathCaption, FallbackValue='Копировать путь'}"
+                                            Text="{Binding Node.CopyPathCaption, FallbackValue={x:Static l:Strings.Scan_Node_CopyPath}}"
                                             VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>
@@ -300,7 +301,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                                                   Glyph="{x:Static icons:IconKind.Clipboard}" />
-                                        <TextBlock Text="Копировать детали"
+                                        <TextBlock Text="{x:Static l:Strings.Scan_Common_CopyDetails}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </MenuItem.Header>

@@ -27,7 +27,7 @@ public sealed partial class DeveloperCleanupViewModel
                 Caches.Add(row);
             }
 
-            StatusText = "Пример результатов замера. Очистка в демонстрации недоступна.";
+            StatusText = Strings.Cleanup_Dev_DemoResults;
             NotifySelection();
         });
     }

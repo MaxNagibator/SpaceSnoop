@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Cleanup.CleanupTargetList"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Cleanup"
              xmlns:conv="clr-namespace:SpaceSnoop.Wpf.Converters"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
@@ -67,7 +68,7 @@
 
     <Border Style="{StaticResource Card}">
         <StackPanel>
-            <TextBlock Text="Что можно освободить"
+            <TextBlock Text="{x:Static l:Strings.Cleanup_Targets_Heading}"
                        Style="{StaticResource SectionTitle}"
                        Margin="0,0,0,10" />
 
@@ -156,7 +157,7 @@
                                         CornerRadius="{DynamicResource Radius.S}"
                                         VerticalAlignment="Center"
                                         Visibility="{Binding ShowShare, Converter={StaticResource BoolToVisibility}}"
-                                        ToolTip="Доля от того, что можно очистить">
+                                        ToolTip="{x:Static l:Strings.Cleanup_Targets_ShareTip}">
                                     <Rectangle HorizontalAlignment="Left"
                                                Height="3"
                                                RadiusX="4"
@@ -209,8 +210,8 @@
                                         <Button Style="{StaticResource Button.Icon}"
                                                 Command="{Binding DataContext.MeasureOneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
-                                                AutomationProperties.Name="Замерить заново"
-                                                ToolTip="Замерить заново">
+                                                AutomationProperties.Name="{x:Static l:Strings.Cleanup_Targets_Rescan}"
+                                                ToolTip="{x:Static l:Strings.Cleanup_Targets_Rescan}">
                                             <icons:VectorIcon
                                                 Glyph="{x:Static icons:IconKind.RefreshCw}"
                                                 Width="15"
@@ -220,8 +221,8 @@
                                                 Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 IsEnabled="{Binding HasPath}"
-                                                AutomationProperties.Name="Открыть папку"
-                                                ToolTip="Открыть папку">
+                                                AutomationProperties.Name="{x:Static l:Strings.Cleanup_Targets_OpenFolder}"
+                                                ToolTip="{x:Static l:Strings.Cleanup_Targets_OpenFolder}">
                                             <icons:VectorIcon
                                                 Glyph="{x:Static icons:IconKind.FolderOpen}"
                                                 Width="15"
@@ -234,8 +235,8 @@
                                             Margin="14,0,0,0"
                                             CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanClean}"
-                                            AutomationProperties.Name="Очистить"
-                                            ToolTip="Очистить безвозвратно">
+                                            AutomationProperties.Name="{x:Static l:Strings.Cleanup_Targets_CleanName}"
+                                            ToolTip="{x:Static l:Strings.Cleanup_Targets_CleanTip}">
                                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                                   Width="15"
                                                                   Height="15" />
@@ -251,10 +252,10 @@
                                         CommandParameter="{Binding}"
                                         Visibility="{Binding ShowSystemTool, Converter={StaticResource BoolToVisibility}}"
                                         IsEnabled="{Binding IsUnsupported}"
-                                        AutomationProperties.Name="Открыть «Очистку диска» Windows"
-                                        ToolTip="Открыть «Очистку диска» Windows – она умеет удалять предыдущую установку">
+                                        AutomationProperties.Name="{x:Static l:Strings.Cleanup_Targets_DiskCleanupName}"
+                                        ToolTip="{x:Static l:Strings.Cleanup_Targets_DiskCleanupTip}">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Очистка диска Windows"
+                                        <TextBlock Text="{x:Static l:Strings.Cleanup_Targets_DiskCleanup}"
                                                    Margin="0,0,6,0" />
                                         <icons:VectorIcon
                                             Glyph="{x:Static icons:IconKind.ExternalLink}"

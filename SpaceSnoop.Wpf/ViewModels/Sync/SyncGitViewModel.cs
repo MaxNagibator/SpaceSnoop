@@ -101,7 +101,7 @@ public sealed partial class SyncGitViewModel : ObservableObject
         {
             if (LeftState is null || RightState is null)
             {
-                return "одна сторона не репозиторий";
+                return Strings.Sync_Git_OneNotRepo;
             }
 
             if (!LeftState.HasCommits || !RightState.HasCommits)
@@ -113,10 +113,10 @@ public sealed partial class SyncGitViewModel : ObservableObject
             {
                 var newer = DescribeNewer(LeftState.CommittedAt, RightState.CommittedAt);
 
-                return newer.Length == 0 ? "разные коммиты" : $"разные коммиты, {newer}";
+                return newer.Length == 0 ? Strings.Sync_Git_DifferentCommits : Strings.Format_Sync_Git_DifferentCommitsWithNewer(newer);
             }
 
-            return LeftState.IsDirty || RightState.IsDirty ? "тот же коммит, есть изменения" : "синхронны";
+            return LeftState.IsDirty || RightState.IsDirty ? Strings.Sync_Git_SameCommitDirty : Strings.Sync_Git_SameCommitClean;
         }
     }
 
@@ -132,9 +132,9 @@ public sealed partial class SyncGitViewModel : ObservableObject
 
     public bool RightGitLogEmpty => _gitHistoryLoaded && RightGitLog.Count == 0;
 
-    public string LeftGitLogEmptyText => LeftState is null ? "не репозиторий" : SyncGitText.NoCommits;
+    public string LeftGitLogEmptyText => LeftState is null ? Strings.Sync_Git_NotRepo : SyncGitText.NoCommits;
 
-    public string RightGitLogEmptyText => RightState is null ? "не репозиторий" : SyncGitText.NoCommits;
+    public string RightGitLogEmptyText => RightState is null ? Strings.Sync_Git_NotRepo : SyncGitText.NoCommits;
 
     public string? GitTooltip
     {
@@ -147,8 +147,7 @@ public sealed partial class SyncGitViewModel : ObservableObject
                 return null;
             }
 
-            return $"Коммит слева: {FormatStamp(left.CommittedAt?.LocalDateTime)}, справа: {FormatStamp(right.CommittedAt?.LocalDateTime)}.{Environment.NewLine}"
-                + "«Новее» – по дате коммита, не по истории веток.";
+            return Strings.Format_Sync_Git_Tooltip(FormatStamp(left.CommittedAt?.LocalDateTime), FormatStamp(right.CommittedAt?.LocalDateTime), Environment.NewLine);
         }
     }
 
@@ -190,9 +189,9 @@ public sealed partial class SyncGitViewModel : ObservableObject
             return string.Empty;
         }
 
-        var side = l > r ? "слева новее" : "справа новее";
+        var side = l > r ? Strings.Sync_Git_LeftNewer : Strings.Sync_Git_RightNewer;
 
-        return $"{side} на {FormatAge((l - r).Duration())}";
+        return Strings.Format_Sync_Git_NewerBy(side, FormatAge((l - r).Duration()));
     }
 
     internal static string FormatStamp(DateTime? value)
@@ -206,24 +205,15 @@ public sealed partial class SyncGitViewModel : ObservableObject
 
         if (days <= 0)
         {
-            return "сегодня";
+            return Strings.Sync_Git_Today;
         }
 
         if (days == 1)
         {
-            return "вчера";
+            return Strings.Sync_Git_Yesterday;
         }
 
-        var word = days % 100 is >= 11 and <= 14
-            ? "дней"
-            : (days % 10) switch
-            {
-                1 => "день",
-                2 or 3 or 4 => "дня",
-                _ => "дней",
-            };
-
-        return $"{days:N0} {word} назад";
+        return Plural.Word(days, Strings.Format_Sync_Git_DaysAgoPlural(days.ToString("N0")));
     }
 
     internal async Task ReadAsync(string left, string right, CancellationToken cancellationToken)
@@ -382,15 +372,15 @@ public sealed partial class SyncGitViewModel : ObservableObject
     {
         if (span.TotalDays >= 1)
         {
-            return $"{(int)span.TotalDays} дн.";
+            return Strings.Format_Sync_Git_AgeDays((int)span.TotalDays);
         }
 
         if (span.TotalHours >= 1)
         {
-            return $"{(int)span.TotalHours} ч.";
+            return Strings.Format_Sync_Git_AgeHours((int)span.TotalHours);
         }
 
-        return span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes} мин." : "<1 мин.";
+        return span.TotalMinutes >= 1 ? Strings.Format_Sync_Git_AgeMinutes((int)span.TotalMinutes) : Strings.Sync_Git_AgeLessThanMinute;
     }
 
     [RelayCommand]

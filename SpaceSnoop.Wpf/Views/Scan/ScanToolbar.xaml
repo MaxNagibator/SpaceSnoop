@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanToolbar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
@@ -40,8 +41,8 @@
                 <Button Command="{Binding OpenPickerCommand}"
                         Margin="0,2,14,2"
                         Visibility="{Binding ShowScanResult, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
-                        ToolTip="Выбрать другой диск или каталог"
-                        AutomationProperties.Name="{Binding SelectedDrive, StringFormat='Цель сканирования: {0}. Выбрать другую'}">
+                        ToolTip="{x:Static l:Strings.Scan_Toolbar_ChangeTargetTip}"
+                        AutomationProperties.Name="{Binding SelectedDrive, StringFormat={x:Static l:Strings.Scan_Toolbar_TargetNameFormat}}">
                     <Button.Style>
                         <Style TargetType="Button"
                                BasedOn="{StaticResource Button.Secondary}">
@@ -84,14 +85,14 @@
                             <Setter Property="Command"
                                     Value="{Binding StartCommand}" />
                             <Setter Property="AutomationProperties.Name"
-                                    Value="Сканировать" />
+                                    Value="{x:Static l:Strings.Scan_Toolbar_Scan}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsScanning}"
                                              Value="True">
                                     <Setter Property="Command"
                                             Value="{Binding StopCommand}" />
                                     <Setter Property="AutomationProperties.Name"
-                                            Value="Остановить сканирование" />
+                                            Value="{x:Static l:Strings.Scan_Toolbar_StopName}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -102,12 +103,12 @@
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Text"
-                                                Value="Посчитать занятое место в выбранном каталоге" />
+                                                Value="{x:Static l:Strings.Scan_Toolbar_ScanTip}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsScanning}"
                                                          Value="True">
                                                 <Setter Property="Text"
-                                                        Value="Остановить сканирование (Esc)" />
+                                                        Value="{x:Static l:Strings.Scan_Toolbar_StopTip}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -123,7 +124,7 @@
                                                       Height="15"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Сканировать" />
+                            <TextBlock Text="{x:Static l:Strings.Scan_Toolbar_Scan}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal"
                                     Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
@@ -132,7 +133,7 @@
                                                       Height="13"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Остановить" />
+                            <TextBlock Text="{x:Static l:Strings.Scan_Toolbar_Stop}" />
                         </StackPanel>
                     </Grid>
                 </Button>
@@ -141,15 +142,15 @@
                         Command="{Binding ExportFullScanCommand}"
                         Margin="8,2,0,2"
                         Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
-                        ToolTip="Сохранить полный результат сканирования в JSON"
-                        AutomationProperties.Name="Сохранить полный результат сканирования">
+                        ToolTip="{x:Static l:Strings.Scan_Toolbar_ExportTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.Scan_Toolbar_ExportName}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.FileBraces}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Сохранить скан"
+                        <TextBlock Text="{x:Static l:Strings.Scan_Export_SaveTitle}"
                                    VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -177,7 +178,7 @@
                         Command="{Binding ResetIgnoredCommand}"
                         Margin="0,0,8,0"
                         Visibility="{Binding HasIgnoredItems, Converter={StaticResource BoolToVisibility}}"
-                        ToolTip="Снять все пометки игнорирования. Общая сводка сканирования включает игнорируемые элементы.">
+                        ToolTip="{x:Static l:Strings.Scan_Toolbar_ResetIgnoredTip}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Eye}"
                                                   Width="14"
@@ -191,7 +192,7 @@
                 <Button Style="{StaticResource Button.Destructive}"
                         Command="{Binding Marks.DeleteMarkedCommand}"
                         ToolTip="{Binding Marks.DeleteHint}"
-                        AutomationProperties.Name="{Binding Marks.MarkedCount, StringFormat='Удалить помеченное: {0}'}"
+                        AutomationProperties.Name="{Binding Marks.MarkedCount, StringFormat={x:Static l:Strings.Scan_Toolbar_DeleteMarkedNameFormat}}"
                         Visibility="{Binding Marks.HasMarked, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
@@ -199,7 +200,7 @@
                                                   Height="14"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding Marks.MarkedCount, StringFormat='Удалить ({0:N0})'}"
+                        <TextBlock Text="{Binding Marks.MarkedCount, StringFormat={x:Static l:Strings.Scan_Toolbar_DeleteButtonFormat}}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>

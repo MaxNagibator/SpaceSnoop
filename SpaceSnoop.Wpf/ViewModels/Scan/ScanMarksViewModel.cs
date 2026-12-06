@@ -37,8 +37,8 @@ public sealed partial class ScanMarksViewModel : ObservableObject
     public bool HasMarked => MarkedCount > 0;
 
     public string DeleteHint => HasMarked
-        ? $"Переместить в корзину: {MarkedCount} {Plural.Word(MarkedCount, "объект", "объекта", "объектов")}, ≈{MarkedSizeText}"
-        : "Пометьте файлы и папки через меню правой кнопки мыши или панель «Детали», чтобы удалить их в корзину";
+        ? Strings.Format_Scan_Marks_DeleteHint(MarkedCount, Plural.Word(MarkedCount, Strings.Scan_Inspector_ObjectWord), MarkedSizeText)
+        : Strings.Scan_Marks_DeleteEmptyHint;
 
     internal ScanMarksViewModel(
         IDialogService dialogs,
@@ -272,7 +272,7 @@ public sealed partial class ScanMarksViewModel : ObservableObject
         if (marked.Count == 0)
         {
             _logger.NothingMarkedForDeletion();
-            _dialogs.Info("Удаление", "Нет элементов, помеченных на удаление. Пометьте их через контекстное меню узла.");
+            _dialogs.Info(Strings.Scan_Marks_DeleteDialogTitle, Strings.Scan_Marks_DeleteNothingMarked);
             return;
         }
 

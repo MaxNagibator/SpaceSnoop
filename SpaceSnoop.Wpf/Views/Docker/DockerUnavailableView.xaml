@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Docker.DockerUnavailableView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Docker"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -39,7 +40,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,10,0"
                                           Foreground="{DynamicResource State.WarningText}" />
-                <TextBlock Text="Docker недоступен"
+                <TextBlock Text="{x:Static l:Strings.Docker_Unavailable_Title}"
                            Style="{StaticResource Docker.SectionTitle}"
                            VerticalAlignment="Center" />
             </StackPanel>
@@ -47,7 +48,7 @@
                        Style="{StaticResource TextBlock.Subtle}"
                        TextWrapping="Wrap"
                        Margin="0,8,0,0" />
-            <TextBlock Text="Убедитесь, что Docker Desktop установлен и запущен, затем обновите."
+            <TextBlock Text="{x:Static l:Strings.Docker_Unavailable_Desc}"
                        Style="{StaticResource TextBlock.Subtle}"
                        Foreground="{DynamicResource Fg.Muted}"
                        TextWrapping="Wrap"
@@ -60,7 +61,7 @@
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.RefreshCw}"
                                               Style="{StaticResource Docker.ActionButtonContent}" />
-                    <TextBlock Text="Обновить"
+                    <TextBlock Text="{x:Static l:Strings.Docker_RefreshButton}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

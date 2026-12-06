@@ -35,9 +35,14 @@ internal static class McpFormat
 
     public static string DescribeWindow(PerformanceSnapshot snapshot)
     {
-        return snapshot.SampleCount == 0
-            ? "замеров ещё нет"
-            : $"последние {snapshot.ObservedSpanSeconds:N1} с ({Plural.Format(snapshot.SampleCount, "замер", "замера", "замеров")}), история – отдельно по historySeconds";
+        if (snapshot.SampleCount == 0)
+        {
+            return Strings.English.Mcp_Format_NoSamples;
+        }
+
+        var sampleCount = $"{snapshot.SampleCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(snapshot.SampleCount == 1 ? "sample" : "samples")}";
+        return Strings.English.Format_Mcp_Format_WindowSamples(snapshot.ObservedSpanSeconds.ToString("N1", System.Globalization.CultureInfo.InvariantCulture),
+            sampleCount);
     }
 
     public static McpPerformanceHistory DescribeHistory(PerformanceHistory history, int requestedSeconds, int requestedPoints)
@@ -78,12 +83,12 @@ internal static class McpFormat
             operation.Name,
             operation.Items,
             operation.Bytes,
-            SizeFormatter.Format(operation.Bytes),
+            SizeFormatter.FormatEnglish(operation.Bytes),
             Math.Round(operation.Elapsed.TotalSeconds, 1),
             operation.ItemsPerSecond is { } items ? Math.Round(items, 1) : null,
             !operation.LogicalBytes && operation.BytesPerSecond is { } bytes ? Math.Round(bytes, 1) : null,
             operation.Remaining() is { } remaining ? Math.Round(remaining.TotalSeconds, 1) : null,
-            PerformanceText.Operation(operation) ?? operation.Name);
+            PerformanceText.Operation(operation, english: true) ?? operation.Name);
     }
 
     public static McpDrive DescribeDrive(DriveInfo drive)
@@ -104,7 +109,7 @@ internal static class McpFormat
                     "–",
                     "–",
                     "–",
-                    "диск не готов");
+                    Strings.English.Mcp_Format_DriveNotReady);
             }
 
             var total = drive.TotalSize;
@@ -120,9 +125,9 @@ internal static class McpFormat
                 total,
                 free,
                 used,
-                SizeFormatter.Format(total),
-                SizeFormatter.Format(free),
-                SizeFormatter.Format(used),
+                SizeFormatter.FormatEnglish(total),
+                SizeFormatter.FormatEnglish(free),
+                SizeFormatter.FormatEnglish(used),
                 null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
@@ -148,10 +153,10 @@ internal static class McpFormat
         return state switch
         {
             SyncVerifyState.Completed when errorCount > 0 =>
-                "проверка прошла до конца, но идёт она только по применённым действиям: пути из errors не проверялись, там расхождение осталось",
-            SyncVerifyState.Completed => "проверка прошла до конца: пустой mismatches означает, что каталоги сошлись",
-            SyncVerifyState.Interrupted => "проверка прервана: часть путей не проверена, пустой mismatches ничего не доказывает",
-            _ => "проверка выключена настройкой: сходимость не проверялась",
+                Strings.English.Mcp_Format_VerifyWithErrors,
+            SyncVerifyState.Completed => Strings.English.Mcp_Format_VerifyCompleted,
+            SyncVerifyState.Interrupted => Strings.English.Mcp_Format_VerifyInterrupted,
+            _ => Strings.English.Mcp_Format_VerifyDisabled,
         };
     }
 
@@ -159,18 +164,18 @@ internal static class McpFormat
     {
         return sectionKey switch
         {
-            SectionKey.Scan => "Сканирование",
-            SectionKey.Sync => "Синхронизация",
-            SectionKey.Overview => "Все профили",
-            SectionKey.Schedule => "Расписание",
-            SectionKey.Cleanup => "Очистка",
-            SectionKey.Docker => "Очистка (Docker)",
-            SectionKey.Chat => "Чат",
-            SectionKey.Logs => "Логи",
-            SectionKey.Performance => "Диагностика",
-            SectionKey.About => "О программе",
-            SectionKey.Settings => "Настройки",
-            _ => "неизвестно",
+            SectionKey.Scan => Strings.English.Shell_Nav_Scan,
+            SectionKey.Sync => Strings.English.Shell_Nav_Sync,
+            SectionKey.Overview => Strings.English.Shell_Nav_Overview,
+            SectionKey.Schedule => Strings.English.Shell_Nav_Schedule,
+            SectionKey.Cleanup => Strings.English.Shell_Nav_Cleanup,
+            SectionKey.Docker => Strings.English.Mcp_Format_PageDocker,
+            SectionKey.Chat => Strings.English.Shell_Nav_Chat,
+            SectionKey.Logs => Strings.English.Shell_Nav_Logs,
+            SectionKey.Performance => Strings.English.Shell_Nav_Diagnostics,
+            SectionKey.About => Strings.English.Shell_Nav_About,
+            SectionKey.Settings => Strings.English.Shell_Nav_Settings,
+            _ => Strings.English.Mcp_Format_PageUnknown,
         };
     }
 
@@ -178,16 +183,16 @@ internal static class McpFormat
     {
         return await OverviewPipeline.ClassifyAsync(profile, cancellationToken).ConfigureAwait(false) switch
         {
-            { Status: OverviewRunStatus.Unavailable, Reason: var reason } => reason ?? "каталог недоступен или не задан",
-            { Status: OverviewRunStatus.Overlap, Reason: var reason } => reason ?? "каталоги совпадают или вложены",
+            { Status: OverviewRunStatus.Unavailable, Reason: var reason } =>
+                reason ?? Strings.English.Mcp_Format_UnavailableMissing,
+            { Status: OverviewRunStatus.Overlap, Reason: var reason } =>
+                reason ?? Strings.English.Mcp_Format_UnavailableOverlap,
             _ => null,
         };
     }
 
     public static string? DescribeDeferredNavigation(bool deferred)
     {
-        return deferred
-            ? "Страница подготовлена, но не открыта: идёт разговор в чате. Переход человек сделает кнопкой в ленте – пересказывать путь словами всё равно нужно."
-            : null;
+        return deferred ? Strings.English.Mcp_Format_DeferredNav : null;
     }
 }

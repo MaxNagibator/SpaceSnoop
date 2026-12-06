@@ -28,13 +28,13 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
 
     public IReadOnlyList<SegmentOption> Winners => SyncOptions.Winners;
 
-    public IReadOnlyList<string> Intervals { get; } = ["Ежедневно", "Каждый час", "При входе в систему"];
+    public IReadOnlyList<string> Intervals { get; } = [Strings.Schedule_Interval_Daily, Strings.Schedule_Interval_Hourly, Strings.Schedule_Interval_AtLogon];
 
     public IReadOnlyList<SegmentOption> IntervalOptions { get; } =
     [
-        new(PackIconLucideKind.Calendar, "Ежедневно", "Запускать раз в сутки в указанное время"),
-        new(PackIconLucideKind.Clock, "Каждый час", "Запускать каждый час начиная с указанного времени"),
-        new(PackIconLucideKind.LogIn, "При входе", "Запускать при входе пользователя в систему"),
+        new(PackIconLucideKind.Calendar, Strings.Schedule_Interval_Daily, Strings.Schedule_Interval_DailyTip),
+        new(PackIconLucideKind.Clock, Strings.Schedule_Interval_Hourly, Strings.Schedule_Interval_HourlyTip),
+        new(PackIconLucideKind.LogIn, Strings.Schedule_Interval_AtLogonShort, Strings.Schedule_Interval_AtLogonTip),
     ];
 
     public bool PathSuggest => Settings.GetBool(SettingsKeys.SyncPathSuggest, AppDefaults.SyncPathSuggestDefault);
@@ -47,12 +47,12 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
 
     public bool HasHistory => History.Count > 0;
 
-    public string PageTitle => "Расписание";
+    public string PageTitle => Strings.Shell_Nav_Schedule;
 
     public string PageDescription =>
-        "Профили автосинхронизации через Планировщик Windows: каждый со своими каталогами, направлением и временем запуска.";
+        Strings.Schedule_PageDescription;
 
-    public string? RefreshTooltip => "Обновить статусы и историю";
+    public string? RefreshTooltip => Strings.Schedule_RefreshTooltip;
 
     ICommand IPageRefresh.RefreshCommand => RefreshStatusesCommand;
 
@@ -165,7 +165,7 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         var model = new SyncProfile
         {
             Id = Guid.NewGuid().ToString("N")[..8],
-            Name = $"Профиль {Profiles.Count + 1}",
+            Name = Strings.Format_Schedule_NewProfileName(Profiles.Count + 1),
             Left = (Settings.GetStringValue(SettingsKeys.SyncLeft) ?? string.Empty).Trim(),
             Right = (Settings.GetStringValue(SettingsKeys.SyncRight) ?? string.Empty).Trim(),
             Mode = Settings.GetInt(SettingsKeys.SyncMode),
@@ -248,8 +248,10 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
         {
             var name = string.IsNullOrEmpty(run.Name) ? string.Empty : $" [{run.Name}]";
             var verify = SyncPlanNarrative.DescribeVerify(run.Verify, run.MismatchCount);
-            var cancelled = run.Cancelled ? ", отменено" : string.Empty;
-            var text = $"[{run.Timestamp:yyyy-MM-dd HH:mm:ss}] Автосинхронизация{name}: {run.SuccessCount} успешно, {run.ErrorCount} ошибок{verify}{cancelled}";
+            var cancelled = run.Cancelled ? Strings.SyncLog_CancelledSuffix : string.Empty;
+            var text = Strings.Format_SyncLog_Header(
+                run.Timestamp, Strings.SyncLog_Origin_Scheduled, name,
+                run.SuccessCount, run.ErrorCount, verify, cancelled);
             History.Add(new(text, run.HasErrors));
         }
 

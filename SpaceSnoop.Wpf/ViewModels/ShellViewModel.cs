@@ -7,10 +7,12 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 {
     private static readonly Dictionary<string, string> LegacyTitleToKey = new(StringComparer.OrdinalIgnoreCase)
     {
+#pragma warning disable KSL005
         ["Сканирование"] = SectionKey.Scan,
         ["Синхронизация"] = SectionKey.Sync,
         ["Логи"] = SectionKey.Logs,
         ["О программе"] = SectionKey.About,
+#pragma warning restore KSL005
     };
 
     private readonly NavigationItem _settingsItem;
@@ -51,7 +53,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     public bool IsElevated { get; } = AdminElevation.IsElevated;
 
-    public string ElevationCaption => IsElevated ? "Администратор" : "Обычный режим";
+    public string ElevationCaption => IsElevated ? Strings.Shell_Elevation_Admin : Strings.Shell_Elevation_User;
 
     public override IPageHeader? EffectivePageHeader => Preferences.ShowPageHeader ? CurrentPageHeader : null;
 
@@ -91,25 +93,25 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         Preferences.PropertyChanged += OnPreferencesPropertyChanged;
         AppUpdate = appUpdate;
 
-        var scanItem = new NavigationItem("Сканирование", PackIconLucideKind.HardDrive, scan, key: SectionKey.Scan);
-        var syncItem = new NavigationItem("Синхронизация", PackIconLucideKind.FolderSync, sync, key: SectionKey.Sync)
+        var scanItem = new NavigationItem(Strings.Shell_Nav_Scan, PackIconLucideKind.HardDrive, scan, key: SectionKey.Scan);
+        var syncItem = new NavigationItem(Strings.Settings_Section_Sync, PackIconLucideKind.FolderSync, sync, key: SectionKey.Sync)
         {
             KeepAlive = true,
         };
 
-        var overviewItem = new NavigationItem("Все профили", PackIconLucideKind.LayoutGrid, overview, key: SectionKey.Overview);
-        var scheduleItem = new NavigationItem("Расписание", PackIconLucideKind.CalendarClock, schedule, key: SectionKey.Schedule);
-        var cleanupItem = new NavigationItem("Очистка", PackIconLucideKind.Trash2, cleanup, key: SectionKey.Cleanup);
-        var logsItem = new NavigationItem("Логи", PackIconLucideKind.ScrollText, logs, key: SectionKey.Logs)
+        var overviewItem = new NavigationItem(Strings.Shell_Nav_Overview, PackIconLucideKind.LayoutGrid, overview, key: SectionKey.Overview);
+        var scheduleItem = new NavigationItem(Strings.Shell_Nav_Schedule, PackIconLucideKind.CalendarClock, schedule, key: SectionKey.Schedule);
+        var cleanupItem = new NavigationItem(Strings.Shell_Nav_Cleanup, PackIconLucideKind.Trash2, cleanup, key: SectionKey.Cleanup);
+        var logsItem = new NavigationItem(Strings.Settings_Option_Startup_Logs, PackIconLucideKind.ScrollText, logs, key: SectionKey.Logs)
         {
             StartsGroup = true,
         };
 
-        var performanceItem = new NavigationItem("Диагностика", PackIconLucideKind.Gauge, diagnostics, key: SectionKey.Performance);
-        var aboutItem = new NavigationItem("О программе", PackIconLucideKind.Info, about, key: SectionKey.About);
+        var performanceItem = new NavigationItem(Strings.Shell_Nav_Diagnostics, PackIconLucideKind.Gauge, diagnostics, key: SectionKey.Performance);
+        var aboutItem = new NavigationItem(Strings.Shell_Nav_About, PackIconLucideKind.Info, about, key: SectionKey.About);
 
-        _chatItem = new("Чат", PackIconLucideKind.MessageCircle, chat, key: SectionKey.Chat);
-        _settingsItem = new("Настройки", PackIconLucideKind.Settings, settingsPage, key: SectionKey.Settings);
+        _chatItem = new(Strings.Shell_Nav_Chat, PackIconLucideKind.MessageCircle, chat, key: SectionKey.Chat);
+        _settingsItem = new(Strings.Settings_PageTitle, PackIconLucideKind.Settings, settingsPage, key: SectionKey.Settings);
         _logsItem = logsItem;
         _scanItem = scanItem;
         _syncItem = syncItem;
@@ -219,7 +221,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
             CurrentPageRefresh = page as IPageRefresh;
         }
 
-        StatusText = "Готов";
+        StatusText = Strings.Shell_Status_Ready;
 
         if (value?.Key is { Length: > 0 } key && Sections.Contains(value))
         {

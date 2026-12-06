@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Sync.SyncDiffHeaderBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
@@ -71,8 +72,8 @@
                         MinWidth="0"
                         Padding="9,0"
                         Margin="0,0,8,0"
-                        ToolTip="Развернуть все каталоги в дереве"
-                        AutomationProperties.Name="Развернуть все каталоги"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_ExpandAllTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.Sync_Diff_ExpandAllName}"
                         Visibility="{Binding FlatView, Converter={StaticResource InverseBoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.ChevronsUpDown}"
                                               Width="14"
@@ -82,8 +83,8 @@
                         Command="{Binding CollapseAllCommand}"
                         MinWidth="0"
                         Padding="9,0"
-                        ToolTip="Свернуть все каталоги в дереве"
-                        AutomationProperties.Name="Свернуть все каталоги"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_CollapseAllTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.Sync_Diff_CollapseAllName}"
                         Visibility="{Binding FlatView, Converter={StaticResource InverseBoolToVisibility}}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.ChevronsDownUp}"
                                               Width="14"
@@ -98,8 +99,8 @@
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                          Style="{StaticResource TextBox.IconField}"
                          Tag="{x:Static iconPacks:PackIconLucideKind.Search}"
-                         ToolTip="Фильтр по пути – в дереве оставляет только совпавшие ветки" />
-                <TextBlock Text="Фильтр по пути"
+                         ToolTip="{x:Static l:Strings.Sync_Diff_SearchTip}" />
+                <TextBlock Text="{x:Static l:Strings.Sync_Diff_SearchHint}"
                            Margin="36,0,8,0"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource Fg.Muted}"
@@ -128,14 +129,14 @@
                       MinWidth="150"
                       Margin="8,0,0,0"
                       VerticalAlignment="Center"
-                      ToolTip="Сортировка списка">
-                <ComboBoxItem Content="По пути"
+                      ToolTip="{x:Static l:Strings.Sync_Diff_SortTip}">
+                <ComboBoxItem Content="{x:Static l:Strings.Sync_Diff_SortPath}"
                               Tag="{x:Static vm:SyncSortField.Path}" />
-                <ComboBoxItem Content="По размеру"
+                <ComboBoxItem Content="{x:Static l:Strings.Sync_Diff_SortSize}"
                               Tag="{x:Static vm:SyncSortField.Size}" />
-                <ComboBoxItem Content="По дате"
+                <ComboBoxItem Content="{x:Static l:Strings.Overview_SortDate}"
                               Tag="{x:Static vm:SyncSortField.Modified}" />
-                <ComboBoxItem Content="По статусу"
+                <ComboBoxItem Content="{x:Static l:Strings.Sync_Diff_SortStatus}"
                               Tag="{x:Static vm:SyncSortField.Status}" />
             </ComboBox>
 
@@ -146,8 +147,8 @@
                           Padding="9,0"
                           Margin="8,0,0,0"
                           VerticalAlignment="Center"
-                          ToolTip="Сортировать по убыванию"
-                          AutomationProperties.Name="Сортировать по убыванию">
+                          ToolTip="{x:Static l:Strings.Overview_SortDescTip}"
+                          AutomationProperties.Name="{x:Static l:Strings.Overview_SortDescTip}">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowDownUp}"
                                           Width="14"
                                           Height="14" />
@@ -172,9 +173,9 @@
                 </Grid.ColumnDefinitions>
                 <Button Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Path}"
-                        ToolTip="Сортировать по пути">
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortByPathTip}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Левая"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Left}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByPath, Converter={StaticResource BoolToVisibility}}" />
@@ -184,10 +185,10 @@
                         Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Modified}"
                         Margin="0,0,18,0"
-                        ToolTip="Сортировать по дате изменения"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortByDateTip}"
                         Visibility="{Binding ShowModified, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Дата"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Date}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByModified, Converter={StaticResource BoolToVisibility}}" />
@@ -197,10 +198,10 @@
                         Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Size}"
                         HorizontalAlignment="Right"
-                        ToolTip="Сортировать по размеру"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortBySizeTip}"
                         Visibility="{Binding ShowSizes, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Размер"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Size}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortBySize, Converter={StaticResource BoolToVisibility}}" />
@@ -214,8 +215,8 @@
                                       Height="14"
                                       HorizontalAlignment="Center"
                                       Foreground="{DynamicResource Fg.Muted}"
-                                      ToolTip="Кружок по центру строки задаёт действие синхронизации – клик циклически переключает копирование / пропуск / удаление."
-                                      AutomationProperties.Name="Действие синхронизации" />
+                                      ToolTip="{x:Static l:Strings.Sync_Diff_ActionTip}"
+                                      AutomationProperties.Name="{x:Static l:Strings.Sync_Diff_ActionName}" />
 
             <Grid Grid.Column="2"
                   Margin="8,0,0,0">
@@ -226,9 +227,9 @@
                 </Grid.ColumnDefinitions>
                 <Button Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Path}"
-                        ToolTip="Сортировать по пути">
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortByPathTip}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Правая"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Right}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByPath, Converter={StaticResource BoolToVisibility}}" />
@@ -238,10 +239,10 @@
                         Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Modified}"
                         Margin="0,0,18,0"
-                        ToolTip="Сортировать по дате изменения"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortByDateTip}"
                         Visibility="{Binding ShowModified, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Дата"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Date}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortByModified, Converter={StaticResource BoolToVisibility}}" />
@@ -251,10 +252,10 @@
                         Style="{StaticResource SortHeader}"
                         CommandParameter="{x:Static vm:SyncSortField.Size}"
                         HorizontalAlignment="Right"
-                        ToolTip="Сортировать по размеру"
+                        ToolTip="{x:Static l:Strings.Sync_Diff_SortBySizeTip}"
                         Visibility="{Binding ShowSizes, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Размер"
+                        <TextBlock Text="{x:Static l:Strings.Sync_Diff_Size}"
                                    Style="{StaticResource Caption}" />
                         <icons:VectorIcon Style="{StaticResource SortMark}"
                                                   Visibility="{Binding SortBySize, Converter={StaticResource BoolToVisibility}}" />

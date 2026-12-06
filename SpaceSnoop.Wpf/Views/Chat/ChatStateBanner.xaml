@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Chat.ChatStateBanner"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:chatvm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Chat"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -97,7 +98,7 @@
                             Margin="0,0,8,0"
                             Visibility="{Binding Gates.HasAlternativeCli, Converter={StaticResource BoolToVisibility}}" />
                     <Button Style="{StaticResource Button.Secondary}"
-                            Content="Проверить снова"
+                            Content="{x:Static l:Strings.Chat_Banner_Retry}"
                             Command="{Binding Gates.RecheckCliCommand}" />
                 </StackPanel>
             </StackPanel>
@@ -111,16 +112,16 @@
                     <icons:VectorIcon Style="{StaticResource Chat.BannerIcon}"
                                               Glyph="{x:Static icons:IconKind.ShieldAlert}"
                                               Foreground="{DynamicResource State.InfoText}" />
-                    <TextBlock Text="Нужно согласие на отправку данных"
+                    <TextBlock Text="{x:Static l:Strings.Chat_Banner_ConsentTitle}"
                                FontWeight="{DynamicResource Font.Weight.SemiBold}"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Chat.BannerText}"
                            Text="{Binding Gates.ConsentText}" />
                 <TextBlock Style="{StaticResource Chat.BannerText}"
-                           Text="Продолжение разговора заставляет CLI хранить весь диалог – сообщения и то, что вернули инструменты, то есть пути и размеры с ваших дисков – локально, в своей рабочей папке, привязанной к текущему каталогу запуска." />
+                           Text="{x:Static l:Strings.Chat_Banner_ConsentBody}" />
                 <Button Style="{StaticResource Button.Primary}"
-                        Content="Разрешить"
+                        Content="{x:Static l:Strings.Chat_Banner_Allow}"
                         Command="{Binding Gates.GrantConsentCommand}"
                         HorizontalAlignment="Left"
                         Margin="0,10,0,0" />
@@ -135,14 +136,14 @@
                     <icons:VectorIcon Style="{StaticResource Chat.BannerIcon}"
                                               Glyph="{x:Static icons:IconKind.Unplug}"
                                               Foreground="{DynamicResource State.WarningText}" />
-                    <TextBlock Text="Доступ для агентов выключен"
+                    <TextBlock Text="{x:Static l:Strings.Chat_Banner_AccessOffTitle}"
                                FontWeight="{DynamicResource Font.Weight.SemiBold}"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Chat.BannerText}"
-                           Text="Без него у Шныря нет ни одного инструмента приложения – он не сможет ни просканировать диск, ни посмотреть сравнение." />
+                           Text="{x:Static l:Strings.Chat_Banner_AccessOffBody}" />
                 <Button Style="{StaticResource Button.Primary}"
-                        Content="Включить доступ"
+                        Content="{x:Static l:Strings.Chat_Banner_EnableAccess}"
                         Command="{Binding Gates.EnableMcpCommand}"
                         HorizontalAlignment="Left"
                         Margin="0,10,0,0" />

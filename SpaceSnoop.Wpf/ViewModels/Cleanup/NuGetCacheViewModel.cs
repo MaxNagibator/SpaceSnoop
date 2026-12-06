@@ -26,18 +26,18 @@ public sealed partial class NuGetCacheViewModel : ObservableObject
     };
 
     public string Summary => !Exists
-        ? "Каталог ещё не создан · 0 байт"
+        ? Strings.Cleanup_Dev_NuGetNotCreated
         : Kind switch
         {
-            NuGetCacheKind.HttpCache => "Повторно загрузится из источников пакетов",
-            NuGetCacheKind.Temp => "Только при остановленных restore и сборках",
-            NuGetCacheKind.PluginsCache => "Воссоздаётся при следующем обращении NuGet",
-            NuGetCacheKind.GlobalPackages => "Потребуется restore и доступ к источникам",
+            NuGetCacheKind.HttpCache => Strings.Cleanup_Dev_NuGetHttpShort,
+            NuGetCacheKind.Temp => Strings.Cleanup_Dev_NuGetTempShort,
+            NuGetCacheKind.PluginsCache => Strings.Cleanup_Dev_NuGetPluginsShort,
+            NuGetCacheKind.GlobalPackages => Strings.Cleanup_Dev_NuGetGlobalShort,
             _ => string.Empty,
         };
 
     public string SizeText => SizeFormatter.Format(Bytes);
-    public string FilesText => $"Файлов: {Files:N0}";
+    public string FilesText => Strings.Format_Cleanup_Dev_FilesLine(Files.ToString("N0"));
 
     public string Name => Kind switch
     {
@@ -50,10 +50,10 @@ public sealed partial class NuGetCacheViewModel : ObservableObject
 
     public string Description => Kind switch
     {
-        NuGetCacheKind.HttpCache => "Данные загрузок из источников пакетов. NuGet скачает их заново.",
-        NuGetCacheKind.Temp => "Временные данные и блокировки. Перед очисткой остановите restore, сборки и операции NuGet в IDE.",
-        NuGetCacheKind.PluginsCache => "Кэш сведений плагинов NuGet. При следующем обращении он будет создан заново.",
-        NuGetCacheKind.GlobalPackages => "Пакеты проектов. Понадобится restore; без сети или доступа к частному источнику восстановление может не получиться.",
+        NuGetCacheKind.HttpCache => Strings.Cleanup_Dev_NuGetHttpDesc,
+        NuGetCacheKind.Temp => Strings.Cleanup_Dev_NuGetTempDesc,
+        NuGetCacheKind.PluginsCache => Strings.Cleanup_Dev_NuGetPluginsDesc,
+        NuGetCacheKind.GlobalPackages => Strings.Cleanup_Dev_NuGetGlobalDesc,
         _ => string.Empty,
     };
 

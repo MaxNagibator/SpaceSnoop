@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Cleanup.CleanupToolbar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Cleanup"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -23,7 +24,7 @@
                                               Height="14"
                                               VerticalAlignment="Center"
                                               Margin="0,0,6,0" />
-                    <TextBlock Text="Замерить" />
+                    <TextBlock Text="{x:Static l:Strings.Cleanup_Toolbar_Scan}" />
                 </StackPanel>
             </Button>
 
@@ -32,11 +33,11 @@
                         VerticalAlignment="Center">
                 <Button Style="{StaticResource Button.Ghost}"
                         Command="{Binding SelectAllCommand}"
-                        Content="Выбрать всё"
+                        Content="{x:Static l:Strings.Cleanup_Toolbar_SelectAll}"
                         Padding="10,6" />
                 <Button Style="{StaticResource Button.Ghost}"
                         Command="{Binding ClearSelectionCommand}"
-                        Content="Снять выбор"
+                        Content="{x:Static l:Strings.Cleanup_Toolbar_ClearSelection}"
                         Padding="10,6"
                         Margin="4,0,0,0" />
             </StackPanel>
@@ -50,7 +51,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource Fg.Secondary}" />
-                <TextBlock Text="Не трогать файлы моложе"
+                <TextBlock Text="{x:Static l:Strings.Cleanup_Toolbar_SkipNewerPrefix}"
                            VerticalAlignment="Center"
                            Margin="0,0,8,0"
                            Foreground="{DynamicResource Fg.Primary}" />
@@ -59,9 +60,9 @@
                          MinHeight="{DynamicResource Control.Height.Default}"
                          VerticalContentAlignment="Center"
                          TextAlignment="Right"
-                         AutomationProperties.Name="Минимальный возраст файла в часах"
-                         ToolTip="Файлы, изменённые позже, очистка не трогает – их может держать работающая программа" />
-                <TextBlock Text="ч"
+                         AutomationProperties.Name="{x:Static l:Strings.Cleanup_Toolbar_MinAgeName}"
+                         ToolTip="{x:Static l:Strings.Cleanup_Toolbar_MinAgeTip}" />
+                <TextBlock Text="{x:Static l:Strings.Cleanup_Toolbar_HoursUnit}"
                            VerticalAlignment="Center"
                            Margin="6,0,0,0"
                            Style="{StaticResource Caption}" />

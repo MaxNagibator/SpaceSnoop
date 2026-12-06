@@ -28,7 +28,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
     private string? _unreadableIssue;
 
     [ObservableProperty]
-    private string _countLabel = "Упаковано";
+    private string _countLabel = Strings.Dialog_Archive_CountPacked;
 
     [ObservableProperty]
     private string _sourceSize;
@@ -37,9 +37,9 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
     [NotifyPropertyChangedFor(nameof(FateText))]
     private bool _confirmPermanentOriginalDelete;
 
-    public override string Title => "Упаковка в архив";
+    public override string Title => Strings.Dialog_Archive_Title;
 
-    public string ActionText => "Упаковать";
+    public string ActionText => Strings.Dialog_Archive_Action;
 
     public string SourceName { get; }
 
@@ -59,7 +59,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
     public bool IsIndeterminate => _phaseTotal == 0;
 
-    protected override string RunningStatus => "Обход каталога…";
+    protected override string RunningStatus => Strings.Dialog_Archive_Running;
 
     protected override bool CloseResult => OriginalDeleted;
 
@@ -87,7 +87,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         SourceName = Path.GetFileName(request.SourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        SourceSize = $"≈ {SizeFormatter.Format(request.TotalBytes)} · ≈ {request.EstimatedFiles:N0} {Plural.Word(request.EstimatedFiles, "файл", "файла", "файлов")}";
+        SourceSize = $"≈ {SizeFormatter.Format(request.TotalBytes)} · ≈ {request.EstimatedFiles:N0} {Plural.Word(request.EstimatedFiles, Strings.Perf_File)}";
         TargetName = Path.GetFileName(request.TargetPath);
         NeedsPermanentOriginalConfirm = request.DeleteOriginal && request.Interactive
             && (needsPermanentConfirm ?? RequiresPermanentConfirmation(request.SourcePath));
@@ -163,8 +163,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
                     CurrentPath = string.Empty;
                     CountText = string.Empty;
                     ProgressValue = 0d;
-                    CountLabel = "Сверено";
-                    StatusText = "Сверка архива с каталогом…";
+                    CountLabel = Strings.Dialog_Archive_CountVerified;
+                    StatusText = Strings.Dialog_Archive_VerifyingArchiveFolder;
                 }
 
                 return;
@@ -178,8 +178,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
                 CurrentPath = string.Empty;
                 CountText = string.Empty;
                 ProgressValue = 0d;
-                CountLabel = "Сверено";
-                StatusText = "Перемещение в корзину…";
+                CountLabel = Strings.Dialog_Archive_CountVerified;
+                StatusText = Strings.Dialog_Archive_MovingToBin;
                 return;
 
             case ArchiveStage.Finished:
@@ -199,7 +199,7 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
             default:
                 _packTotal = update.Entries;
-                SourceSize = $"{SizeFormatter.Format(update.Bytes)} · {update.Files:N0} {Plural.Word(update.Files, "файл", "файла", "файлов")}";
+                SourceSize = $"{SizeFormatter.Format(update.Bytes)} · {update.Files:N0} {Plural.Word(update.Files, Strings.Perf_File)}";
                 SetPhaseTotal(update.Entries);
                 return;
         }
@@ -240,13 +240,13 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
         }
 
         SetPhaseTotal(totalFiles > 0 ? totalFiles : 1);
-        CountLabel = "Сверено";
+        CountLabel = Strings.Dialog_Archive_CountVerified;
         CurrentPath = update.Current;
         CountText = totalBytes > 0
             ? $"{update.Completed} / {totalFiles} · {SizeFormatter.Format(update.Bytes)} / {SizeFormatter.Format(totalBytes)}"
             : $"{update.Completed} / {totalFiles}";
         ProgressValue = CoverageFraction(update, totalFiles, totalBytes);
-        StatusText = "Сверка архива с каталогом…";
+        StatusText = Strings.Dialog_Archive_VerifyingArchiveFolder;
     }
 
     private static double CoverageFraction(OperationProgress update, int totalFiles, long totalBytes)
@@ -268,8 +268,8 @@ public sealed partial class ArchiveProgressDialogViewModel : OperationDialogView
 
         var total = verifying ? _verifyTotal : _packTotal;
 
-        StatusText = verifying ? "Проверка архива…" : "Упаковка…";
-        CountLabel = verifying ? "Проверено" : "Упаковано";
+        StatusText = verifying ? Strings.Dialog_Archive_VerifyingStatus : Strings.Dialog_Archive_PackingStatus;
+        CountLabel = verifying ? Strings.Dialog_Archive_CountChecked : Strings.Dialog_Archive_CountPacked;
         CurrentPath = update.Current;
         CountText = total > 0 ? $"{update.Completed} / {total}" : update.Completed.ToString("N0");
         ProgressValue = total > 0 ? Math.Clamp((double)update.Completed / total, 0d, 1d) : 0d;

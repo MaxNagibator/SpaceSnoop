@@ -24,8 +24,8 @@ public sealed class DuplicateGroupViewModel
         Members = [.. group.Members.Select(x => new DuplicateMemberViewModel(x, root, mark))];
         SizeText = SizeFormatter.Format(group.Size);
         ReclaimText = SizeFormatter.Format(group.ReclaimableBytes);
-        CountText = Plural.Format(group.Members.Count, "файл", "файла", "файлов");
-        DetailText = $"{CountText} по {SizeText}";
-        OmittedText = group.OmittedMembers > 0 ? $"ещё {group.OmittedMembers:N0} не показано" : string.Empty;
+        CountText = Plural.Format(group.Members.Count, Strings.Perf_File);
+        DetailText = Strings.Format_Scan_Duplicates_Detail(CountText, SizeText);
+        OmittedText = group.OmittedMembers > 0 ? Strings.Format_Scan_Duplicates_Omitted(group.OmittedMembers.ToString("N0")) : string.Empty;
     }
 }

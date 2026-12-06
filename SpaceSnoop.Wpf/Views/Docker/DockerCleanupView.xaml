@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Docker.DockerCleanupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Docker"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -31,14 +32,14 @@
             Padding="12"
             Margin="0,0,0,2">
         <StackPanel>
-            <TextBlock Text="Очистка Docker"
+            <TextBlock Text="{x:Static l:Strings.Docker_Cleanup_Title}"
                        Style="{StaticResource SectionTitle}" />
-            <TextBlock Text="Каждая операция попросит подтверждение."
+            <TextBlock Text="{x:Static l:Strings.Docker_Cleanup_ConfirmEach}"
                        Style="{StaticResource TextBlock.Subtle}"
                        TextWrapping="Wrap"
                        Margin="0,4,0,0" />
 
-            <TextBlock Text="Не затрагивают работающие контейнеры"
+            <TextBlock Text="{x:Static l:Strings.Docker_Cleanup_SafeSection}"
                        Style="{StaticResource Caption}"
                        Margin="0,14,0,6" />
             <WrapPanel>
@@ -46,7 +47,7 @@
                         Command="{Binding PruneBuildCacheCommand}"
                         IsEnabled="{Binding CanRun}"
                         Margin="0,0,8,8"
-                        ToolTip="docker builder prune">
+                        ToolTip="{x:Static l:Strings.Docker_Cleanup_BuilderCommand}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Hammer}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
@@ -58,11 +59,11 @@
                         Command="{Binding PruneDanglingImagesCommand}"
                         IsEnabled="{Binding CanRun}"
                         Margin="0,0,8,8"
-                        ToolTip="docker image prune">
+                        ToolTip="{x:Static l:Strings.Docker_Cleanup_ImageCommand}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Image}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
-                        <TextBlock Text="Висячие образы"
+                        <TextBlock Text="{x:Static l:Strings.Docker_Prune_DanglingTitle}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -70,7 +71,7 @@
                         Command="{Binding PruneStoppedContainersCommand}"
                         IsEnabled="{Binding CanRun}"
                         Margin="0,0,8,8"
-                        ToolTip="docker container prune">
+                        ToolTip="{x:Static l:Strings.Docker_Cleanup_ContainerCommand}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Box}"
                                                   Style="{StaticResource Docker.ActionButtonContent}" />
@@ -91,10 +92,10 @@
                                           Height="13"
                                           VerticalAlignment="Center"
                                           Margin="0,0,7,0"
-                                          AutomationProperties.Name="Предупреждение"
+                                          AutomationProperties.Name="{x:Static l:Strings.Docker_Cleanup_WarningName}"
                                           Foreground="{DynamicResource State.ErrorText}" />
                 <TextBlock Grid.Column="1"
-                           Text="Уберут и то, что ещё может понадобиться"
+                           Text="{x:Static l:Strings.Docker_Cleanup_CautionSection}"
                            Style="{StaticResource Caption}" />
             </Grid>
             <WrapPanel>
@@ -103,11 +104,11 @@
                         VerticalAlignment="Top"
                         IsEnabled="{Binding CanRun}"
                         Margin="0,0,8,8"
-                        ToolTip="docker image prune -a">
+                        ToolTip="{x:Static l:Strings.Docker_Cleanup_AllImagesCommand}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
                                                   Style="{StaticResource Docker.DangerGlyph}" />
-                        <TextBlock Text="Неиспользуемые образы"
+                        <TextBlock Text="{x:Static l:Strings.Docker_Prune_UnusedImagesTitle}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -117,54 +118,54 @@
                             HorizontalAlignment="Left"
                             IsEnabled="{Binding CanRun}"
                             Margin="0,0,8,8"
-                            ToolTip="docker volume prune – в томах лежат данные!">
+                            ToolTip="{x:Static l:Strings.Docker_Cleanup_VolumePruneTip}">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Database}"
                                                       Style="{StaticResource Docker.DangerGlyph}" />
-                            <TextBlock Text="Неиспользуемые тома"
+                            <TextBlock Text="{x:Static l:Strings.Docker_Prune_VolumesTitle}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <CheckBox Content="Удалять и именованные тома, не только анонимные"
+                    <CheckBox Content="{x:Static l:Strings.Docker_Cleanup_NamedVolumes}"
                               IsChecked="{Binding PruneAllVolumes}"
                               IsEnabled="{Binding CanRun}"
                               HorizontalAlignment="Left"
                               Margin="0,0,0,2"
-                              ToolTip="docker volume prune -a" />
+                              ToolTip="{x:Static l:Strings.Docker_Cleanup_VolumesCommand}" />
                 </StackPanel>
             </WrapPanel>
 
             <Expander Style="{StaticResource Expander.Section}" Margin="0,6,0,0"
-                      Header="Вернуть место на диск Windows">
+                      Header="{x:Static l:Strings.Docker_Cleanup_VhdxHeader}">
             <StackPanel Margin="0,8,0,0">
             <TextBlock TextWrapping="Wrap"
                        Style="{StaticResource TextBlock.Subtle}"
-                       Text="Очистка освобождает место внутри образа данных Docker, но сам файл VHDX не уменьшается. Кнопка остановит Docker Desktop и вернёт освободившееся системе." />
+                       Text="{x:Static l:Strings.Docker_Cleanup_VhdxDesc}" />
             <TextBlock Text="{Binding Compact.DiskUsageText}"
                        ToolTip="{Binding Compact.DiskPath}"
                        TextWrapping="Wrap"
                        Margin="0,6,0,0" />
-            <TextBlock Text="Для сжатия перезапустите SpaceSnoop от администратора."
+            <TextBlock Text="{x:Static l:Strings.Docker_Cleanup_NeedAdmin}"
                        TextWrapping="Wrap"
                        Style="{StaticResource TextBlock.Subtle}"
                        Margin="0,6,0,0"
                        Visibility="{Binding Compact.IsElevated, Converter={StaticResource InverseBoolToVisibility}}" />
             <TextBlock
-                Text="Все контейнеры будут остановлены. После запуска diskpart безопасная отмена недоступна; Docker потребуется запустить заново."
+                Text="{x:Static l:Strings.Docker_Cleanup_CompactNote}"
                 Foreground="{DynamicResource State.WarningText}"
                 TextWrapping="Wrap"
                 Margin="0,6,0,0" />
             <Expander Style="{StaticResource Expander.Section}"
                       Margin="0,4,0,0">
                 <Expander.Header>
-                    <TextBlock Text="Что нужно знать до запуска"
+                    <TextBlock Text="{x:Static l:Strings.Docker_Cleanup_BeforeRunHeading}"
                                Style="{StaticResource TextBlock.Subtle}"
                                FontWeight="{DynamicResource Font.Weight.Regular}" />
                 </Expander.Header>
                 <TextBlock TextWrapping="Wrap"
                            Margin="6,0,0,0"
                            Style="{StaticResource TextBlock.Subtle}"
-                           Text="Операция экспериментальная и может занять много времени. После запуска diskpart безопасная отмена недоступна – дождитесь конца и запустите Docker заново. Если штатная остановка не сработает, приложение отдельно спросит про остановку всего WSL." />
+                           Text="{x:Static l:Strings.Docker_Cleanup_BeforeRunText}" />
             </Expander>
             <Button Style="{StaticResource Button.Secondary}"
                     Command="{Binding Compact.RunCommand}"
@@ -176,7 +177,7 @@
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Shrink}"
                                               Style="{StaticResource Docker.ActionButtonContent}" />
-                    <TextBlock Text="Сжать диск Docker"
+                    <TextBlock Text="{x:Static l:Strings.Docker_Compact_DialogTitle}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

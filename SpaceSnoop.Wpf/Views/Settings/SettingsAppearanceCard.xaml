@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsAppearanceCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -35,10 +36,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Тема оформления"
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeLabel}"
                                Style="{StaticResource Form.Label}"
                                TextWrapping="Wrap" />
-                    <TextBlock Text="Выберите палитру или используйте тему Windows."
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeHint}"
                                Style="{StaticResource Form.Hint}"
                                Margin="0,2,0,0" />
                 </StackPanel>
@@ -65,10 +66,38 @@
 
             <keepshell:SettingRowPanel Margin="0,16,0,0">
                 <StackPanel>
-                    <TextBlock Text="Масштаб шрифта"
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Label}"
                                Style="{StaticResource Form.Label}"
                                TextWrapping="Wrap" />
-                    <TextBlock Text="Размер текста по всему приложению. 100% – стандартный."
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Hint}"
+                               Style="{StaticResource Form.Hint}"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <ComboBox Style="{StaticResource ComboBox.Form}"
+                          ItemsSource="{Binding LanguageOptions}"
+                          SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                          AutomationProperties.Name="{x:Static l:Strings.Settings_Appearance_Language_Label}"
+                          Margin="16,0,0,0"
+                          Width="{StaticResource Setting.ControlWidth}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Label}" ToolTip="{Binding Tooltip}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.shell.language]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </keepshell:SettingRowPanel>
+
+            <keepshell:SettingRowPanel Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_FontScaleLabel}"
+                               Style="{StaticResource Form.Label}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_FontScaleHint}"
                                Style="{StaticResource Form.Hint}"
                                Margin="0,2,0,0" />
                 </StackPanel>
@@ -97,7 +126,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать заголовок страницы"
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowHeader}"
                           IsChecked="{Binding Shell.ShowPageHeader, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -108,14 +137,14 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Плашка с названием раздела и описанием над содержимым страницы." />
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowHeaderHint}" />
 
             <Grid Margin="0,14,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать всплывающие уведомления"
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowToasts}"
                           IsChecked="{Binding Shell.EnableToastNotifications, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -126,14 +155,14 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Итоги операций (сканирование, синхронизация, действия агента) в углу окна." />
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowToastsHint}" />
 
             <Grid Margin="0,14,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать производительность в строке состояния"
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowPerfHud}"
                           IsChecked="{Binding Shell.ShowPerformanceHud, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -144,7 +173,7 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Отклик интерфейса, память и скорость текущей операции в строке состояния внизу окна." />
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowPerfHudHint}" />
         </StackPanel>
     </HeaderedContentControl>
 </UserControl>

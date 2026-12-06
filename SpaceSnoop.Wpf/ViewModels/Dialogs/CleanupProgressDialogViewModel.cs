@@ -36,13 +36,13 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
     [ObservableProperty]
     private bool _isFailureExpanded;
 
-    public override string Title => "Очистка диска";
+    public override string Title => Strings.Cleanup_Confirm_Title;
 
-    public string ActionText => "Очистить";
+    public string ActionText => Strings.Dialog_Cleanup_Action;
 
     public string PlanText { get; }
 
-    public string FateText => "Файлы удаляются безвозвратно, мимо корзины – перенос временных файлов в корзину не освободил бы места.";
+    public string FateText => Strings.Dialog_Cleanup_Fate;
 
     public long FreedBytes { get; private set; }
 
@@ -57,7 +57,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
         : Summarize(Deleted, FreedBytes, Cancelled, _cancelMissedIndivisible, Skipped, FirstError, false);
 
     public string ResultHeading => Failure is not null
-        ? "Не удалось завершить очистку"
+        ? Strings.Dialog_Cleanup_FailedEnd
         : CleanupOutcomeText.For(new CleanupReport(FreedBytes, Deleted, Skipped, _reportedErrors, Cancelled));
 
     public string FreedText => SizeFormatter.Format(FreedBytes);
@@ -88,9 +88,9 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
 
     public bool CanCancelStep => !IsStepIndivisible;
 
-    public string IndivisibleText => "Корзина Windows очищается одним системным вызовом – этот шаг не прерывается.";
+    public string IndivisibleText => Strings.Dialog_Cleanup_Indivisible;
 
-    protected override string RunningStatus => "Очистка…";
+    protected override string RunningStatus => Strings.Dialog_Cleanup_Running;
 
     protected override bool CloseResult => FreedBytes > 0;
 
@@ -106,31 +106,36 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
 
         TargetName = request.Targets.Count == 1
             ? request.Targets[0].Name
-            : $"Корзин выбрано: {request.Targets.Count}";
+            : Strings.Format_Dialog_Cleanup_TargetSelected(request.Targets.Count);
 
-        PlanText = $"≈ {SizeFormatter.Format(request.EstimatedBytes)} · ≈ {request.EstimatedFiles:N0} файлов";
+        PlanText = Strings.Format_Dialog_Cleanup_PlanFormat(SizeFormatter.Format(request.EstimatedBytes), request.EstimatedFiles.ToString("N0"));
     }
 
     internal static string FormatErrorDetails(int shown, int skipped)
     {
-        var text = $"В списке {shown:N0} {Plural.Word(shown, "причина", "причины", "причин")}.";
+        var text = Strings.Format_Dialog_Cleanup_ReasonsLine(shown.ToString("N0"), Plural.Word(shown, Strings.Dialog_Cleanup_ReasonWord));
         var omitted = Math.Max(0, skipped - shown);
         if (omitted > 0)
         {
-            text += $" Без подробностей: {omitted:N0} {Plural.Word(omitted, "пропуск", "пропуска", "пропусков")}.";
+            text += Strings.Format_Dialog_Cleanup_SkippedOmitted(omitted.ToString("N0"), Plural.Word(omitted, Strings.Dialog_Cleanup_SkipWord));
         }
 
         return text;
     }
 
-    internal static string Summarize(int deleted, long freed, bool cancelled, bool binClearedDespiteCancel, int skipped, string firstError, bool includeFirstError = true)
+    internal string DescribeAutomationOutcome() =>
+        Summarize(Deleted, FreedBytes, Cancelled, _cancelMissedIndivisible, Skipped, FirstError, includeFirstError: false, english: true);
+
+    internal static string Summarize(int deleted, long freed, bool cancelled, bool binClearedDespiteCancel, int skipped, string firstError, bool includeFirstError = true, bool english = false)
     {
         IReadOnlyList<string> errors = firstError.Length > 0 ? [firstError] : [];
-        var outcome = CleanupOutcomeText.For(new CleanupReport(freed, deleted, skipped, errors, cancelled));
-        var text = $"{outcome}: удалено {deleted:N0}, освобождено {SizeFormatter.Format(freed)}";
+        var outcome = CleanupOutcomeText.For(new CleanupReport(freed, deleted, skipped, errors, cancelled), english);
+        var text = english
+            ? Strings.English.Format_Dialog_Cleanup_Summary(outcome, deleted, SizeFormatter.FormatEnglish(freed))
+            : Strings.Format_Dialog_Cleanup_Summary(outcome, deleted.ToString("N0"), SizeFormatter.Format(freed));
         if (skipped > 0)
         {
-            text += $". Пропущено {skipped:N0}";
+            text += english ? Strings.English.Format_Dialog_Cleanup_SummarySkipped(skipped) : Strings.Format_Dialog_Cleanup_SummarySkipped(skipped.ToString("N0"));
         }
 
         if (includeFirstError && firstError.Length > 0)
@@ -142,9 +147,12 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
             text += ".";
         }
 
-        return binClearedDespiteCancel
-            ? $"{text.TrimEnd('.')}. Корзину Windows отмена не остановила: этот шаг не прерывается."
-            : text;
+        if (!binClearedDespiteCancel)
+        {
+            return text;
+        }
+
+        return english ? Strings.English.Format_Dialog_Cleanup_RecycleNotStopped(text.TrimEnd('.')) : Strings.Format_Dialog_Cleanup_RecycleNotStopped(text.TrimEnd('.'));
     }
 
     internal static bool ClearedDespiteCancel(CleanupTarget target, CleanupReport report, bool cancelRequested)
@@ -166,7 +174,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
                 linked.Token.ThrowIfCancellationRequested();
 
                 IsStepIndivisible = target.IsIndivisible;
-                ReportOperation($"Очистка: {target.Name}", Deleted, FreedBytes);
+                ReportOperation(Strings.Format_Dialog_Cleanup_CleaningTarget(target.Name), Deleted, FreedBytes);
 
                 var progress = new OffsetProgress(_progress, Deleted, FreedBytes);
                 var report = await Task.Run(() => _service.Clean(target, progress, linked.Token), linked.Token);
@@ -191,7 +199,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
     {
         _started = Stopwatch.GetTimestamp();
         _startedAtUtc = DateTime.UtcNow;
-        ReportOperation("Подготовка очистки", 0, 0);
+        ReportOperation(Strings.Dialog_Cleanup_Preparing, 0, 0);
         _logger.CleanupRunStarted(_request.Targets.Count, _request.EstimatedBytes);
     }
 
@@ -233,7 +241,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
     {
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return Strings.Format_Settings_Update_StatusFailed(failure.Message);
         }
 
         return Summarize(Deleted, FreedBytes, Cancelled, _cancelMissedIndivisible, Skipped, FirstError);
@@ -273,7 +281,7 @@ public sealed partial class CleanupProgressDialogViewModel : OperationDialogView
         CurrentPath = update.Current;
         CountText = total > 0 ? $"{done:N0} / {total:N0}" : done.ToString("N0");
         ProgressValue = total > 0 ? Math.Clamp((double)done / total, 0d, 1d) : 0d;
-        ReportOperation(_reported?.Name ?? "Очистка диска", done, update.Bytes);
+        ReportOperation(_reported?.Name ?? Strings.Cleanup_Confirm_Title, done, update.Bytes);
     }
 
     private void ReportOperation(string name, int completed, long bytes)

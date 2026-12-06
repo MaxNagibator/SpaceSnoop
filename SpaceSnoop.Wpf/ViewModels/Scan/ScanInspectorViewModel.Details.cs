@@ -38,10 +38,10 @@ public sealed partial class ScanInspectorViewModel
     {
         if (dirCount > 0 && fileCount > 0)
         {
-            return "Папки и файлы";
+            return Strings.Scan_Inspector_KindMixed;
         }
 
-        return dirCount > 0 ? "Каталоги" : "Файлы";
+        return dirCount > 0 ? Strings.Scan_Inspector_KindDirectories : Strings.Scan_Inspector_KindFiles;
     }
 
     private void TryCopy(string? value)
@@ -195,7 +195,7 @@ public sealed partial class ScanInspectorViewModel
 
         MoreChildrenCount = Math.Max(0, visibleCount - limit);
         HasMoreChildren = MoreChildrenCount > 0;
-        MoreChildrenText = HasMoreChildren ? $"…ещё {MoreChildrenCount}" : string.Empty;
+        MoreChildrenText = HasMoreChildren ? Strings.Format_Scan_Inspector_MoreItems(MoreChildrenCount) : string.Empty;
 
         OnPropertyChanged(nameof(HasTopChildren));
     }
@@ -275,48 +275,48 @@ public sealed partial class ScanInspectorViewModel
 
         if (IsMultiSelection)
         {
-            builder.AppendLine($"Выбрано: {Title}");
-            builder.AppendLine($"Тип: {KindText}");
-            builder.AppendLine($"Общий размер: {TotalSizeText}");
-            builder.AppendLine($"Файлов: {FileCountText}");
-            builder.AppendLine($"Каталогов: {DirCountText}");
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailSelected(Title));
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailType(KindText));
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailTotalSize(TotalSizeText));
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailFiles(FileCountText));
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailDirectories(DirCountText));
             builder.AppendLine(string.Join(Environment.NewLine, _selectedTopNodes.Select(static n => n.AbsolutePath)));
             return builder.ToString();
         }
 
-        builder.AppendLine($"Название: {Title}");
-        builder.AppendLine($"Путь: {Path}");
-        builder.AppendLine($"Тип: {KindText}");
-        builder.AppendLine($"Общий размер: {TotalSizeText}");
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailName(Title));
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailPath(Path));
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailType(KindText));
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailTotalSize(TotalSizeText));
 
         if (HasOwnSize)
         {
-            builder.AppendLine($"Свои файлы: {OwnSizeText}");
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailOwnFiles(OwnSizeText));
         }
 
         if (ShowParentShare)
         {
-            builder.AppendLine($"Доля родителя: {ShareOfParentText}");
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailParentShare(ShareOfParentText));
         }
 
         if (ShowRootShare)
         {
-            builder.AppendLine($"Доля корня: {ShareOfRootText}");
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailRootShare(ShareOfRootText));
         }
 
         if (ShowDriveShare)
         {
-            builder.AppendLine($"Доля диска: {DriveShareText} ({DriveShareHint})");
+            builder.AppendLine(Strings.Format_Scan_Node_ShareDriveHint(DriveShareText, DriveShareHint));
         }
 
         if (IsDirectory)
         {
-            builder.AppendLine($"Файлов: {FileCountText}");
-            builder.AppendLine($"Подкаталогов: {DirCountText}");
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailFiles(FileCountText));
+            builder.AppendLine(Strings.Format_Scan_Inspector_DetailSubdirectories(DirCountText));
         }
 
-        builder.AppendLine($"Создан: {CreationDateText}");
-        builder.AppendLine($"Последний доступ: {LastAccessText}");
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailCreated(CreationDateText));
+        builder.AppendLine(Strings.Format_Scan_Inspector_DetailLastAccess(LastAccessText));
 
         return builder.ToString();
     }

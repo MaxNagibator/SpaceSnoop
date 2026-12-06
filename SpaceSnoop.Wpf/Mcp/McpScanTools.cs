@@ -18,8 +18,8 @@ internal sealed partial class McpScanTools(
     NetworkDriveRestore networkDrives,
     ILogger logger)
 {
-    private const string BusyReason = "страница занята операцией";
-    private const string ScanBusyMessage = "Страница «Сканирование» сейчас занята другой операцией.";
+    private static string BusyReason => "page is busy with an operation";
+    private static string ScanBusyMessage => Strings.English.Mcp_Scan_Busy;
     private const string MarkTool = "mark_for_deletion";
     private static readonly TimeSpan NetworkDriveTimeout = TimeSpan.FromSeconds(AppDefaults.McpNetworkDriveTimeoutSeconds);
 
@@ -29,7 +29,7 @@ internal sealed partial class McpScanTools(
         depth = McpGuards.ClampDepth(depth);
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("scan_directory", $"«{path}», глубина {depth}, записей до {entryLimit}, показать в окне {show}");
+        logger.McpToolInvoked("scan_directory", string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\", depth {1}, max entries {2}, show in window {3}", path, depth, entryLimit, show));
 
         await networkDrives.WaitForPathAsync(path, NetworkDriveTimeout, cancellationToken).ConfigureAwait(false);
         path = McpGuards.ValidateScanPath(path, true);
@@ -44,7 +44,7 @@ internal sealed partial class McpScanTools(
 
         try
         {
-            probe.ReportPhase("Подготовка сканирования (агент)");
+            probe.ReportPhase(Strings.English.Mcp_Scan_PhasePreparing);
 
             if (show)
             {
@@ -66,7 +66,7 @@ internal sealed partial class McpScanTools(
             var (tree, model, run, notes, capacity) = await Task.Run(
                     () =>
                     {
-                        probe.ReportPhase(BackgroundScanProbe.OperationName);
+                        probe.ReportPhase(Strings.English.Perf_AgentScan);
                         var outcome = runner.Run(
                             directory,
                             parallelism,
@@ -78,7 +78,7 @@ internal sealed partial class McpScanTools(
                         phases.WalkMs = (long)walked.Elapsed.TotalMilliseconds;
 
                         var stopwatch = Stopwatch.StartNew();
-                        probe.ReportPhase("Экспорт сканирования");
+                        probe.ReportPhase(Strings.English.Mcp_Scan_PhaseExporting);
 
                         var options = new ScanExportOptions(
                             depth,
@@ -109,15 +109,14 @@ internal sealed partial class McpScanTools(
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var stopwatch = Stopwatch.StartNew();
-                probe.ReportPhase("Показ результата сканирования");
+                probe.ReportPhase(Strings.English.Mcp_Scan_PhaseShowing);
 
                 var applied = McpDispatch.Run(() =>
                 {
                     if (scan.IsScanning)
                     {
-                        logger.McpToolRejected("scan_directory", "страница занялась операцией, пока шёл обход");
-                        throw new McpException(
-                            "Страница «Сканирование» занялась другой операцией, пока шёл обход – результат не показан. Повторите с show=false, чтобы получить данные без окна.");
+                        logger.McpToolRejected("scan_directory", "page became busy while scan was running");
+                        throw new McpException(Strings.English.Mcp_Scan_BusyMidScan);
                     }
 
                     var ok = scan.TryApplyScanResult(tree, run.Elapsed, run.Traversal, notes, capacity);
@@ -126,7 +125,7 @@ internal sealed partial class McpScanTools(
                     {
                         scan.SelectPathForAutomation(tree.AbsolutePath);
                         navigator.DeferOrNavigate(SectionKey.Scan);
-                        notifier.Notify($"Агент показал сканирование: {tree.AbsolutePath} · {tree.TotalSizeText}");
+                        notifier.Notify(Strings.Format_Mcp_Scan_ShownToast(tree.AbsolutePath, tree.TotalSizeText));
                     }
 
                     return ok;
@@ -141,7 +140,7 @@ internal sealed partial class McpScanTools(
                 }
             }
 
-            probe.ReportPhase("Сериализация сканирования");
+            probe.ReportPhase(Strings.English.Mcp_Scan_PhaseSerializing);
             var serializing = Stopwatch.StartNew();
             var json = ScanExport.ToJson(model);
             phases.JsonMs = serializing.ElapsedMilliseconds;
@@ -161,13 +160,13 @@ internal sealed partial class McpScanTools(
         depth = McpGuards.ClampDepth(depth);
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("get_current_scan", $"глубина {depth}, записей до {entryLimit}");
+        logger.McpToolInvoked("get_current_scan", string.Format(System.Globalization.CultureInfo.InvariantCulture, "depth {0}, max entries {1}", depth, entryLimit));
 
         var build = McpDispatch.Run(() => scan.CaptureExportBuilder(depth, entryLimit));
 
         if (build is null)
         {
-            throw new McpException("На странице «Сканирование» результата ещё нет. Запустите open_scan с scan=true или scan_directory.");
+            throw new McpException(Strings.English.Mcp_Scan_NoCurrentScan);
         }
 
         return BuildScanJsonAsync(build, cancellationToken);
@@ -178,10 +177,10 @@ internal sealed partial class McpScanTools(
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
         minSize = Math.Max(1, minSize);
 
-        logger.McpToolInvoked("find_duplicates", $"порог {minSize} Б, записей до {entryLimit}");
+        logger.McpToolInvoked("find_duplicates", string.Format(System.Globalization.CultureInfo.InvariantCulture, "threshold {0} B, max entries {1}", minSize, entryLimit));
 
         var root = McpDispatch.Run(scan.CaptureScanRoot)
-            ?? throw new McpException("На странице «Сканирование» результата ещё нет. Запустите scan_directory с show=true или open_scan с scan=true.");
+            ?? throw new McpException(Strings.English.Mcp_Scan_NoScanForDupes);
 
         var parallelism = await scanPreferences.ResolveParallelismAsync(root.AbsolutePath).WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -200,7 +199,7 @@ internal sealed partial class McpScanTools(
 
     public async Task<string> OpenScanAsync(string? path, bool start, CancellationToken cancellationToken)
     {
-        logger.McpToolInvoked("open_scan", $"«{path ?? "как есть"}», сканирование {start}");
+        logger.McpToolInvoked("open_scan", string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\", start scan {1}", path ?? "current", start));
 
         var candidate = string.Empty;
 
@@ -239,16 +238,16 @@ internal sealed partial class McpScanTools(
 
         List<string> wanted = [.. paths.Where(static path => path is not null).Select(static path => path.Trim()).Where(static path => path.Length > 0)];
 
-        logger.McpToolInvoked(MarkTool, $"путей {wanted.Count}, пометить {mark}");
+        logger.McpToolInvoked(MarkTool, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} paths, mark {1}", wanted.Count, mark));
 
         if (wanted.Count == 0)
         {
-            throw new McpException("Список путей пуст.");
+            throw new McpException(Strings.English.Mcp_Scan_EmptyPaths);
         }
 
         if (wanted.Count > AppDefaults.McpEntryLimitMax)
         {
-            throw new McpException($"За один вызов можно пометить не больше {AppDefaults.McpEntryLimitMax} путей.");
+            throw new McpException(Strings.English.Format_Mcp_Scan_TooManyPaths(AppDefaults.McpEntryLimitMax));
         }
 
         return McpDispatch.Run(() => MarkOnScanPage(wanted, mark));
@@ -263,17 +262,17 @@ internal sealed partial class McpScanTools(
             report.Groups.Count,
             report.OmittedGroups,
             report.ReclaimableBytes,
-            SizeFormatter.Format(report.ReclaimableBytes),
+            SizeFormatter.FormatEnglish(report.ReclaimableBytes),
             report.UnreadableDirectories,
             report.Errors.Count,
             [
                 .. report.Groups.Select(static x => new McpDuplicateGroup(
                     x.Size,
-                    SizeFormatter.Format(x.Size),
+                    SizeFormatter.FormatEnglish(x.Size),
                     x.Members.Count,
                     x.DistinctFiles,
                     x.ReclaimableBytes,
-                    SizeFormatter.Format(x.ReclaimableBytes),
+                    SizeFormatter.FormatEnglish(x.ReclaimableBytes),
                     x.OmittedMembers,
                     [.. x.Members.Select(static member => new McpDuplicateMember(member.Path, member.Kind, member.ReclaimsSpace))])),
             ]);
@@ -312,9 +311,9 @@ internal sealed partial class McpScanTools(
         notifier.Notify(
             (start, deferred) switch
             {
-                (true, _) => $"Агент запустил сканирование: {target}",
-                (false, true) => "Агент подготовил страницу «Сканирование»",
-                _ => "Агент открыл страницу «Сканирование»",
+                (true, _) => Strings.Format_Mcp_Scan_StartedToast(target),
+                (false, true) => Strings.Mcp_Scan_PreparedToast,
+                _ => Strings.Mcp_Scan_OpenedToast,
             });
 
         return (start ? scan.ScanFromAutomationAsync(target, cancellationToken) : null, deferred);
@@ -324,7 +323,7 @@ internal sealed partial class McpScanTools(
     {
         if (!scan.HasResult)
         {
-            throw new McpException("На странице «Сканирование» результата ещё нет. Запустите open_scan с scan=true.");
+            throw new McpException(Strings.English.Mcp_Scan_NoScanToMark);
         }
 
         if (scan.IsScanning)
@@ -338,12 +337,14 @@ internal sealed partial class McpScanTools(
 
         if (changed > 0)
         {
-            logger.McpMutationRequested(MarkTool, $"{(mark ? "помечено" : "снято")} {changed}, всего помечено {scan.MarkedCount}");
+            logger.McpMutationRequested(
+                MarkTool,
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} {1}, total marked {2}", (mark ? "marked" : "unmarked"), changed, scan.MarkedCount));
 
             notifier.Notify(
                 mark
-                    ? $"Агент пометил на удаление: {changed} · всего {SizeFormatter.Format(scan.MarkedBytes())}"
-                    : $"Агент снял пометку удаления: {changed}",
+                    ? Strings.Format_Mcp_Scan_MarkedToast(changed, SizeFormatter.Format(scan.MarkedBytes()))
+                    : Strings.Format_Mcp_Scan_UnmarkedToast(changed),
                 StatusSeverity.Warning);
         }
 
@@ -352,9 +353,9 @@ internal sealed partial class McpScanTools(
                 changed,
                 missing,
                 rejected,
-                rejected.Count == 0 ? null : "Корень открытого сканирования пометить целиком нельзя – выберите подкаталоги.",
+                rejected.Count == 0 ? null : Strings.English.Mcp_Scan_RootMarkRefusal,
                 scan.MarkedCount,
-                SizeFormatter.Format(scan.MarkedBytes()),
+                SizeFormatter.FormatEnglish(scan.MarkedBytes()),
                 state.ReadScanState()));
     }
 

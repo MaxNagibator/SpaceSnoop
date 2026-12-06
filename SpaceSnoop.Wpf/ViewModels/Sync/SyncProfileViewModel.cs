@@ -128,7 +128,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
     public bool PathSuggest => _parent.PathSuggest;
 
-    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? "Без названия" : Name;
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Strings.Sync_Quick_Untitled : Name;
 
     public bool TimeApplicable => SelectedIntervalIndex != 2;
 
@@ -149,7 +149,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(LeftPath) || string.IsNullOrWhiteSpace(RightPath))
             {
-                return "Каталоги не заданы.";
+                return Strings.Schedule_Profile_NoFolders;
             }
 
             var arrow = SelectedModeIndex switch
@@ -165,9 +165,9 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
     public string ScheduleSummary => SelectedIntervalIndex switch
     {
-        1 => $"Каждый час, начиная с {Time}",
-        2 => "При входе в систему",
-        _ => $"Ежедневно в {Time}",
+        1 => Strings.Format_Schedule_Profile_HourlySummary(Time),
+        2 => Strings.Schedule_Interval_AtLogon,
+        _ => Strings.Format_Schedule_Profile_DailySummary(Time),
     };
 
     internal int EnableAttempt { get; private set; }
@@ -280,14 +280,14 @@ public sealed partial class SyncProfileViewModel : ObservableObject
     {
         if (!outcome.Ok)
         {
-            Message = $"Не удалось применить расписание: {outcome.Error}";
+            Message = Strings.Format_Schedule_Profile_ApplyFailed(outcome.Error);
             _parent.LogTaskFailed(DisplayName, outcome.Error);
             return;
         }
 
         Message = Enabled
-            ? "Расписание сохранено."
-            : "Профиль сохранён, автозапуск выключен.";
+            ? Strings.Schedule_Profile_Saved
+            : Strings.Schedule_Profile_SavedDisabled;
 
         _parent.LogSaved(DisplayName, Enabled);
         ApplyStatus(outcome.Status);
@@ -295,7 +295,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
     private void Browse(Action<string> assign)
     {
-        if (_parent.FilePicker.PickFolder("Выберите каталог") is { } path)
+        if (_parent.FilePicker.PickFolder(Strings.Sync_Setup_PickFolder) is { } path)
         {
             assign(path);
         }
@@ -344,7 +344,7 @@ public sealed partial class SyncProfileViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            Message = $"Не удалось применить расписание: {exception.Message}";
+            Message = Strings.Format_Schedule_Profile_ApplyFailed(exception.Message);
             _parent.LogTaskFailed(DisplayName, exception.Message);
         }
     }
@@ -466,18 +466,18 @@ public sealed partial class SyncProfileViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(exe))
         {
-            Message = "Не удалось определить путь к приложению.";
+            Message = Strings.Schedule_AppPathFailed;
             return;
         }
 
         if (_parent.Shell.Start(exe, AppInfo.SyncArgument, Id))
         {
             _parent.LogRunNow(DisplayName);
-            Message = "Запущено в фоне – результат появится в истории.";
+            Message = Strings.Schedule_Profile_StartedBackground;
         }
         else
         {
-            Message = "Не удалось запустить";
+            Message = Strings.Schedule_Profile_StartFailed;
         }
     }
 

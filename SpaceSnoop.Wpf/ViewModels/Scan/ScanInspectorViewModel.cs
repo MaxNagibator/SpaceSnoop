@@ -264,7 +264,7 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
 
         var dirCount = nodes.Count(static n => n.IsDirectory);
         var fileCount = nodes.Count - dirCount;
-        Title = $"{nodes.Count:N0} {Plural.Word(nodes.Count, "объект", "объекта", "объектов")}";
+        Title = $"{nodes.Count:N0} {Plural.Word(nodes.Count, Strings.Scan_Inspector_ObjectWord)}";
         KindText = ResolveMultiSelectionKind(dirCount, fileCount);
         IsDirectory = dirCount > 0;
         ShowCounts = true;
@@ -273,7 +273,7 @@ public sealed partial class ScanInspectorViewModel : ObservableObject
         DirCountText = dirCount.ToString("N0");
         Path = topNodes.Count <= 4
             ? string.Join(Environment.NewLine, topNodes.Select(static n => n.AbsolutePath))
-            : $"{string.Join(Environment.NewLine, topNodes.Take(4).Select(static n => n.AbsolutePath))}{Environment.NewLine}…ещё {topNodes.Count - 4:N0}";
+            : $"{string.Join(Environment.NewLine, topNodes.Take(4).Select(static n => n.AbsolutePath))}{Environment.NewLine}{Strings.Format_Scan_Inspector_MoreItems((topNodes.Count - 4).ToString("N0"))}";
 
         TotalSizeText = SizeFormatter.Format(CalculateCombinedBytes(topNodes));
         HasOwnSize = false;

@@ -10,7 +10,7 @@ public sealed partial class DotNetCleanViewModel
         DisplayPlan = null;
         ResultText = null;
         LogPath = null;
-        StatusText = "Демонстрация dotnet clean отключена.";
+        StatusText = Strings.Cleanup_DotNet_DemoDisabled;
         HasError = false;
     }
 
@@ -28,6 +28,6 @@ public sealed partial class DotNetCleanViewModel
             "",
             "\"C:\\Program Files\\dotnet\\dotnet.exe\" \"clean\" \"C:\\workspace\\sample\\Sample.csproj\" \"--configuration\" \"Debug\" \"--disable-build-servers\"");
 
-        StatusText = "Демонстрационный контекст. Запуск команды отключён.";
+        StatusText = Strings.Cleanup_DotNet_DemoContext;
     }
 }

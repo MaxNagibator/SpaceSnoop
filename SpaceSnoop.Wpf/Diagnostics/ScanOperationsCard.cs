@@ -27,7 +27,7 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
 
     public ICommand? Command => ClearRunCommand;
 
-    public string? CommandCaption => "Забыть прогон";
+    public string? CommandCaption => Strings.Diag_Card_ClearRun;
 
     public ScanOperationsCard(PerformanceOperations operations, IUiDispatcher dispatcher)
     {
@@ -100,24 +100,24 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
         {
             return
             [
-                new("Прогоны", "не запускались")
+                new(Strings.Diag_Card_Runs, Strings.Diag_Card_NotRun)
                 {
-                    Hint = "после сканирования или синхронизации здесь встанут длительность, объём, скорость и обход",
+                    Hint = Strings.Diag_Card_RunsHint,
                 },
             ];
         }
 
         var rows = new List<DiagnosticsCardRow>(4)
         {
-            new("Длительность", _tile.Value),
-            new("Объём", _tile.Volume),
-            new("Скорость", _tile.Rate),
+            new(Strings.Diag_Card_Duration, _tile.Value),
+            new(Strings.Diag_Card_Volume, _tile.Volume),
+            new(Strings.Diag_Card_Speed, _tile.Rate),
         };
 
         if (_tile.Traversal is { } traversal)
         {
             rows.Add(
-                new("Обход", traversal)
+                new(Strings.Diag_Card_Traversal, traversal)
                 {
                     Hint = _tile.TraversalDetail,
                 });
@@ -127,7 +127,7 @@ public sealed partial class ScanOperationsCard : ObservableObject, IDiagnosticsC
             && ScanDropNote.Describe(notes.DroppedObjects, notes.UnknownSizeFiles, notes.PartialRecords) is { } drops)
         {
             rows.Add(
-                new("Неполнота $MFT", drops)
+                new(Strings.Diag_Card_MftIncomplete, drops)
                 {
                     Hint = ScanDropNote.Explain(notes.DroppedObjects, notes.DroppedBytes, notes.UnknownSizeFiles, notes.PartialRecords),
                 });

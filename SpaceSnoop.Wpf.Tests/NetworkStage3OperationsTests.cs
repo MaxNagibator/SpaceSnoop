@@ -292,13 +292,13 @@ public class NetworkStage3OperationsTests
             NullLogger<McpBridge>.Instance);
 
         var openException = await Assert.ThrowsAsync<McpException>(() => bridge.Scan.OpenScanAsync(@"\\", false, CancellationToken.None));
-        Assert.That(openException!.Message, Does.Contain(@"\\сервер\шара"));
+        Assert.That(openException!.Message, Does.Contain(@"\\server\share"));
 
         var archivePlanException = await Assert.ThrowsAsync<McpException>(() => bridge.Scan.ArchiveDirectoryAsync(@"\\nas\media\sub", deleteOriginal: true, dryRun: true, CancellationToken.None));
-        Assert.That(archivePlanException!.Message, Does.Contain("не поддерживает корзину"));
+        Assert.That(archivePlanException!.Message, Does.Contain("does not support the Windows Recycle Bin"));
 
         var archiveRunException = await Assert.ThrowsAsync<McpException>(() => bridge.Scan.ArchiveDirectoryAsync(@"\\nas\media\sub", deleteOriginal: true, dryRun: false, CancellationToken.None));
-        Assert.That(archiveRunException!.Message, Does.Contain("не поддерживает корзину"));
+        Assert.That(archiveRunException!.Message, Does.Contain("does not support the Windows Recycle Bin"));
     }
 
     [Test]
@@ -343,7 +343,7 @@ public class NetworkStage3OperationsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exception!.Message, Does.Contain("на сетевом хранилище нет корзины Windows"));
+            Assert.That(exception!.Message, Does.Contain("the network share has no Windows Recycle Bin"));
             Assert.That(syncDouble.SyncCalls, Is.Zero);
         }
     }

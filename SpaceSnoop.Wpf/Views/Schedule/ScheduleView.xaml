@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Schedule.ScheduleView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Schedule"
              xmlns:sync="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:schedule="clr-namespace:SpaceSnoop.Wpf.Views.Schedule"
@@ -51,10 +52,10 @@
             <Border Style="{StaticResource Card.Inset}"
                     Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="Как это работает"
+                    <TextBlock Text="{x:Static l:Strings.Schedule_HowItWorks}"
                                Style="{StaticResource Form.SectionTitle}" />
                     <TextBlock
-                        Text="Каждый профиль – отдельная задача Планировщика Windows, запускающая автосинхронизацию в фоне с собственными каталогами, направлением и временем. «Запустить сейчас» прогоняет профиль немедленно, не дожидаясь расписания."
+                        Text="{x:Static l:Strings.Schedule_HowItWorksBody}"
                         Style="{StaticResource Form.Hint}" />
                 </StackPanel>
             </Border>
@@ -63,7 +64,7 @@
                                       ItemWidth="160">
                 <TextBlock keepshell:StretchWrapPanel.Stretch="True"
                            keepshell:StretchWrapPanel.StretchWidth="160"
-                           Text="Профили"
+                           Text="{x:Static l:Strings.Schedule_Profiles}"
                            VerticalAlignment="Center"
                            Margin="0,2,12,6"
                            FontWeight="{DynamicResource Font.Weight.SemiBold}"
@@ -77,14 +78,14 @@
                             Padding="14,6"
                             Margin="0,0,8,4"
                             Visibility="{Binding HasProfiles, Converter={StaticResource BoolToVisibility}}"
-                            ToolTip="Выбрать все профили для пакетного редактирования">
+                            ToolTip="{x:Static l:Strings.Schedule_SelectAllTip}">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.CheckCheck}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Выбрать все" />
+                            <TextBlock Text="{x:Static l:Strings.Schedule_SelectAll}" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource Button.Ghost}"
@@ -98,7 +99,7 @@
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Создать пачку…" />
+                            <TextBlock Text="{x:Static l:Strings.Schedule_CreateBatch}" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource Button.Primary}"
@@ -112,7 +113,7 @@
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Добавить профиль" />
+                            <TextBlock Text="{x:Static l:Strings.Schedule_AddProfile}" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>
@@ -122,9 +123,9 @@
                     Margin="0,0,0,10"
                     Visibility="{Binding HasProfiles, Converter={StaticResource InverseBoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="Профилей пока нет."
+                    <TextBlock Text="{x:Static l:Strings.Schedule_NoProfiles}"
                                Style="{StaticResource Form.Label}" />
-                    <TextBlock Text="Добавьте профиль, чтобы запланировать автосинхронизацию каталогов."
+                    <TextBlock Text="{x:Static l:Strings.Schedule_NoProfilesHint}"
                                Style="{StaticResource Form.Hint}" />
                 </StackPanel>
             </Border>
@@ -142,12 +143,12 @@
             <Border Style="{StaticResource Card.Inset}"
                     Margin="0,6,0,10">
                 <StackPanel>
-                    <TextBlock Text="История прогонов"
+                    <TextBlock Text="{x:Static l:Strings.Schedule_HistoryTitle}"
                                Style="{StaticResource Form.SectionTitle}" />
-                    <TextBlock Text="Последние записи журнала автосинхронизации."
+                    <TextBlock Text="{x:Static l:Strings.Schedule_HistoryHint}"
                                Style="{StaticResource Form.Hint}" />
 
-                    <TextBlock Text="Прогонов ещё не было."
+                    <TextBlock Text="{x:Static l:Strings.Schedule_NoHistory}"
                                Style="{StaticResource TextBlock.Subtle}"
                                Margin="0,12,0,0"
                                Visibility="{Binding HasHistory, Converter={StaticResource InverseBoolToVisibility}}" />

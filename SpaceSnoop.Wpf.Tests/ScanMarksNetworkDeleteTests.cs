@@ -446,9 +446,9 @@ public class ScanMarksNetworkDeleteTests
                 Assert.That(captured.FreedCaption, Is.EqualTo("Освобождено"));
                 Assert.That(captured.FreedText, Is.EqualTo(SizeFormatter.Format(40)));
                 Assert.That(captured.StatusText, Is.EqualTo($"Готово. В корзину: 2 из 2, безвозвратно: 2 из 2. Освобождено: {SizeFormatter.Format(40)}."));
-                Assert.That(journalTail, Does.Contain("(в корзину: 2, безвозвратно: 2)"));
-                Assert.That(journalTail, Does.Contain($"В КОРЗИНУ {local1}"));
-                Assert.That(journalTail, Does.Contain($"БЕЗВОЗВРАТНО {net1}"));
+                Assert.That(journalTail, Does.Contain("(Recycle Bin: 2, permanent: 2)"));
+                Assert.That(journalTail, Does.Contain($"RECYCLE BIN {local1}"));
+                Assert.That(journalTail, Does.Contain($"PERMANENT {net1}"));
             }
         }
         finally

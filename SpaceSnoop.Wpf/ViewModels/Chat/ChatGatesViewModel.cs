@@ -50,17 +50,17 @@ public sealed partial class ChatGatesViewModel : ObservableObject
 
     public string BackendName => Backend.DisplayName;
 
-    public string DetectingCliText => "Готовлю помощника…";
+    public string DetectingCliText => Strings.Chat_Gate_Detecting;
 
-    public string DetectingCliHint => $"Проверяю, установлен ли на этом компьютере {Backend.DisplayName} – через него работает чат";
+    public string DetectingCliHint => Strings.Format_Chat_Gate_DetectingHint(Backend.DisplayName);
 
     public string CliMissingTitle => BackendChoice is { NothingFound: true }
-        ? "CLI агента не найден"
-        : $"{Backend.DisplayName} не найден";
+        ? Strings.Chat_Gate_CliNotFoundGeneric
+        : Strings.Format_Chat_Gate_CliNotFoundNamed(Backend.DisplayName);
 
     public string CliMissingText => BackendChoice is { NothingFound: true }
-        ? "Чат работает через уже установленный на этой машине CLI агента – по вашей подписке, без ключей в настройках. Приложение поддерживает Claude Code, Codex, OpenCode и Antigravity и не нашло ни одного. Поставьте любой из них, войдите в свою подписку и проверьте снова:"
-        : $"Чат работает через уже установленный на этой машине CLI {Backend.DisplayName} – по вашей подписке, без ключей в настройках. Установите CLI и войдите в свою подписку, затем проверьте снова: {Backend.MissingCliHint}";
+        ? Strings.Chat_Gate_CliMissingGeneric
+        : Strings.Format_Chat_Gate_CliMissingNamed(Backend.DisplayName, Backend.MissingCliHint);
 
     public bool ShowInstallHints => BackendChoice is { NothingFound: true };
 
@@ -69,10 +69,10 @@ public sealed partial class ChatGatesViewModel : ObservableObject
     public bool HasAlternativeCli => SuggestedBackend is not null;
 
     public string AlternativeCliText => SuggestedBackend is { } suggested
-        ? $"На этой машине найден {suggested.DisplayName}. Переключение сменит поставщика модели и начнёт разговор заново.{DescribeShell(suggested)}"
+        ? Strings.Format_Chat_Gate_SwitchAvailable(suggested.DisplayName, DescribeShell(suggested))
         : string.Empty;
 
-    public string SwitchToAlternativeText => SuggestedBackend is { } suggested ? $"Переключиться на {suggested.DisplayName}" : string.Empty;
+    public string SwitchToAlternativeText => SuggestedBackend is { } suggested ? Strings.Format_Chat_Gate_SwitchButton(suggested.DisplayName) : string.Empty;
 
     public IReadOnlyList<AgentBackendOption> BackendOptions { get; }
 
@@ -91,17 +91,17 @@ public sealed partial class ChatGatesViewModel : ObservableObject
         }
     }
 
-    public string ConsentText => $"Текст сообщения и то, что агент запрашивает у инструментов приложения (пути, размеры, результаты сравнения), уходит в CLI {Backend.DisplayName} и дальше поставщику модели – под вашей собственной подпиской, не по ключу приложения.";
+    public string ConsentText => Strings.Format_Chat_Gate_Consent(Backend.DisplayName);
 
     public bool ShowShellBanner => Backend.HasBuiltInShell && CanChat;
 
-    public string ShellNotice => $"У CLI {Backend.DisplayName} есть собственная оболочка операционной системы, и отключить её нечем: помимо инструментов приложения {AgentPersona.Name} может выполнять команды с правами SpaceSnoop. Запуск команды виден в ленте отдельным бейджем.";
+    public string ShellNotice => Strings.Format_Chat_Gate_ShellFull(Backend.DisplayName, AgentPersona.Name);
 
-    public string ShellNoticeShort => $"{Backend.DisplayName}: у {AgentPersona.NameGenitive} есть оболочка системы – он может выполнять команды с правами SpaceSnoop";
+    public string ShellNoticeShort => Strings.Format_Chat_Gate_ShellShort(Backend.DisplayName, AgentPersona.NameGenitive);
 
-    public string MutationsNoticeShort => $"Изменяющие операции разрешены: {AgentPersona.Name} может сам запустить синхронизацию, упаковать каталог в архив и пометить лишнее на удаление";
+    public string MutationsNoticeShort => Strings.Format_Chat_Gate_MutationsShort(AgentPersona.Name);
 
-    public string MutationsNotice => $"Изменяющие операции разрешены в настройках: {AgentPersona.Name} может сам запустить синхронизацию (файлы скопируются, лишние уйдут в корзину) и упаковать каталог в архив. Сначала он обязан показать план и дождаться вашего согласия. Пометки на удаление он тоже ставит сам, но удаляет помеченное только человек.";
+    public string MutationsNotice => Strings.Format_Chat_Gate_MutationsFull(AgentPersona.Name);
 
     public string EmptyStateHint => MutationsAllowed ? AgentPersona.MutationsNote : AgentPersona.ReadOnlyNote;
 
@@ -364,7 +364,7 @@ public sealed partial class ChatGatesViewModel : ObservableObject
     private static string DescribeShell(IAgentBackend backend)
     {
         return backend.HasBuiltInShell
-            ? $" У CLI {backend.DisplayName} есть собственная оболочка операционной системы, и отключить её нечем: {AgentPersona.Name} может выполнять команды с правами SpaceSnoop."
+            ? Strings.Format_Chat_Gate_ShellAppend(backend.DisplayName, AgentPersona.Name)
             : string.Empty;
     }
 
@@ -380,6 +380,6 @@ public sealed partial class ChatGatesViewModel : ObservableObject
 
     private static string DescribeBackend(IAgentBackend backend)
     {
-        return $"CLI {backend.CliName}. Переключение начнёт разговор заново: идентификатор сессии выдаёт сам CLI, и другому он не подходит.{DescribeShell(backend)}";
+        return Strings.Format_Chat_Gate_AlternativeTip(backend.CliName, DescribeShell(backend));
     }
 }

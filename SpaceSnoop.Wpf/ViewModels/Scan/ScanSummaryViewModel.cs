@@ -58,8 +58,8 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
     private long _unreadDirectories;
 
     public string ReturnCaption => ResultPath.Length > 0
-        ? $"К результатам: {DriveItem.ShortName(ResultPath)} · {ResultSizeText}"
-        : "К результатам";
+        ? Strings.Format_Scan_Summary_ReturnTo(DriveItem.ShortName(ResultPath), ResultSizeText)
+        : Strings.Scan_Summary_Return;
 
     public bool HasUnreadNote => UnreadNote.Length > 0;
 
@@ -113,7 +113,7 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
 
         ScanNotes? operationNotes = notes.Parallelism > 0 ? notes : null;
         var run = new PerformanceOperation(
-            "Сканирование",
+            Strings.Shell_Nav_Scan,
             result.TotalFileCount,
             result.TotalSize,
             elapsed,

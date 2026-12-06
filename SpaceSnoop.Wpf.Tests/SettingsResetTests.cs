@@ -535,6 +535,7 @@ public class SettingsResetTests
 
     private static void SeedEverything(ISettingsStore store)
     {
+        store.SetEnum(SettingsKeys.UiLanguage, KeepShell.Localization.AppLanguage.English);
         store.SetBool(SettingsKeys.ShowPageHeader, false);
         store.SetBool(SettingsKeys.EnableToastNotifications, false);
         store.SetDouble(SettingsKeys.FontScale, 1.4);

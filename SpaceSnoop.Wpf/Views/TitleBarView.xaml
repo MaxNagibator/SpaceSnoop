@@ -1,6 +1,8 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.TitleBarView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
+             xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
@@ -48,7 +50,7 @@
                        VerticalAlignment="Center"
                        RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Grid.Column="1"
-                           Text="SpaceSnoop"
+                           Text="{x:Static bootstrap:AppInfo.Name}"
                            Margin="10,0,0,0"
                            VerticalAlignment="Center"
                            FontWeight="SemiBold" />
@@ -56,7 +58,7 @@
                            VerticalAlignment="Center"
                            Margin="10,0,0,0"
                            Style="{StaticResource TextBlock.Subtle}">
-                    <Run Text="v" /><Run Text="{Binding AppVersion, Mode=OneTime}" />
+                    <Run Text="{x:Static l:Strings.TitleBar_VersionPrefix}" /><Run Text="{Binding AppVersion, Mode=OneTime}" />
                 </TextBlock>
 
                 <keepshell:FirstFitPanel x:Name="ElevationSlot"
@@ -70,7 +72,7 @@
                             BorderBrush="{DynamicResource Border.Subtle}"
                             BorderThickness="1"
                             VerticalAlignment="Center"
-                            ToolTip="Режим запуска приложения">
+                            ToolTip="{x:Static l:Strings.TitleBar_ElevationPillTip}">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Center">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.ShieldCheck}"
@@ -88,7 +90,7 @@
                             <TextBlock Text="{Binding ElevationCaption}"
                                        Style="{StaticResource TextBlock.Subtle}"
                                        VerticalAlignment="Center" />
-                            <Button Content="Перезапустить от администратора"
+                            <Button Content="{x:Static l:Strings.Scan_Summary_RestartAdmin}"
                                     Style="{StaticResource Button.Ghost}"
                                     Command="{Binding RestartAsAdminCommand}"
                                     shell:WindowChrome.IsHitTestVisibleInChrome="True"
@@ -96,8 +98,8 @@
                                     Padding="6,2"
                                     MinHeight="22"
                                     VerticalAlignment="Center"
-                                    ToolTip="Перезапустить приложение с правами администратора"
-                                    AutomationProperties.Name="Перезапустить от имени администратора"
+                                    ToolTip="{x:Static l:Strings.TitleBar_RestartAdminTip}"
+                                    AutomationProperties.Name="{x:Static l:Strings.TitleBar_RestartAdminName}"
                                     Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
                     </Border>
@@ -111,8 +113,8 @@
                                 BorderThickness="1"
                                 Width="30"
                                 MinHeight="24"
-                                ToolTip="Обычный режим: часть каталогов не прочитать. Нажмите, чтобы перезапустить от администратора"
-                                AutomationProperties.Name="Перезапустить от имени администратора"
+                                ToolTip="{x:Static l:Strings.TitleBar_UserModeIconTip}"
+                                AutomationProperties.Name="{x:Static l:Strings.TitleBar_RestartAdminName}"
                                 Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Shield}"
                                                       Width="14"
@@ -125,8 +127,8 @@
                                 BorderThickness="1"
                                 Background="Transparent"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                ToolTip="Запущено от администратора"
-                                AutomationProperties.Name="Запущено от администратора"
+                                ToolTip="{x:Static l:Strings.TitleBar_AdminModeIconTip}"
+                                AutomationProperties.Name="{x:Static l:Strings.TitleBar_AdminModeIconTip}"
                                 Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisibility}}">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.ShieldCheck}"
                                                       Width="14"
@@ -159,7 +161,7 @@
                                 MinHeight="24"
                                 VerticalAlignment="Center"
                                 ToolTip="{Binding AppUpdate.PillTooltip}"
-                                AutomationProperties.Name="Доступно обновление приложения">
+                                AutomationProperties.Name="{x:Static l:Strings.TitleBar_UpdateAvailableName}">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
                                 <icons:VectorIcon Kind="{Binding AppUpdate.Icon}"
@@ -178,8 +180,8 @@
                                 Padding="4,4"
                                 MinHeight="24"
                                 VerticalAlignment="Center"
-                                ToolTip="Скрыть для этой версии"
-                                AutomationProperties.Name="Скрыть уведомление об обновлении"
+                                ToolTip="{x:Static l:Strings.TitleBar_SkipUpdateTip}"
+                                AutomationProperties.Name="{x:Static l:Strings.TitleBar_SkipUpdateName}"
                                 Visibility="{Binding AppUpdate.CanSkip, Converter={StaticResource BoolToVisibility}}">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                       Width="12"
@@ -195,8 +197,8 @@
                         Width="36"
                         VerticalAlignment="Center"
                         Margin="0,0,8,0"
-                        ToolTip="{Binding CurrentPageRefresh.RefreshTooltip, FallbackValue=Перезагрузить страницу, TargetNullValue=Перезагрузить страницу}"
-                        AutomationProperties.Name="Перезагрузить страницу"
+                        ToolTip="{Binding CurrentPageRefresh.RefreshTooltip, FallbackValue={x:Static l:Strings.TitleBar_RefreshTip}, TargetNullValue={x:Static l:Strings.TitleBar_RefreshTip}}"
+                        AutomationProperties.Name="{x:Static l:Strings.TitleBar_RefreshTip}"
                         Visibility="{Binding CurrentPageRefresh, Converter={StaticResource NullToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Width="16"
@@ -215,8 +217,8 @@
                         Margin="0,8" />
                 <Button Style="{StaticResource Chrome.Button}"
                         keepshell:ChromeAction.Action="Minimize"
-                        ToolTip="Свернуть"
-                        AutomationProperties.Name="Свернуть окно">
+                        ToolTip="{x:Static l:Strings.TitleBar_MinimizeTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.TitleBar_MinimizeName}">
                     <Path Style="{StaticResource Chrome.Glyph.Minimize}" />
                 </Button>
                 <Button Style="{StaticResource Chrome.Button.MaxRestore}"
@@ -225,8 +227,8 @@
                 </Button>
                 <Button Style="{StaticResource Chrome.Button.Close}"
                         keepshell:ChromeAction.Action="Close"
-                        ToolTip="Закрыть"
-                        AutomationProperties.Name="Закрыть окно">
+                        ToolTip="{x:Static l:Strings.TitleBar_CloseTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.TitleBar_CloseName}">
                     <Path Style="{StaticResource Chrome.Glyph.Close}" />
                 </Button>
             </StackPanel>

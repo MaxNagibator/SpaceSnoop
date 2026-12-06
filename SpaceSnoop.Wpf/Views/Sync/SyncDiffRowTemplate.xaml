@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
                     xmlns:icons="https://schemas.keepshell.dev/wpf">
 
@@ -18,7 +19,7 @@
                     Padding="4,3"
                     Cursor="Hand"
                     Visibility="Collapsed"
-                    ToolTip="Файлы из служебных каталогов (список в настройках) – клик разворачивает или сворачивает группу">
+                    ToolTip="{x:Static l:Strings.Sync_Diff_ServiceGroupTip}">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <icons:VectorIcon Kind="{Binding ExpandIconKind}"
@@ -80,7 +81,7 @@
                                               VerticalAlignment="Center"
                                               Margin="4,0,4,0"
                                               Foreground="{DynamicResource State.ErrorText}"
-                                              ToolTip="Конфликт – требуется разрешение">
+                                              ToolTip="{x:Static l:Strings.Sync_Diff_ConflictTip}">
                         <icons:VectorIcon.Style>
                             <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Visibility"
@@ -99,7 +100,7 @@
                                Text="{Binding LeftModifiedText}"
                                Style="{StaticResource SideModifiedLeft}"
                                Margin="8,0,0,0"
-                               ToolTip="Последнее изменение"
+                               ToolTip="{x:Static l:Strings.Sync_Diff_ModifiedTip}"
                                Visibility="{Binding DataContext.Rows.ShowModified, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="5"
                                Text="{Binding LeftSizeText}"
@@ -156,7 +157,7 @@
                                               VerticalAlignment="Center"
                                               Margin="4,0,4,0"
                                               Foreground="{DynamicResource State.ErrorText}"
-                                              ToolTip="Конфликт – требуется разрешение">
+                                              ToolTip="{x:Static l:Strings.Sync_Diff_ConflictTip}">
                         <icons:VectorIcon.Style>
                             <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Visibility"
@@ -175,7 +176,7 @@
                                Text="{Binding RightModifiedText}"
                                Style="{StaticResource SideModifiedRight}"
                                Margin="8,0,0,0"
-                               ToolTip="Последнее изменение"
+                               ToolTip="{x:Static l:Strings.Sync_Diff_ModifiedTip}"
                                Visibility="{Binding DataContext.Rows.ShowModified, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="5"
                                Text="{Binding RightSizeText}"

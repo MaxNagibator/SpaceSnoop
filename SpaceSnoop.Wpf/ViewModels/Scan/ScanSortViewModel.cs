@@ -17,11 +17,11 @@ public sealed partial class ScanSortViewModel : ObservableObject
 
     public ObservableCollection<ScanSortOption> Options { get; } =
     [
-        new("По имени", ScanSortField.Name),
-        new("По размеру", ScanSortField.Size),
-        new("По дате создания", ScanSortField.CreationDate),
-        new("По времени последнего доступа", ScanSortField.LastAccessTime),
-        new("По количеству файлов", ScanSortField.FileCount),
+        new(Strings.Scan_Sort_ByName, ScanSortField.Name),
+        new(Strings.Scan_Sort_BySize, ScanSortField.Size),
+        new(Strings.Scan_Sort_ByCreationDate, ScanSortField.CreationDate),
+        new(Strings.Scan_Sort_ByLastAccess, ScanSortField.LastAccessTime),
+        new(Strings.Scan_Sort_ByFileCount, ScanSortField.FileCount),
     ];
 
     internal ScanSortState State { get; } = new();

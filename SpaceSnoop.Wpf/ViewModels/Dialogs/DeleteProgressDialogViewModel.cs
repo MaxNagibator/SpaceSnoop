@@ -64,13 +64,13 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
 
     public IReadOnlyList<SpaceBase> DeletedItems { get; private set; } = [];
 
-    public override string Title => "Удаление";
+    public override string Title => Strings.Settings_Section_Delete;
 
     public string ActionVerb => IsMixed
-        ? "перемещены в корзину или удалены безвозвратно"
+        ? Strings.Dialog_Delete_VerbMixed
         : _allPermanent
-            ? "удалены безвозвратно"
-            : "перемещены в корзину";
+            ? Strings.Dialog_Delete_VerbPerm
+            : Strings.Dialog_Delete_VerbBin;
 
     public bool ForcedByNetwork
     {
@@ -85,32 +85,32 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
     }
 
     public string NetworkWarningText => IsMixed
-        ? "На сетевом хранилище нет корзины Windows – сетевые объекты будут удалены безвозвратно, локальные – в корзину"
-        : "На сетевом хранилище нет корзины Windows – удаление необратимо";
+        ? Strings.Dialog_Delete_NetworkMixed
+        : Strings.Dialog_Delete_NetworkPerm;
 
     public string StartButtonText => IsMixed
-        ? "Удалить (часть безвозвратно)"
+        ? Strings.Dialog_Delete_StartMixed
         : _allPermanent
-            ? "Удалить безвозвратно"
-            : "Удалить";
+            ? Strings.Dialog_Delete_StartPerm
+            : Strings.Schedule_Card_Delete;
 
     public string IntroText => IsMixed
-        ? $"В корзину: {Plural.Format(_recycleCount, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_recycleBytes)}, безвозвратно: {Plural.Format(_permanentCount, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_permanentBytes)}"
-        : $"Будут {ActionVerb}: {Plural.Format(Items.Count, "объект", "объекта", "объектов")} · {SizeFormatter.Format(_totalBytes)}";
+        ? Strings.Format_Dialog_Delete_IntroMixed(Plural.Format(_recycleCount, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_recycleBytes), Plural.Format(_permanentCount, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_permanentBytes))
+        : Strings.Format_Dialog_Delete_IntroUniform(ActionVerb, Plural.Format(Items.Count, Strings.Scan_Inspector_ObjectWord), SizeFormatter.Format(_totalBytes));
 
     public string CancelHint => IsMixed
-        ? $"Остановка сработает после текущей пачки в корзину (до {Plural.Format(RecycleChunkSize, "объект", "объекта", "объектов")}) или текущего сетевого объекта."
+        ? Strings.Format_Dialog_Delete_CancelHintMixed(Plural.Format(RecycleChunkSize, Strings.Scan_Inspector_ObjectWord))
         : _allPermanent
-            ? "Остановка сработает после текущего объекта – удаление каталога со всем содержимым прервать нельзя."
-            : $"Остановка сработает в конце текущей пачки – это {Plural.Format(RecycleChunkSize, "объект", "объекта", "объектов")}, обычно доли секунды.";
+            ? Strings.Dialog_Delete_CancelHintPerm
+            : Strings.Format_Dialog_Delete_CancelHintBin(Plural.Format(RecycleChunkSize, Strings.Scan_Inspector_ObjectWord));
 
-    public string CancelCaption => CancelRequested ? "Остановка запрошена…" : "Остановить удаление";
+    public string CancelCaption => CancelRequested ? Strings.Dialog_Delete_CancelRequested : Strings.Dialog_Delete_CancelAction;
 
-    public string FreedCaption => !_allPermanent && !IsMixed ? "В корзину" : "Освобождено";
+    public string FreedCaption => !_allPermanent && !IsMixed ? Strings.Dialog_Delete_FreedBin : Strings.Dialog_Delete_FreedDone;
 
     public bool IsChunkStalled => IsChunkRunning && ChunkElapsedText is not null;
 
-    protected override string RunningStatus => "Удаление…";
+    protected override string RunningStatus => Strings.Dialog_Delete_Running;
 
     protected override bool CloseResult => _deleted > 0;
 
@@ -190,7 +190,7 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
 
     internal static string? DescribeBatch(int firstIndex, int lastIndex, int total)
     {
-        return firstIndex == lastIndex ? null : $"объекты {firstIndex + 1}–{lastIndex + 1} из {total}";
+        return firstIndex == lastIndex ? null : Strings.Format_Dialog_Delete_ItemsSpan(firstIndex + 1, lastIndex + 1, total);
     }
 
     internal static string? DescribeElapsed(TimeSpan elapsed)
@@ -201,8 +201,8 @@ public sealed partial class DeleteProgressDialogViewModel : OperationDialogViewM
         }
 
         return elapsed.TotalSeconds < 60
-            ? $"идёт {(int)elapsed.TotalSeconds} с"
-            : $"идёт {PerformanceText.Duration(elapsed)}";
+            ? Strings.Format_Dialog_Delete_ElapsedSeconds((int)elapsed.TotalSeconds)
+            : Strings.Format_Dialog_Delete_ElapsedDuration(PerformanceText.Duration(elapsed));
     }
 
     internal static int FirstUnfinished(IReadOnlyList<DeleteRowViewModel> rows, int firstIndex, int lastIndex)

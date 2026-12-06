@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Docker.DockerGroupsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Docker"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -74,7 +75,7 @@
                                 Command="{Binding ArmDeleteCommand}"
                                 IsEnabled="{Binding DataContext.CanRun, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 Visibility="{Binding ConfirmingDelete, Converter={StaticResource InverseBoolToVisibility}}"
-                                AutomationProperties.Name="Удалить объект"
+                                AutomationProperties.Name="{x:Static l:Strings.Docker_Groups_DeleteItem}"
                                 ToolTip="{Binding DeleteTooltip}"
                                 ToolTipService.ShowOnDisabled="True">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
@@ -89,8 +90,8 @@
                                     Command="{Binding DataContext.RemoveObjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}"
                                     IsEnabled="{Binding DataContext.CanRun, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    AutomationProperties.Name="Подтвердить удаление"
-                                    ToolTip="Удалить безвозвратно">
+                                    AutomationProperties.Name="{x:Static l:Strings.Sync_Profile_ConfirmDelete}"
+                                    ToolTip="{x:Static l:Strings.Docker_ObjectRemoveTip}">
                                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.Check}"
                                                           Width="15"
                                                           Height="15"
@@ -100,8 +101,8 @@
                             </Button>
                             <Button Style="{StaticResource Button.Icon}"
                                     Command="{Binding CancelDeleteCommand}"
-                                    AutomationProperties.Name="Отменить удаление"
-                                    ToolTip="Отмена">
+                                    AutomationProperties.Name="{x:Static l:Strings.Schedule_Card_CancelDeleteName}"
+                                    ToolTip="{x:Static l:Strings.Settings_Storage_Cancel}">
                                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                           Width="15"
                                                           Height="15"
@@ -119,10 +120,10 @@
     <Border Style="{StaticResource Card}"
             Margin="0,0,0,10">
         <StackPanel>
-            <TextBlock Text="Крупнейшие объекты"
+            <TextBlock Text="{x:Static l:Strings.Docker_Groups_Heading}"
                        Style="{StaticResource Docker.SectionTitle}" />
             <TextBlock
-                Text="В каждой группе видны 3 крупнейших объекта. Полный список раскрывается с отдельной прокруткой."
+                Text="{x:Static l:Strings.Docker_Groups_Desc}"
                 Style="{StaticResource TextBlock.Subtle}"
                 Foreground="{DynamicResource Fg.Muted}"
                 TextWrapping="Wrap"

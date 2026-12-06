@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.FileDiffDialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
              xmlns:diff="clr-namespace:SpaceSnoop.Wpf.Diff"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Behaviors"
@@ -13,7 +14,7 @@
              d:DesignWidth="980"
              Width="980"
              MinHeight="260"
-             AutomationProperties.Name="Сравнение содержимого файла">
+             AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_WindowName}">
 
     <UserControl.Resources>
         <Style x:Key="DiffNum"
@@ -181,8 +182,8 @@
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center"
                             Margin="14,0,0,0"
-                            AutomationProperties.Name="Различий строк"
-                            ToolTip="«−N» – строки есть слева, но нет справа; «+N» – есть справа, но нет слева. Показана разница сторон, а не направление синхронизации."
+                            AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_LineDiffName}"
+                            ToolTip="{x:Static l:Strings.Dialog_Diff_LineDiffTip}"
                             Visibility="{Binding HasChanges, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding Removed, StringFormat=−{0}}"
                                FontFamily="{DynamicResource Font.Mono}"
@@ -198,7 +199,7 @@
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource State.InfoText}" />
                 </StackPanel>
-                <TextBlock Text="Файлы идентичны"
+                <TextBlock Text="{x:Static l:Strings.Sync_Node_FilesIdentical}"
                            Style="{StaticResource TextBlock.Subtle}"
                            VerticalAlignment="Center"
                            Margin="14,0,0,0"
@@ -233,14 +234,14 @@
                               Padding="9,0"
                               VerticalAlignment="Center"
                               ToolTip="{Binding UnifiedHint}"
-                              AutomationProperties.Name="Объединённый вид">
+                              AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_UnifiedName}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Rows3}"
                                                   Width="14"
                                                   Height="14"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Объединённый"
+                        <TextBlock Text="{x:Static l:Strings.Dialog_Diff_Unified}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -257,12 +258,12 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0"
                            Text="{Binding LeftPath}"
-                           AutomationProperties.Name="Путь слева"
+                           AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_LeftPathName}"
                            Style="{StaticResource TextBlock.Subtle}"
                            TextTrimming="CharacterEllipsis">
                     <TextBlock.ToolTip>
                         <ToolTip>
-                            <TextBlock Text="{Binding LeftPath, StringFormat='Левая сторона: {0}'}" />
+                            <TextBlock Text="{Binding LeftPath, StringFormat={x:Static l:Strings.Dialog_Diff_LeftSideFormat}}" />
                         </ToolTip>
                     </TextBlock.ToolTip>
                 </TextBlock>
@@ -275,12 +276,12 @@
                                           Foreground="{DynamicResource Fg.Muted}" />
                 <TextBlock Grid.Column="2"
                            Text="{Binding RightPath}"
-                           AutomationProperties.Name="Путь справа"
+                           AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_RightPathName}"
                            Style="{StaticResource TextBlock.Subtle}"
                            TextTrimming="CharacterEllipsis">
                     <TextBlock.ToolTip>
                         <ToolTip>
-                            <TextBlock Text="{Binding RightPath, StringFormat='Правая сторона: {0}'}" />
+                            <TextBlock Text="{Binding RightPath, StringFormat={x:Static l:Strings.Dialog_Diff_RightSideFormat}}" />
                         </ToolTip>
                     </TextBlock.ToolTip>
                 </TextBlock>
@@ -324,11 +325,11 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="1"
-                       Text="Левая"
+                       Text="{x:Static l:Strings.Sync_Diff_Left}"
                        Style="{StaticResource Caption}"
                        Margin="2,0,0,0" />
             <TextBlock Grid.Column="4"
-                       Text="Правая"
+                       Text="{x:Static l:Strings.Sync_Diff_Right}"
                        Style="{StaticResource Caption}"
                        Margin="2,0,0,0" />
         </Grid>
@@ -348,12 +349,12 @@
                                               HorizontalAlignment="Center"
                                               Margin="0,0,0,10"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Построчное сравнение недоступно"
+                    <TextBlock Text="{x:Static l:Strings.Dialog_Diff_SideBySideUnavailable}"
                                Style="{StaticResource TextBlock.Subtle}"
                                HorizontalAlignment="Center" />
                 </StackPanel>
                 <ListBox ItemsSource="{Binding Items}"
-                         AutomationProperties.Name="Строки сравнения"
+                         AutomationProperties.Name="{x:Static l:Strings.Dialog_Diff_LinesName}"
                          Visibility="{Binding HasLineView, Converter={StaticResource BoolToVisibility}}"
                          Background="Transparent"
                          BorderThickness="0"
@@ -444,7 +445,7 @@
                                     Padding="0,3"
                                     Command="{Binding DataContext.ExpandGapCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                     CommandParameter="{Binding}"
-                                    ToolTip="Нажмите, чтобы развернуть скрытый неизменный фрагмент">
+                                    ToolTip="{x:Static l:Strings.Dialog_Diff_ExpandGapTip}">
                                 <StackPanel Orientation="Horizontal"
                                             HorizontalAlignment="Center">
                                     <icons:VectorIcon
@@ -454,7 +455,7 @@
                                         VerticalAlignment="Center"
                                         Margin="0,0,6,0"
                                         Foreground="{DynamicResource Fg.Muted}" />
-                                    <TextBlock Text="{Binding Count, StringFormat='Скрыто строк: {0}'}"
+                                    <TextBlock Text="{Binding Count, StringFormat={x:Static l:Strings.Dialog_Diff_HiddenLinesFormat}}"
                                                FontSize="{DynamicResource Font.Size.Caption}"
                                                Foreground="{DynamicResource Fg.Muted}"
                                                VerticalAlignment="Center" />
@@ -471,7 +472,7 @@
             <Button HorizontalAlignment="Right"
                     Style="{StaticResource Button.Secondary}"
                     Command="{Binding CloseCommand}"
-                    Content="Закрыть"
+                    Content="{x:Static l:Strings.TitleBar_CloseTip}"
                     MinWidth="96"
                     MinHeight="{DynamicResource Control.Height.Default}"
                     Padding="16,6"

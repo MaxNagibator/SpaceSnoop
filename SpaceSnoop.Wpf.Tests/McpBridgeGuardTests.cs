@@ -18,7 +18,7 @@ namespace SpaceSnoop.Wpf.Tests;
 [TestFixture]
 public class McpBridgeGuardTests
 {
-    private const string MutationsBlocked = "Изменяющие операции запрещены";
+    private const string MutationsBlocked = "Mutating operations are disabled";
     private const string RunnableTargetId = "TempFiles";
 
     private string _root = string.Empty;
@@ -84,7 +84,7 @@ public class McpBridgeGuardTests
     [Test]
     public async Task MCP_переводит_отказ_устаревшего_плана_в_ошибку_с_тем_же_текстом()
     {
-        const string message = "план уже исполнен, выполните сравнение заново.";
+        const string message = "план уже исполнен, Run a comparison first заново.";
 
         AllowMutations(true);
         _sync.HasComparison = true;
@@ -129,15 +129,15 @@ public class McpBridgeGuardTests
         {
             Assert.That(
                 (await Assert.ThrowsAsync<McpException>(() => _bridge.Scan.ScanAsync(_root, 2, 20, true, CancellationToken.None)))?.Message,
-                Does.Contain("сейчас занята"));
+                Does.Contain("currently busy"));
 
             Assert.That(_scan.ApplyCalls, Is.Zero);
             Assert.That(_scan.PageCalls, Is.Empty);
         }
     }
 
-    [TestCase(true, false, "занята другой операцией")]
-    [TestCase(false, true, "другой диалог")]
+    [TestCase(true, false, "busy with another operation")]
+    [TestCase(false, true, "Another dialog is open")]
     public async Task Занятое_окно_отбивает_очистку_до_замера(bool pageBusy, bool modalBusy, string expected)
     {
         AllowMutations(true);
@@ -266,7 +266,7 @@ public class McpBridgeGuardTests
     {
         Assert.That(
             (await Assert.ThrowsAsync<McpException>(() => _bridge.Sync.SyncCurrentAsync(true, 20, CancellationToken.None)))?.Message,
-            Does.Contain("сравнение ещё не выполнялось"));
+            Does.Contain("No comparison has been run"));
     }
 
     [Test]
@@ -299,7 +299,7 @@ public class McpBridgeGuardTests
 
         Assert.That(
             (await Assert.ThrowsAsync<McpException>(() => _bridge.Scan.FindDuplicatesAsync(1, 10, CancellationToken.None)))?.Message,
-            Does.Contain("результата ещё нет"));
+            Does.Contain("There is no scan result"));
     }
 
     [Test]
@@ -343,7 +343,7 @@ public class McpBridgeGuardTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Assert.Throws<McpException>(() => _bridge.Scan.MarkForDeletion([], true))?.Message, Does.Contain("пуст"));
+            Assert.That(Assert.Throws<McpException>(() => _bridge.Scan.MarkForDeletion([], true))?.Message, Does.Contain("Path list is empty"));
             Assert.That(_scan.MarkCalls, Is.Zero);
         });
     }
@@ -421,9 +421,9 @@ public class McpBridgeGuardTests
         Assert.That(state.PlanFreshness, Is.EqualTo(SyncPlanFreshness.PartiallyApplied));
     }
 
-    [TestCase(false, false, false, "выполните сравнение")]
-    [TestCase(true, true, false, "занята другой операцией")]
-    [TestCase(true, false, true, "спорные элементы")]
+    [TestCase(false, false, false, "Run a comparison first")]
+    [TestCase(true, true, false, "busy with another operation")]
+    [TestCase(true, false, true, "unresolved conflicts")]
     public async Task Состояние_страницы_синхронизации_отбивает_запуск(bool hasComparison, bool isBusy, bool hasConflicts, string expected)
     {
         AllowMutations(true);
@@ -446,7 +446,7 @@ public class McpBridgeGuardTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Assert.Throws<McpException>(() => _bridge.Scan.MarkForDeletion(paths, true))?.Message, Does.Contain("не больше"));
+            Assert.That(Assert.Throws<McpException>(() => _bridge.Scan.MarkForDeletion(paths, true))?.Message, Does.Contain("At most"));
             Assert.That(_scan.MarkCalls, Is.Zero);
         });
     }
@@ -461,7 +461,7 @@ public class McpBridgeGuardTests
         {
             Assert.That(
                 (await Assert.ThrowsAsync<McpException>(() => _bridge.Scan.ScanAsync(_root, 2, 20, true, CancellationToken.None)))?.Message,
-                Does.Contain("пока шёл обход").And.Contain("результат не показан"));
+                Does.Contain("during traversal").And.Contain("result not shown"));
 
             Assert.That(_scan.ApplyCalls, Is.Zero);
             Assert.That(_scan.SelectCalls, Is.Zero);

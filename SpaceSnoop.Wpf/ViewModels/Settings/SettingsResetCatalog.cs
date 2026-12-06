@@ -1,5 +1,6 @@
 ﻿using KeepShell.Updates;
 using KeepShell.Updates.Wpf;
+using KeepShell.Localization;
 
 namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
@@ -39,36 +40,42 @@ public static class SettingsResetCatalog
         [
             new(
                 "appearance",
-                "Вернуть раздел к заводским значениям: тема как в системе, масштаб 100 %, заголовок страницы и уведомления включены, строка производительности скрыта.",
+                Strings.Settings_Appearance_ResetHint,
                 [
                     Field(
+                        SettingsKeys.UiLanguage,
+                        Strings.Settings_Appearance_Language_ResetLabel,
+                        Strings.Language_System,
+                        () => settings.GetEnum(SettingsKeys.UiLanguage, AppLanguage.System) == AppLanguage.System,
+                        () => settings.SetEnum(SettingsKeys.UiLanguage, AppLanguage.System)),
+                    Field(
                         SettingsKeys.Theme,
-                        "тема оформления",
+                        Strings.Settings_Reset_Appearance_Theme,
                         AppThemes.SystemDisplayName,
                         () => string.IsNullOrWhiteSpace(theme.PreferredKey)
                               || string.Equals(theme.PreferredKey, AppDefaults.ThemeDefault, StringComparison.OrdinalIgnoreCase),
                         () => theme.Select(AppDefaults.ThemeDefault)),
                     Field(
                         SettingsKeys.FontScale,
-                        "масштаб шрифта",
+                        Strings.Settings_Reset_Appearance_FontScale,
                         $"{FontScaleManager.DefaultScale * 100:F0} %",
                         () => Math.Abs(shell.FontScale - FontScaleManager.DefaultScale) < ScaleTolerance,
                         () => shell.FontScale = FontScaleManager.DefaultScale),
                     Field(
                         SettingsKeys.ShowPageHeader,
-                        "заголовок страницы",
+                        Strings.Settings_Reset_Appearance_PageHeader,
                         Flag(AppDefaults.ShowPageHeaderDefault),
                         () => shell.ShowPageHeader == AppDefaults.ShowPageHeaderDefault,
                         () => shell.ShowPageHeader = AppDefaults.ShowPageHeaderDefault),
                     Field(
                         SettingsKeys.EnableToastNotifications,
-                        "всплывающие уведомления",
+                        Strings.Settings_Reset_Appearance_Toasts,
                         Flag(AppDefaults.ToastNotificationsDefault),
                         () => shell.EnableToastNotifications == AppDefaults.ToastNotificationsDefault,
                         () => shell.EnableToastNotifications = AppDefaults.ToastNotificationsDefault),
                     Field(
                         SettingsKeys.PerformanceHud,
-                        "производительность в строке состояния",
+                        Strings.Settings_Reset_Appearance_PerfHud,
                         Flag(AppDefaults.PerformanceHudDefault),
                         () => shell.ShowPerformanceHud == AppDefaults.PerformanceHudDefault,
                         () => shell.ShowPerformanceHud = AppDefaults.PerformanceHudDefault),
@@ -77,23 +84,23 @@ public static class SettingsResetCatalog
 
             new(
                 "startup",
-                "Вернуть раздел к заводским значениям: стартовая страница «Сканирование», боковое меню развёрнуто, права администратора запрашиваются при запуске.",
+                Strings.Settings_Reset_Startup_Hint,
                 [
                     Field(
                         SettingsKeys.StartupPage,
-                        "стартовая страница",
+                        Strings.Settings_Reset_Startup_Page,
                         SettingsOptions.LabelOf(SettingsOptions.StartupPages, AppDefaults.StartupPageDefault),
                         () => shell.StartupPage == AppDefaults.StartupPageDefault,
                         () => shell.StartupPage = AppDefaults.StartupPageDefault),
                     Field(
                         SettingsKeys.NavCollapsed,
-                        "свёрнутое боковое меню",
+                        Strings.Settings_Reset_Startup_NavCollapsed,
                         Flag(AppDefaults.NavCollapsedDefault),
                         () => shell.NavCollapsed == AppDefaults.NavCollapsedDefault,
                         () => shell.NavCollapsed = AppDefaults.NavCollapsedDefault),
                     Field(
                         SettingsKeys.StartupAdmin,
-                        "права администратора при запуске",
+                        Strings.Settings_Reset_Startup_Admin,
                         SettingsOptions.LabelOf(SettingsOptions.StartupAdminModes, AppDefaults.StartupAdminDefault),
                         () => shell.StartupAdmin == AppDefaults.StartupAdminDefault,
                         () => shell.StartupAdmin = AppDefaults.StartupAdminDefault),
@@ -102,71 +109,71 @@ public static class SettingsResetCatalog
 
             new(
                 "scan",
-                $"Вернуть раздел к заводским значениям. Число потоков вернётся к {scan.DefaultParallelism}; максимум этой машины – {scan.ParallelismCeiling}.",
+                Strings.Format_Settings_Reset_Scan_Hint(scan.DefaultParallelism, scan.ParallelismCeiling),
                 [
                     Field(
                         SettingsKeys.ScanMultithreading,
-                        "многопоточный обход",
+                        Strings.Settings_Reset_Scan_Multithreading,
                         Flag(AppDefaults.ScanMultithreadingDefault),
                         () => scan.UseMultithreading == AppDefaults.ScanMultithreadingDefault,
                         () => scan.UseMultithreading = AppDefaults.ScanMultithreadingDefault),
                     Field(
                         SettingsKeys.ScanParallelism,
-                        "число параллельных потоков",
+                        Strings.Settings_Reset_Scan_Parallelism,
                         $"{scan.DefaultParallelism}",
                         () => scan.MaxParallelism == scan.DefaultParallelism,
                         () => scan.MaxParallelism = scan.DefaultParallelism),
                     Field(
                         SettingsKeys.ScanMediaAware,
-                        "учёт типа носителя",
+                        Strings.Settings_Reset_Scan_MediaAware,
                         Flag(AppDefaults.ScanMediaAwareDefault),
                         () => scan.MediaAware == AppDefaults.ScanMediaAwareDefault,
                         () => scan.MediaAware = AppDefaults.ScanMediaAwareDefault),
                     Field(
                         SettingsKeys.ScanMftEnabled,
-                        "чтение таблицы NTFS",
+                        Strings.Settings_Reset_Scan_MftEnabled,
                         Flag(AppDefaults.ScanMftEnabledDefault),
                         () => scan.MftEnabled == AppDefaults.ScanMftEnabledDefault,
                         () => scan.MftEnabled = AppDefaults.ScanMftEnabledDefault),
                     Field(
                         SettingsKeys.ScanMftRootOnly,
-                        "только диск целиком",
+                        Strings.Settings_Reset_Scan_MftRootOnly,
                         Flag(AppDefaults.ScanMftRootOnlyDefault),
                         () => scan.MftRootOnly == AppDefaults.ScanMftRootOnlyDefault,
                         () => scan.MftRootOnly = AppDefaults.ScanMftRootOnlyDefault),
                     Field(
                         SettingsKeys.ScanMftRawDisk,
-                        "чтение физического диска напрямую",
+                        Strings.Settings_Reset_Scan_MftRawDisk,
                         Flag(AppDefaults.ScanMftRawDiskDefault),
                         () => scan.MftRawDisk == AppDefaults.ScanMftRawDiskDefault,
                         () => scan.MftRawDisk = AppDefaults.ScanMftRawDiskDefault),
                     Field(
                         SettingsKeys.ScanReleaseBeforeRescan,
-                        "освобождение прежнего результата",
+                        Strings.Settings_Reset_Scan_ReleaseBefore,
                         Flag(AppDefaults.ScanReleaseBeforeRescanDefault),
                         () => scan.ReleaseBeforeRescan == AppDefaults.ScanReleaseBeforeRescanDefault,
                         () => scan.ReleaseBeforeRescan = AppDefaults.ScanReleaseBeforeRescanDefault),
                     Field(
                         SettingsKeys.ScanConfirmRescan,
-                        "предупреждение перед повторным сканом",
+                        Strings.Settings_Reset_Scan_ConfirmRescan,
                         Flag(AppDefaults.ScanConfirmRescanDefault),
                         () => scan.ConfirmRescan == AppDefaults.ScanConfirmRescanDefault,
                         () => scan.ConfirmRescan = AppDefaults.ScanConfirmRescanDefault),
                     Field(
                         SettingsKeys.ScanReturnMemoryAfterScan,
-                        "возврат памяти системе",
+                        Strings.Settings_Reset_Scan_ReturnMemory,
                         Flag(AppDefaults.ScanReturnMemoryAfterScanDefault),
                         () => scan.ReturnMemoryAfterScan == AppDefaults.ScanReturnMemoryAfterScanDefault,
                         () => scan.ReturnMemoryAfterScan = AppDefaults.ScanReturnMemoryAfterScanDefault),
                     Field(
                         SettingsKeys.ScanIntensity,
-                        "интенсивность подсветки",
+                        Strings.Settings_Reset_Scan_Intensity,
                         $"{AppDefaults.IntensityDefault:F0}",
                         () => Math.Abs(scan.Intensity - AppDefaults.IntensityDefault) < ScaleTolerance,
                         () => scan.Intensity = AppDefaults.IntensityDefault),
                     Field(
                         SettingsKeys.ScanRevealFiles,
-                        "открытие файлов в проводнике",
+                        Strings.Settings_Reset_Scan_RevealFiles,
                         Flag(AppDefaults.ScanRevealFilesDefault),
                         () => scan.RevealFiles == AppDefaults.ScanRevealFilesDefault,
                         () => scan.RevealFiles = AppDefaults.ScanRevealFilesDefault),
@@ -175,17 +182,17 @@ public static class SettingsResetCatalog
 
             new(
                 "sync",
-                "Вернуть раздел к заводским значениям. Исключения по умолчанию и список группируемых каталогов останутся как есть – это введённые вами строки, и сброс их не выбрасывает.",
+                Strings.Settings_Reset_Sync_Hint,
                 [
                     Field(
                         SettingsKeys.SyncPathSuggest,
-                        "автодополнение путей",
+                        Strings.Settings_Reset_Sync_PathSuggest,
                         Flag(AppDefaults.SyncPathSuggestDefault),
                         () => operations.SyncPathSuggest == AppDefaults.SyncPathSuggestDefault,
                         () => operations.SyncPathSuggest = AppDefaults.SyncPathSuggestDefault),
                     Field(
                         SettingsKeys.SyncRecycleOverwritten,
-                        "затираемый файл – в корзину",
+                        Strings.Settings_Reset_Sync_RecycleOverwritten,
                         Flag(AppDefaults.SyncRecycleOverwrittenDefault),
                         () => operations.RecycleOverwritten == AppDefaults.SyncRecycleOverwrittenDefault,
                         () => operations.RecycleOverwritten = AppDefaults.SyncRecycleOverwrittenDefault),
@@ -195,26 +202,26 @@ public static class SettingsResetCatalog
                     // хранилища – когда мимо холдеров начнёт писаться вторая настройка страницы.
                     Field(
                         SettingsKeys.SyncGitFolders,
-                        "git-папки",
+                        Strings.Settings_Reset_Sync_GitFolders,
                         SettingsOptions.LabelOf(SettingsOptions.GitFolders, AppDefaults.SyncGitFoldersDefault),
                         () => settings.GetEnum(SettingsKeys.SyncGitFolders, AppDefaults.SyncGitFoldersDefault) == AppDefaults.SyncGitFoldersDefault,
                         () => settings.SetEnum(SettingsKeys.SyncGitFolders, AppDefaults.SyncGitFoldersDefault)),
                 ],
-                ["исключения по умолчанию", "группируемые каталоги"]),
+                [Strings.Settings_Reset_Sync_UntouchedExclusions, Strings.Settings_Reset_Sync_UntouchedGroups]),
 
             new(
                 "delete",
-                "Вернуть раздел к заводским значениям: подтверждение включено, помеченное уходит в корзину.",
+                Strings.Settings_Reset_Delete_Hint,
                 [
                     Field(
                         SettingsKeys.DeleteConfirm,
-                        "подтверждение перед удалением",
+                        Strings.Settings_Reset_Delete_Confirm,
                         Flag(AppDefaults.DeleteConfirmDefault),
                         () => operations.ConfirmBeforeDelete == AppDefaults.DeleteConfirmDefault,
                         () => operations.ConfirmBeforeDelete = AppDefaults.DeleteConfirmDefault),
                     Field(
                         SettingsKeys.DeleteMode,
-                        "куда удалять помеченные элементы",
+                        Strings.Settings_Reset_Delete_Mode,
                         SettingsOptions.LabelOf(SettingsOptions.DeleteModes, AppDefaults.DeleteModeDefault),
                         () => operations.DeleteMode == AppDefaults.DeleteModeDefault,
                         () => operations.DeleteMode = AppDefaults.DeleteModeDefault),
@@ -223,17 +230,17 @@ public static class SettingsResetCatalog
 
             new(
                 "archive",
-                "Вернуть раздел к заводским значениям: оптимальное сжатие, оригинал после упаковки уходит в корзину.",
+                Strings.Settings_Reset_Archive_Hint,
                 [
                     Field(
                         SettingsKeys.ArchiveCompression,
-                        "уровень сжатия .zip",
+                        Strings.Settings_Reset_Archive_Compression,
                         SettingsOptions.LabelOf(SettingsOptions.CompressionLevels, AppDefaults.ArchiveCompressionDefault),
                         () => operations.ArchiveCompression == AppDefaults.ArchiveCompressionDefault,
                         () => operations.ArchiveCompression = AppDefaults.ArchiveCompressionDefault),
                     Field(
                         SettingsKeys.ArchiveDeleteOriginal,
-                        "оригинал в корзину после упаковки",
+                        Strings.Settings_Reset_Archive_DeleteOriginal,
                         Flag(AppDefaults.ArchiveDeleteOriginalDefault),
                         () => operations.DeleteOriginalAfterArchive == AppDefaults.ArchiveDeleteOriginalDefault,
                         () => operations.DeleteOriginalAfterArchive = AppDefaults.ArchiveDeleteOriginalDefault),
@@ -242,96 +249,96 @@ public static class SettingsResetCatalog
 
             new(
                 "update",
-                "Вернуть раздел к заводским значениям. Репозиторий обновлений останется как есть – это введённая вами строка; заводское значение подставит кнопка под полем.",
+                Strings.Settings_Reset_Update_Hint,
                 [
                     Field(
                         updateKeys.AutomaticCheckEnabled,
-                        "автоматическая проверка обновлений",
+                        Strings.Settings_Reset_Update_AutoCheck,
                         Flag(AppDefaults.UpdateAutomaticCheckDefault),
                         () => updater.AutomaticCheckEnabled == AppDefaults.UpdateAutomaticCheckDefault,
                         () => updater.AutomaticCheckEnabled = AppDefaults.UpdateAutomaticCheckDefault),
                     Field(
                         updateKeys.CheckIntervalHours,
-                        "интервал проверки (ч)",
+                        Strings.Settings_Reset_Update_Interval,
                         $"{AppDefaults.UpdateCheckIntervalHoursDefault}",
                         () => Math.Abs(updater.CheckIntervalHours - AppDefaults.UpdateCheckIntervalHoursDefault) < ScaleTolerance,
                         () => updater.CheckIntervalHours = AppDefaults.UpdateCheckIntervalHoursDefault),
                     Field(
                         updateKeys.ApplyMode,
-                        "автоматическая загрузка",
+                        Strings.Settings_Reset_Update_AutoDownload,
                         Flag(AppDefaults.UpdateApplyModeDefault == UpdateApplyMode.Automatic),
                         () => updater.ApplyMode == AppDefaults.UpdateApplyModeDefault,
                         () => updater.AutoInstall = AppDefaults.UpdateApplyModeDefault == UpdateApplyMode.Automatic),
                     Field(
                         updateKeys.AllowFrameworkDependentUpdate,
-                        "обновление сборки без встроенного .NET",
+                        Strings.Settings_Reset_Update_FrameworkDependent,
                         Flag(AppDefaults.UpdateAllowFrameworkDependentDefault),
                         () => updater.AllowFrameworkDependentUpdate == AppDefaults.UpdateAllowFrameworkDependentDefault,
                         () => updater.AllowFrameworkDependentUpdate = AppDefaults.UpdateAllowFrameworkDependentDefault),
                 ],
-                ["репозиторий обновлений"]),
+                [Strings.Settings_Reset_Update_UntouchedRepo]),
 
             new(
                 "storage",
-                "Сбрасывать в этом разделе нечего: расположение данных – это перенос файлов и перезапуск приложения, такое делают галкой осознанно, а не сбросом раздела. Остальное здесь – пути и кнопки, а не настройки.",
+                Strings.Settings_Reset_Storage_Hint,
                 [],
                 []),
 
             new(
                 "mcp",
-                $"Вернуть раздел к заводским значениям. Токен доступа не сбрасывается – новый оборвал бы все уже настроенные клиенты. Порт вернётся к {AppDefaults.McpPortDefault}, поэтому строку подключения придётся раздать заново.",
+                Strings.Format_Settings_Reset_Mcp_Hint(AppDefaults.McpPortDefault),
                 [
                     Field(
                         SettingsKeys.McpEnabled,
-                        "доступ для агентов",
+                        Strings.Settings_Reset_Mcp_Enabled,
                         Flag(AppDefaults.McpEnabledDefault),
                         () => mcp.Enabled == AppDefaults.McpEnabledDefault,
                         () => mcp.Enabled = AppDefaults.McpEnabledDefault),
                     Field(
                         SettingsKeys.McpAllowMutations,
-                        "изменяющие операции",
+                        Strings.Settings_Reset_Mcp_AllowMutations,
                         Flag(AppDefaults.McpAllowMutationsDefault),
                         () => mcp.AllowMutations == AppDefaults.McpAllowMutationsDefault,
                         () => mcp.AllowMutations = AppDefaults.McpAllowMutationsDefault),
                     Field(
                         SettingsKeys.McpPort,
-                        "порт",
+                        Strings.Settings_Reset_Mcp_Port,
                         $"{AppDefaults.McpPortDefault}",
                         () => mcp.Port == AppDefaults.McpPortDefault,
                         () => mcp.Port = AppDefaults.McpPortDefault),
                 ],
-                ["токен доступа"]),
+                [Strings.Settings_Reset_Mcp_UntouchedToken]),
 
             new(
                 "agent",
-                "Вернуть раздел к заводским значениям. Согласие, модель, глубина рассуждений и путь к CLI не сбрасываются: они свои у каждого CLI, и сброс задел бы только выбранный, оставив остальные как были.",
+                Strings.Settings_Reset_Agent_Hint,
                 [
                     Field(
                         SettingsKeys.AgentEnabled,
-                        "страница чата",
+                        Strings.Settings_Reset_Agent_Enabled,
                         Flag(AppDefaults.AgentEnabledDefault),
                         () => agent.Enabled == AppDefaults.AgentEnabledDefault,
                         () => agent.Enabled = AppDefaults.AgentEnabledDefault),
                     Field(
                         SettingsKeys.AgentHistoryVisible,
-                        "видимость истории",
+                        Strings.Settings_Reset_Agent_HistoryVisible,
                         Flag(AppDefaults.AgentHistoryVisibleDefault),
                         () => agent.HistoryVisible == AppDefaults.AgentHistoryVisibleDefault,
                         () => agent.HistoryVisible = AppDefaults.AgentHistoryVisibleDefault),
                     Field(
                         SettingsKeys.AgentTranscript,
-                        "запись транскрипта",
+                        Strings.Settings_Reset_Agent_Transcript,
                         Flag(AppDefaults.AgentTranscriptDefault),
                         () => agent.Transcript == AppDefaults.AgentTranscriptDefault,
                         () => agent.Transcript = AppDefaults.AgentTranscriptDefault),
                     Field(
                         SettingsKeys.AgentBackend,
-                        "выбранный CLI",
+                        Strings.Settings_Reset_Agent_Backend,
                         SettingsOptions.LabelOf(AppDefaults.AgentBackendDefault),
                         () => agent.Backend == AppDefaults.AgentBackendDefault,
                         () => agent.Backend = AppDefaults.AgentBackendDefault),
                 ],
-                ["согласие на отправку данных", "модель", "глубина рассуждений", "путь к CLI"]),
+                [Strings.Settings_Reset_Agent_UntouchedConsent, Strings.Settings_Reset_Agent_UntouchedModel, Strings.Settings_Reset_Agent_UntouchedEffort, Strings.Settings_Reset_Agent_UntouchedCliPath]),
         ];
 
         EnsureFieldKeysUnique(plans);
@@ -351,7 +358,7 @@ public static class SettingsResetCatalog
 
         if (missing.Length > 0)
         {
-            throw new InvalidOperationException($"Разделы настроек без решения о сбросе: {string.Join(", ", missing)}. Заведите строку в SettingsResetCatalog.Build – в том числе с пустым списком настроек, если сбрасывать нечего.");
+            throw new InvalidOperationException($"Settings sections without a reset policy: {string.Join(", ", missing)}. Add a row in SettingsResetCatalog.Build, with an empty list if there are no settings to reset.");
         }
 
         var orphans = plans.Keys
@@ -360,7 +367,7 @@ public static class SettingsResetCatalog
 
         if (orphans.Length > 0)
         {
-            throw new InvalidOperationException($"Решения о сбросе без разделов настроек: {string.Join(", ", orphans)}.");
+            throw new InvalidOperationException($"Reset policies without settings sections: {string.Join(", ", orphans)}.");
         }
     }
 
@@ -375,12 +382,12 @@ public static class SettingsResetCatalog
 
         if (duplicates.Length > 0)
         {
-            throw new InvalidOperationException($"Настройки с одинаковым ключом сброса: {string.Join(", ", duplicates)}. Кнопка строки ищется по ключу, поэтому вторая такая настройка сбрасывала бы первую.");
+            throw new InvalidOperationException($"Duplicate settings reset keys: {string.Join(", ", duplicates)}. A row is looked up by key, so the button for a later row would reset the first one.");
         }
     }
 
     private static string Flag(bool value)
     {
-        return value ? "включено" : "выключено";
+        return value ? Strings.Settings_Flag_On : Strings.Settings_Flag_Off;
     }
 }

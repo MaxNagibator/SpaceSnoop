@@ -33,7 +33,7 @@ internal sealed partial class McpScanTools
 
         if (dryRun)
         {
-            logger.McpToolInvoked(ArchiveTool, $"«{path}», план");
+            logger.McpToolInvoked(ArchiveTool, string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\", dry-run", path));
 
             McpDispatch.Run(() =>
             {
@@ -51,7 +51,7 @@ internal sealed partial class McpScanTools
         {
             if (outcome.ArchivePath is null)
             {
-                throw new McpException($"Архив не создан: {outcome.StatusText}");
+                throw new McpException(Strings.English.Format_Mcp_Archive_Failed(outcome.StatusText));
             }
 
             return McpFormat.Serialize(
@@ -69,7 +69,7 @@ internal sealed partial class McpScanTools
     {
         if (!await Task.Run(() => SupportsRecycleBin(path), token).WaitAsync(token).ConfigureAwait(false))
         {
-            throw new McpException($"Путь «{path}» не поддерживает корзину Windows – удаление оригинала без корзины через MCP запрещено.");
+            throw new McpException(Strings.English.Format_Mcp_Archive_NoRecycleBin(path));
         }
     }
 
@@ -81,7 +81,7 @@ internal sealed partial class McpScanTools
                 request.TargetPath,
                 request.EstimatedFiles,
                 request.TotalBytes,
-                SizeFormatter.Format(request.TotalBytes),
+                SizeFormatter.FormatEnglish(request.TotalBytes),
                 request.DeleteOriginal));
     }
 
@@ -100,9 +100,9 @@ internal sealed partial class McpScanTools
         RequireCurrentArchiveDirectory(path, verifiedDirectory);
         logger.McpMutationRequested(
             ArchiveTool,
-            $"«{request.SourcePath}» → «{request.TargetPath}», файлов ≈{request.EstimatedFiles}, оригинал в корзину {request.DeleteOriginal}");
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" -> \"{1}\", ~{2} files, delete original to Recycle Bin: {3}", request.SourcePath, request.TargetPath, request.EstimatedFiles, request.DeleteOriginal));
 
-        notifier.Notify($"Агент упаковывает в архив: {request.SourcePath}", StatusSeverity.Warning);
+        notifier.Notify(Strings.Format_Mcp_Archive_Toast(request.SourcePath), StatusSeverity.Warning);
 
         return scan.ArchiveFromAutomationAsync(verifiedDirectory, request, cancellationToken);
     }
@@ -111,7 +111,7 @@ internal sealed partial class McpScanTools
     {
         if (!ReferenceEquals(ResolveArchiveDirectory(path), verifiedDirectory))
         {
-            throw new McpException("Сканирование изменилось во время проверки пути. Повторите вызов.");
+            throw new McpException(Strings.English.Mcp_Archive_TreeChanged);
         }
 
     }
@@ -120,23 +120,22 @@ internal sealed partial class McpScanTools
     {
         if (path.Length == 0)
         {
-            throw new McpException("Путь к каталогу должен быть задан.");
+            throw new McpException(Strings.English.Mcp_Archive_PathRequired);
         }
 
         if (scan.FindForAutomation(path) is not { } space)
         {
-            throw new McpException(
-                $"Каталог «{path}» не найден в открытом сканировании. Упаковывается только то, что уже отсканировано: откройте дерево через open_scan с scan=true.");
+            throw new McpException(Strings.English.Format_Mcp_Archive_NotInScan(path));
         }
 
         if (space is not DirectorySpace dir)
         {
-            throw new McpException($"«{path}» – файл, а упаковать можно только каталог.");
+            throw new McpException(Strings.English.Format_Mcp_Archive_NotADirectory(path));
         }
 
         if (scan.IsScanRoot(space) || dir.Parent is not DirectorySpace)
         {
-            throw new McpException($"«{path}» – корень сканирования, архив некуда положить. Выберите подкаталог.");
+            throw new McpException(Strings.English.Format_Mcp_Archive_RootRefusal(path));
         }
 
         return dir;

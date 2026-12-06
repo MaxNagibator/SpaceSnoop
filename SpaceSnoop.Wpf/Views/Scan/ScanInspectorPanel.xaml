@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanInspectorPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:scan="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
@@ -34,7 +35,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
-                               Text="Детали"
+                               Text="{x:Static l:Strings.Scan_Common_DetailsTitle}"
                                Style="{StaticResource SectionTitle}" />
                     <Button Grid.Column="1"
                             Style="{StaticResource Button.Ghost}"
@@ -42,8 +43,8 @@
                             Padding="6"
                             MinHeight="0"
                             VerticalAlignment="Center"
-                            ToolTip="Свернуть панель деталей"
-                            AutomationProperties.Name="Свернуть панель деталей">
+                            ToolTip="{x:Static l:Strings.Scan_Inspector_CollapseTip}"
+                            AutomationProperties.Name="{x:Static l:Strings.Scan_Inspector_CollapseTip}">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.PanelRightClose}"
                                                   Width="16"
                                                   Height="16" />
@@ -81,13 +82,13 @@
                                               Foreground="{DynamicResource Fg.Muted}"
                                               Opacity="0.7"
                                               Style="{StaticResource Inspector.EmptyExtra}" />
-                    <TextBlock Text="Ничего не выбрано"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Inspector_EmptyHeading}"
                                Style="{StaticResource TextBlock.Heading}"
                                HorizontalAlignment="Center"
                                TextWrapping="Wrap"
                                TextAlignment="Center"
                                MaxWidth="300" />
-                    <TextBlock Text="Кликните узел дерева – здесь появятся путь, размеры, доли и крупнейшие вложения."
+                    <TextBlock Text="{x:Static l:Strings.Scan_Inspector_EmptyBody}"
                                TextWrapping="Wrap"
                                TextAlignment="Center"
                                MaxWidth="240"

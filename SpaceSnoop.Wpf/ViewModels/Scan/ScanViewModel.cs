@@ -280,13 +280,13 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
     {
         List<SegmentOption> modes =
         [
-            new(PackIconLucideKind.FolderTree, "Дерево", "Дерево каталогов с тепловой подсветкой"),
-            new(PackIconLucideKind.Map, "Карта", "Карта занятого места (treemap)"),
+            new(PackIconLucideKind.FolderTree, Strings.Scan_ViewMode_Tree, Strings.Scan_ViewMode_TreeTip),
+            new(PackIconLucideKind.Map, Strings.Scan_ViewMode_Treemap, Strings.Scan_ViewMode_TreemapTip),
         ];
 
         if (duplicates)
         {
-            modes.Add(new(PackIconLucideKind.CopyCheck, "Дубликаты", "Одинаковые файлы, найденные сличением содержимого"));
+            modes.Add(new(PackIconLucideKind.CopyCheck, Strings.Scan_ViewMode_Duplicates, Strings.Scan_ViewMode_DuplicatesTip));
         }
 
         return modes;
@@ -452,7 +452,7 @@ public sealed partial class ScanViewModel : ObservableObject, IPageHeader, IPage
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task BrowseAsync()
     {
-        if (_filePicker.PickFolder("Выберите каталог для сканирования") is not { } path)
+        if (_filePicker.PickFolder(Strings.Scan_PickFolderTitle) is not { } path)
         {
             return;
         }

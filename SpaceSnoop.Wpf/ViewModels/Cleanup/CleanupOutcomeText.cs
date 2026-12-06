@@ -2,35 +2,40 @@
 
 internal static class CleanupOutcomeText
 {
-    public static string For(CleanupReport report)
+    public static string For(CleanupReport report, bool english = false)
     {
         if (report.Cancelled)
         {
-            return "Отменено";
+            return english ? Strings.English.Cleanup_Outcome_Cancelled : Strings.Cleanup_Outcome_Cancelled;
         }
 
         if (report.Deleted == 0 && (report.Skipped > 0 || report.Errors.Count > 0))
         {
-            return "Не удалось очистить";
+            return english ? Strings.English.Cleanup_Outcome_CleanFailed : Strings.Cleanup_Outcome_CleanFailed;
         }
 
         if (report.Skipped > 0)
         {
-            return "Завершено с пропусками";
+            return english ? Strings.English.Cleanup_Outcome_PartialSkipped : Strings.Cleanup_Outcome_PartialSkipped;
         }
 
-        return report.Errors.Count > 0 ? "Завершено с ошибками" : "Завершено";
+        if (report.Errors.Count > 0)
+        {
+            return english ? Strings.English.Cleanup_Outcome_CompletedWithErrors : Strings.Cleanup_Outcome_CompletedWithErrors;
+        }
+
+        return english ? Strings.English.Cleanup_Outcome_Completed : Strings.Cleanup_Outcome_Completed;
     }
 
     public static string For(DotNetCliOutcome outcome)
     {
         return outcome switch
         {
-            DotNetCliOutcome.Cancelled => "Отменено",
-            DotNetCliOutcome.TimedOut => "Истекло время ожидания",
-            DotNetCliOutcome.Succeeded => "Завершено",
-            DotNetCliOutcome.LaunchFailed or DotNetCliOutcome.LoggingFailed => "Не удалось выполнить",
-            _ => "Завершено с ошибкой",
+            DotNetCliOutcome.Cancelled => Strings.Cleanup_Outcome_Cancelled,
+            DotNetCliOutcome.TimedOut => Strings.Cleanup_Outcome_TimedOut,
+            DotNetCliOutcome.Succeeded => Strings.Cleanup_Outcome_Completed,
+            DotNetCliOutcome.LaunchFailed or DotNetCliOutcome.LoggingFailed => Strings.Cleanup_Outcome_ExecFailed,
+            _ => Strings.Cleanup_Outcome_CompletedError,
         };
     }
 }

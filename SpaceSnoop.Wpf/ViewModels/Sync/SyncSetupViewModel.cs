@@ -71,9 +71,9 @@ public sealed partial class SyncSetupViewModel : ObservableObject
 
     public string DirectionHint => CurrentMode switch
     {
-        SyncMode.RightToLeft => "Направление: справа налево. Клик – сменить, ПКМ – поменять пути местами.",
-        SyncMode.Bidirectional => "Направление: двустороннее. Клик – сменить, ПКМ – поменять пути местами.",
-        _ => "Направление: слева направо. Клик – сменить, ПКМ – поменять пути местами.",
+        SyncMode.RightToLeft => Strings.Sync_Setup_DirectionRightToLeftTip,
+        SyncMode.Bidirectional => Strings.Sync_Setup_DirectionBidirectionalTip,
+        _ => Strings.Sync_Setup_DirectionLeftToRightTip,
     };
 
     public bool MirrorApplicable => CurrentMode != SyncMode.Bidirectional || CurrentWinner is SyncWinner.Left or SyncWinner.Right;
@@ -84,18 +84,18 @@ public sealed partial class SyncSetupViewModel : ObservableObject
 
     public bool ShowConflictResolvers => IsBidirectional && WinnerIsNewest;
 
-    public string WinnerHint => "Победитель решает изменённые и спорные файлы; при зеркале – что удалять на проигравшей стороне.";
+    public string WinnerHint => Strings.Sync_Setup_WinnerHint;
 
     public string MirrorHint => CurrentMode switch
     {
-        SyncMode.RightToLeft => "Зеркало: удалять слева то, чего нет справа (в корзину).",
+        SyncMode.RightToLeft => Strings.Sync_Setup_MirrorLeftTip,
         SyncMode.Bidirectional => CurrentWinner switch
         {
-            SyncWinner.Left => "Зеркало победителя: удалять справа то, чего нет слева (в корзину).",
-            SyncWinner.Right => "Зеркало победителя: удалять слева то, чего нет справа (в корзину).",
-            _ => "Зеркало доступно при победителе «Слева» или «Справа».",
+            SyncWinner.Left => Strings.Sync_Setup_MirrorWinnerRightTip,
+            SyncWinner.Right => Strings.Sync_Setup_MirrorWinnerLeftTip,
+            _ => Strings.Sync_Setup_MirrorRequiresSide,
         },
-        _ => "Зеркало: удалять справа то, чего нет слева (в корзину).",
+        _ => Strings.Sync_Setup_MirrorRightTip,
     };
 
     public bool MirrorDeletes => Mirror && MirrorApplicable;
@@ -163,9 +163,9 @@ public sealed partial class SyncSetupViewModel : ObservableObject
     {
         return CurrentMode switch
         {
-            SyncMode.RightToLeft => "справа налево",
-            SyncMode.Bidirectional => "в обе стороны",
-            _ => "слева направо",
+            SyncMode.RightToLeft => Strings.Sync_Setup_DirRightToLeft,
+            SyncMode.Bidirectional => Strings.Sync_Setup_DirBidirectional,
+            _ => Strings.Sync_Setup_DirLeftToRight,
         };
     }
 
@@ -293,7 +293,7 @@ public sealed partial class SyncSetupViewModel : ObservableObject
 
     private void Browse(Action<string> assign)
     {
-        if (_filePicker.PickFolder("Выберите каталог") is { } path)
+        if (_filePicker.PickFolder(Strings.Sync_Setup_PickFolder) is { } path)
         {
             assign(path);
         }

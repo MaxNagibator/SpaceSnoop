@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.About.AboutFeaturesCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.About"
              xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
@@ -22,7 +23,7 @@
     <Border Style="{StaticResource Card.Inset}"
             Margin="0,0,0,10">
         <StackPanel>
-            <TextBlock Text="Что умеет шнырь"
+            <TextBlock Text="{x:Static l:Strings.About_Features_Title}"
                        Style="{StaticResource About.SectionTitle}" />
 
             <Grid Margin="0,14,-10,-10">
@@ -42,7 +43,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Scan}"
-                        AutomationProperties.Name="Сканирование">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_ScanTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -55,7 +56,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Сканирование"
+                                       Text="{x:Static l:Strings.About_Features_ScanTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -68,7 +69,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Дерево занятого места с тепловой подсветкой долей и карта-treemap плитками по площади. Диск целиком читается по таблице NTFS без двойного счёта жёстких ссылок, а помеченный хлам отправляется в корзину."
+                            Text="{x:Static l:Strings.About_Features_ScanDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -80,7 +81,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Sync}"
-                        AutomationProperties.Name="Синхронизация">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_SyncTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -93,7 +94,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Синхронизация"
+                                       Text="{x:Static l:Strings.About_Features_SyncTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -106,7 +107,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Сводит две папки лицом к лицу: цветом видно расхождения, изменённые файлы сверяются по хешу и содержимому строка к строке, а для папок под Git показываются ветки и статус."
+                            Text="{x:Static l:Strings.About_Features_SyncDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -118,7 +119,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Overview}"
-                        AutomationProperties.Name="Расписание и все профили">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_OverviewTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -131,7 +132,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Расписание и все профили"
+                                       Text="{x:Static l:Strings.About_Features_OverviewTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -144,7 +145,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="На странице «Все профили» пары папок собраны в общую сводку для пакетного сравнения и прогона, а в «Расписании» синхронизация ставится в Планировщик заданий Windows."
+                            Text="{x:Static l:Strings.About_Features_OverviewDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -156,7 +157,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Cleanup}"
-                        AutomationProperties.Name="Очистка и разработка">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_CleanupTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -169,7 +170,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Очистка и разработка"
+                                       Text="{x:Static l:Strings.About_Features_CleanupTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -182,7 +183,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Системные кэши Windows, ресурсы Docker и раздел «Разработка»: кэши NuGet, артефакты проектов bin/obj/TestResults (в корзину с данными для восстановления), workloads .NET и доверенный dotnet clean."
+                            Text="{x:Static l:Strings.About_Features_CleanupDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -194,7 +195,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Scan}"
-                        AutomationProperties.Name="Архив и дубликаты">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_ArchiveTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -207,7 +208,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Архив и дубликаты"
+                                       Text="{x:Static l:Strings.About_Features_ArchiveTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -220,7 +221,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Упаковка папок в .zip сверяет архив с содержимым перед отправкой оригинала в корзину. Поиск дубликатов находит одинаковые файлы в отсканированном дереве (включается в настройках сканирования)."
+                            Text="{x:Static l:Strings.About_Features_ArchiveDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -232,7 +233,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Chat}"
-                        AutomationProperties.Name="Чат и MCP">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_ChatTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -245,7 +246,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Чат и MCP"
+                                       Text="{x:Static l:Strings.About_Features_ChatTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -258,7 +259,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Встроенный помощник поверх локального CLI (Claude, Codex, OpenCode) отвечает по живому дереву сканирования и плану синхронизации, а встроенный MCP-сервер открывает те же инструменты внешним агентам."
+                            Text="{x:Static l:Strings.About_Features_ChatDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -270,7 +271,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Performance}"
-                        AutomationProperties.Name="Диагностика">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_DiagTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -283,7 +284,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Диагностика"
+                                       Text="{x:Static l:Strings.About_Features_DiagTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -296,7 +297,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Отклик интерфейса, расход памяти, сборки мусора, текущие операции и выгрузка обезличенного диагностического пакета одним архивом."
+                            Text="{x:Static l:Strings.About_Features_DiagDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />
@@ -308,7 +309,7 @@
                         Style="{StaticResource About.FeatureCard}"
                         Command="{Binding OpenSectionCommand}"
                         CommandParameter="{x:Static bootstrap:SectionKey.Logs}"
-                        AutomationProperties.Name="Логи">
+                        AutomationProperties.Name="{x:Static l:Strings.About_Features_LogsTitle}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -321,7 +322,7 @@
                                                       Style="{StaticResource About.FeatureIcon}"
                                                       Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1"
-                                       Text="Логи"
+                                       Text="{x:Static l:Strings.About_Features_LogsTitle}"
                                        Style="{StaticResource About.SectionTitle}"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
@@ -334,7 +335,7 @@
                                                       Foreground="{DynamicResource Fg.Muted}" />
                         </Grid>
                         <TextBlock
-                            Text="Живой поток событий сеанса с фильтрами по уровню, источнику и тексту, копированием строк и быстрой сборкой отчёта об ошибке."
+                            Text="{x:Static l:Strings.About_Features_LogsDesc}"
                             Style="{StaticResource TextBlock.Subtle}"
                             TextWrapping="Wrap"
                             Margin="0,6,0,0" />

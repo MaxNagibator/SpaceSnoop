@@ -38,13 +38,13 @@ internal static partial class SyncPlanNarrative
 
         if (direction is not null)
         {
-            lines.Add(new ConfirmTextLine($"Направление: {direction}."));
+            lines.Add(new ConfirmTextLine(Strings.Format_Sync_Plan_DirectionLine(direction)));
             lines.Add(new ConfirmGapLine());
         }
 
         if (planned.Total == 0)
         {
-            lines.Add(new ConfirmTextLine("Изменений нет."));
+            lines.Add(new ConfirmTextLine(Strings.Sync_Plan_NoChanges));
             return lines;
         }
 
@@ -52,7 +52,7 @@ internal static partial class SyncPlanNarrative
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    "Скопировать файлов",
+                    Strings.Sync_Plan_CopyFiles,
                     $"{planned.Copies:N0}",
                     SizeFormatter.Format(planned.CopyBytes)));
 
@@ -60,14 +60,14 @@ internal static partial class SyncPlanNarrative
             {
                 lines.Add(
                     new ConfirmMetricLine(
-                        "новых",
+                        Strings.Sync_Plan_CopyNew,
                         $"{planned.NewCopies:N0}",
                         SizeFormatter.Format(planned.NewCopyBytes),
                         ConfirmMetricTone.Sub));
 
                 lines.Add(
                     new ConfirmMetricLine(
-                        "изменённых",
+                        Strings.Sync_Plan_CopyModified,
                         $"{planned.ModifiedCopies:N0}",
                         SizeFormatter.Format(planned.ModifiedCopyBytes),
                         ConfirmMetricTone.Sub));
@@ -76,14 +76,14 @@ internal static partial class SyncPlanNarrative
 
         if (planned.DirCopies > 0)
         {
-            lines.Add(new ConfirmMetricLine("Создать каталогов", $"{planned.DirCopies:N0}", string.Empty));
+            lines.Add(new ConfirmMetricLine(Strings.Sync_Plan_CreateDirs, $"{planned.DirCopies:N0}", string.Empty));
         }
 
         if (planned.Deletes > 0)
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    permanentNetwork ? "Удалить файлов безвозвратно" : "Удалить файлов в корзину",
+                    permanentNetwork ? Strings.Sync_Plan_DeleteFilesPerm : Strings.Sync_Plan_DeleteFilesBin,
                     $"{planned.Deletes:N0}",
                     SizeFormatter.Format(planned.DeleteFileBytes),
                     ConfirmMetricTone.Danger));
@@ -93,7 +93,7 @@ internal static partial class SyncPlanNarrative
         {
             lines.Add(
                 new ConfirmMetricLine(
-                    "Удалить каталогов целиком",
+                    Strings.Sync_Plan_DeleteDirs,
                     $"{planned.DirDeletes:N0}",
                     SizeFormatter.Format(planned.DeleteDirBytes),
                     ConfirmMetricTone.Danger));
@@ -103,7 +103,7 @@ internal static partial class SyncPlanNarrative
             lines.Add(
                 new ConfirmTextLine(
                     planned.Deletes > 0
-                        ? $"{whole} – эти файлы в число {planned.Deletes:N0} не входят."
+                        ? Strings.Format_Sync_Plan_DeleteDirsNote(whole, planned.Deletes.ToString("N0"))
                         : $"{whole}.",
                     ConfirmTextTone.Muted));
         }
@@ -122,8 +122,8 @@ internal static partial class SyncPlanNarrative
             lines.Add(
                 new ConfirmTextLine(
                     permanentNetwork
-                        ? "Удалённое на сетевом хранилище нельзя вернуть из корзины – удаление необратимо."
-                        : "Удалённое уходит в корзину – место освободится после её очистки.",
+                        ? Strings.Sync_Plan_DeletePermNote
+                        : Strings.Sync_Plan_DeleteBinNote,
                     ConfirmTextTone.Muted));
         }
 
@@ -135,13 +135,13 @@ internal static partial class SyncPlanNarrative
         if (permanentNetwork)
         {
             return count == 1
-                ? "Каталог удаляется безвозвратно со всем содержимым"
-                : "Каталоги удаляются безвозвратно со всем содержимым";
+                ? Strings.Sync_Plan_WholeDirPermOne
+                : Strings.Sync_Plan_WholeDirPermMany;
         }
 
         return count == 1
-            ? "Каталог уходит в корзину со всем содержимым"
-            : "Каталоги уходят в корзину со всем содержимым";
+            ? Strings.Sync_Plan_WholeDirBinOne
+            : Strings.Sync_Plan_WholeDirBinMany;
     }
 
     internal static string DescribePlanVolume(PlannedActions planned, bool permanentNetwork = false)
@@ -150,17 +150,17 @@ internal static partial class SyncPlanNarrative
 
         if (planned.CopyBytes > 0)
         {
-            parts.Add($"копирование ≈{SizeFormatter.Format(planned.CopyBytes)}");
+            parts.Add(Strings.Format_Sync_Plan_VolumeCopy(SizeFormatter.Format(planned.CopyBytes)));
         }
 
         if (planned.DeleteBytes > 0)
         {
             parts.Add(permanentNetwork
-                ? $"удаление ≈{SizeFormatter.Format(planned.DeleteBytes)}"
-                : $"в корзину ≈{SizeFormatter.Format(planned.DeleteBytes)}");
+                ? Strings.Format_Sync_Plan_VolumeDeletePerm(SizeFormatter.Format(planned.DeleteBytes))
+                : Strings.Format_Sync_Plan_VolumeDeleteBin(SizeFormatter.Format(planned.DeleteBytes)));
         }
 
-        return parts.Count > 0 ? string.Join(" · ", parts) : $"действий: {planned.Total:N0}";
+        return parts.Count > 0 ? string.Join(" · ", parts) : Strings.Format_Sync_Plan_ActionCount(planned.Total.ToString("N0"));
     }
 
     internal static SyncVerifyState ResolveVerify(bool requested, SyncReport report)
@@ -177,8 +177,8 @@ internal static partial class SyncPlanNarrative
     {
         return state switch
         {
-            SyncVerifyState.Completed => $", расхождений: {mismatches:N0}",
-            SyncVerifyState.Interrupted => $", проверка прервана (расхождений к тому моменту: {mismatches:N0})",
+            SyncVerifyState.Completed => Strings.Format_Sync_Plan_VerifyCompleted(mismatches.ToString("N0")),
+            SyncVerifyState.Interrupted => Strings.Format_Sync_Plan_VerifyInterrupted(mismatches.ToString("N0")),
             _ => string.Empty,
         };
     }
@@ -188,7 +188,7 @@ internal static partial class SyncPlanNarrative
         var (_, newest) = SyncFreshness.DeletionRecency(result.Root);
 
         return newest is { } when
-            ? $"Новейшее из удаляемого изменено {SyncGitViewModel.FormatStamp(when)} ({SyncGitViewModel.FormatAge(when)}) – убедитесь, что зеркалите не более свежую папку."
+            ? Strings.Format_Sync_Plan_DeletionRecency(SyncGitViewModel.FormatStamp(when), SyncGitViewModel.FormatAge(when))
             : null;
     }
 
@@ -201,16 +201,16 @@ internal static partial class SyncPlanNarrative
             return null;
         }
 
-        var tail = paths.Count > 1 ? $" и ещё {Plural.Format(paths.Count - 1, "каталог", "каталога", "каталогов")}" : string.Empty;
+        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore(Plural.Format(paths.Count - 1, Strings.Perf_Dir)) : string.Empty;
 
-        return $"Сравнение неполное: не удалось прочитать «{paths[0]}»{tail}. Удаления в этих ветках отключены – содержимое могло быть не увидено, а не отсутствовать.";
+        return Strings.Format_Sync_Plan_Incomplete(paths[0], tail);
     }
 
     internal static string DescribeSkippedLinks(IReadOnlyList<string> paths)
     {
-        var tail = paths.Count > 1 ? $" и ещё {Plural.Format(paths.Count - 1, "ссылка", "ссылки", "ссылок")}" : string.Empty;
+        var tail = paths.Count > 1 ? Strings.Format_Sync_Plan_IncompleteAndMore(Plural.Format(paths.Count - 1, Strings.Sync_Plan_LinkWord)) : string.Empty;
 
-        return $"Ссылки не сравниваются: пропущено «{paths[0]}»{tail}. Junction, symlink и облачные заглушки в сравнение не попадают и не синхронизируются.";
+        return Strings.Format_Sync_Plan_LinksSkipped(paths[0], tail);
     }
 
     internal static List<PlanReceiver> BuildReceivers(ComparisonResult? result, PlannedActions planned, (long? Left, long? Right) free)
@@ -317,12 +317,12 @@ internal static partial class SyncPlanNarrative
                 lines.Add(new ConfirmGapLine());
             }
 
-            lines.Add(new ConfirmTextLine($"Приёмник {receiver.Path}", ConfirmTextTone.Muted));
-            lines.Add(new ConfirmMetricLine("Потребуется", string.Empty, $"≈{SizeFormatter.Format(receiver.Required)}"));
+            lines.Add(new ConfirmTextLine(Strings.Format_Sync_Plan_Receiver(receiver.Path), ConfirmTextTone.Muted));
+            lines.Add(new ConfirmMetricLine(Strings.Sync_Plan_Required, string.Empty, $"≈{SizeFormatter.Format(receiver.Required)}"));
 
             if (receiver.Free is not { } free)
             {
-                lines.Add(new ConfirmMetricLine("Свободно", string.Empty, "неизвестно"));
+                lines.Add(new ConfirmMetricLine(Strings.Sync_Plan_Free, string.Empty, Strings.Sync_Plan_FreeUnknown));
                 continue;
             }
 
@@ -330,7 +330,7 @@ internal static partial class SyncPlanNarrative
 
             lines.Add(
                 new ConfirmMetricLine(
-                    "Свободно",
+                    Strings.Sync_Plan_Free,
                     string.Empty,
                     SizeFormatter.Format(free),
                     enough ? ConfirmMetricTone.None : ConfirmMetricTone.Danger));
@@ -339,14 +339,14 @@ internal static partial class SyncPlanNarrative
             {
                 lines.Add(
                     new ConfirmTextLine(
-                        $"Не хватает ≈{SizeFormatter.Format(receiver.Required - free)}.",
+                        Strings.Format_Sync_Plan_NotEnoughSpace(SizeFormatter.Format(receiver.Required - free)),
                         ConfirmTextTone.Danger));
             }
         }
 
         if (bothWays && lines.Count > 0 && receivers.Count(static receiver => receiver.Required > 0) == 1)
         {
-            lines.Add(new ConfirmTextLine("Во встречном направлении копирования нет.", ConfirmTextTone.Muted));
+            lines.Add(new ConfirmTextLine(Strings.Sync_Plan_NoReverseCopy, ConfirmTextTone.Muted));
         }
 
         return lines;

@@ -29,7 +29,7 @@ public sealed partial class DockerGroupViewModel : ObservableObject
 
     public bool HasRest => Rest.Count > 0;
 
-    public string ToggleLabel => IsExpanded ? "Свернуть" : $"Показать ещё {Rest.Count}";
+    public string ToggleLabel => IsExpanded ? Strings.Docker_GroupToggleCollapse : Strings.Format_Docker_GroupToggleExpand(Rest.Count);
 
     public PackIconLucideKind ToggleIconKind => IsExpanded ? PackIconLucideKind.ChevronUp : PackIconLucideKind.ChevronDown;
 
@@ -37,14 +37,14 @@ public sealed partial class DockerGroupViewModel : ObservableObject
     {
         Title = kind switch
         {
-            DockerObjectKind.Image => "Образы",
-            DockerObjectKind.Container => "Контейнеры",
-            DockerObjectKind.Volume => "Тома",
-            _ => "Объекты",
+            DockerObjectKind.Image => Strings.Docker_GroupImages,
+            DockerObjectKind.Container => Strings.Docker_GroupContainers,
+            DockerObjectKind.Volume => Strings.Docker_GroupVolumes,
+            _ => Strings.Docker_GroupObjects,
         };
 
         SizeExplanation = kind == DockerObjectKind.Image
-            ? "Сумма размеров образов: общие слои учитываются в каждом образе. В таблице выше они учтены один раз."
+            ? Strings.Docker_ImagesNote
             : null;
 
         IconKind = DockerObjectViewModel.IconFor(kind);

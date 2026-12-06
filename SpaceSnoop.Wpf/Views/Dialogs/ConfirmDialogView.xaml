@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Dialogs.ConfirmDialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Dialogs"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
@@ -282,7 +283,7 @@
                                       Height="16"
                                       VerticalAlignment="Top"
                                       Margin="0,2,8,0"
-                                      AutomationProperties.Name="Предупреждение"
+                                      AutomationProperties.Name="{x:Static l:Strings.Logs_Level_Warning}"
                                       Foreground="{DynamicResource State.ErrorText}" />
             <TextBlock Grid.Column="1"
                        Text="{Binding Warning}"

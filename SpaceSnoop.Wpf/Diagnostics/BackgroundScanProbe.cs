@@ -5,7 +5,7 @@ namespace SpaceSnoop.Wpf.Diagnostics;
 
 internal sealed class BackgroundScanProbe : IDisposable
 {
-    public const string OperationName = "Сканирование (агент)";
+    public static string OperationName => Strings.Perf_AgentScan;
 
     private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(AppDefaults.PerformanceSampleIntervalMs);
 

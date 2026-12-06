@@ -10,6 +10,7 @@ public sealed record GalleryOptions(
     public const string DialogsKey = "--dialogs";
     public const string TipsKey = "--tips";
     public const string StateKey = "--state";
+    public const string LanguageKey = "--language";
 
     public static IReadOnlyList<string> AllPages { get; } = [.. SectionKey.All];
 
@@ -35,12 +36,17 @@ public sealed record GalleryOptions(
             FrameDelayMs = AppDefaults.GalleryFrameDelayMs,
         };
 
-        var arguments = GalleryArguments.Parse(args, defaults, ResolvePages, [DialogsKey, TipsKey, StateKey]);
+        var arguments = GalleryArguments.Parse(args, defaults, ResolvePages, [DialogsKey, TipsKey, StateKey, LanguageKey]);
 
         var unknown = new List<string>();
         var dialogs = ParseSet(arguments.Extra(DialogsKey), GalleryDialogs.All, unknown);
         var tips = ParseSet(arguments.Extra(TipsKey), GalleryTips.All, unknown);
         var state = ParseState(arguments.Extra(StateKey), unknown);
+        var languageText = arguments.Extra(LanguageKey);
+        if (languageText.Length > 0 && ParseLanguage(languageText) == KeepShell.Localization.AppLanguage.System)
+        {
+            unknown.Add(languageText);
+        }
 
         if (unknown.Count > 0)
         {
@@ -52,6 +58,21 @@ public sealed record GalleryOptions(
 
         return new(arguments, dialogs, tips, state);
     }
+
+    internal static KeepShell.Localization.AppLanguage ReadLanguage(string[] args)
+    {
+        var index = Array.FindLastIndex(args, arg => string.Equals(arg.Trim(), LanguageKey, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && index + 1 < args.Length
+            ? ParseLanguage(args[index + 1].Trim())
+            : KeepShell.Localization.AppLanguage.System;
+    }
+
+    private static KeepShell.Localization.AppLanguage ParseLanguage(string value) => value switch
+    {
+        "en" => KeepShell.Localization.AppLanguage.English,
+        "ru" => KeepShell.Localization.AppLanguage.Russian,
+        _ => KeepShell.Localization.AppLanguage.System,
+    };
 
     private static IReadOnlyList<string> ResolvePages(IReadOnlyList<string> requested, ICollection<string> unknown)
     {

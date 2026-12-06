@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Chat.ChatTranscript"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Behaviors"
              xmlns:viewBehaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
              xmlns:chatvm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Chat"
@@ -271,8 +272,8 @@
                                             <Button Style="{StaticResource Chat.MessageAction}"
                                                     Command="{Binding DataContext.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
-                                                    ToolTip="Скопировать текст"
-                                                    AutomationProperties.Name="Скопировать текст"
+                                                    ToolTip="{x:Static l:Strings.Chat_Transcript_Copy}"
+                                                    AutomationProperties.Name="{x:Static l:Strings.Chat_Transcript_Copy}"
                                                     Visibility="{Binding HasText, Converter={StaticResource BoolToVisibility}}">
                                                 <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
                                                                           Glyph="{x:Static icons:IconKind.Copy}" />
@@ -281,8 +282,8 @@
                                             <Button Style="{StaticResource Chat.MessageAction}"
                                                     Command="{Binding DataContext.RewindToCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
-                                                    ToolTip="Вернуться к этому вопросу: всё, что после него, пропадёт, а текст вернётся в поле ввода"
-                                                    AutomationProperties.Name="Вернуться к этому вопросу"
+                                                    ToolTip="{x:Static l:Strings.Chat_Transcript_RewindTip}"
+                                                    AutomationProperties.Name="{x:Static l:Strings.Chat_Transcript_RewindName}"
                                                     Visibility="{Binding CanRewind, Converter={StaticResource BoolToVisibility}}">
                                                 <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
                                                                           Glyph="{x:Static icons:IconKind.Undo2}" />
@@ -291,8 +292,8 @@
                                             <Button Style="{StaticResource Chat.MessageAction}"
                                                     Command="{Binding DataContext.OpenTranscriptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
-                                                    ToolTip="Показать транскрипт хода – всё, что CLI прислал за этот ответ"
-                                                    AutomationProperties.Name="Показать транскрипт хода"
+                                                    ToolTip="{x:Static l:Strings.Chat_Transcript_ShowTurnTip}"
+                                                    AutomationProperties.Name="{x:Static l:Strings.Chat_Transcript_ShowTurnName}"
                                                     Visibility="{Binding HasTranscript, Converter={StaticResource BoolToVisibility}}">
                                                 <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
                                                                           Glyph="{x:Static icons:IconKind.FileText}" />
@@ -301,8 +302,8 @@
                                             <Button Style="{StaticResource Chat.MessageAction}"
                                                     Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
-                                                    ToolTip="Спросить ещё раз"
-                                                    AutomationProperties.Name="Спросить ещё раз"
+                                                    ToolTip="{x:Static l:Strings.Chat_Transcript_Retry}"
+                                                    AutomationProperties.Name="{x:Static l:Strings.Chat_Transcript_Retry}"
                                                     Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}">
                                                 <icons:VectorIcon Style="{StaticResource Chat.ActionIcon}"
                                                                           Glyph="{x:Static icons:IconKind.RotateCcw}" />
@@ -389,7 +390,7 @@
                                                FontSize="{DynamicResource Font.Size.S}"
                                                Foreground="{DynamicResource State.WarningText}"
                                                Margin="0,8,0,0"
-                                               Text="Шнырь остановлен"
+                                               Text="{x:Static l:Strings.Chat_Transcript_Cancelled}"
                                                Visibility="{Binding IsCancelled, Converter={StaticResource BoolToVisibility}}" />
 
                                     <TextBlock Style="{StaticResource TextBlock.Subtle}"
@@ -397,7 +398,7 @@
                                                Foreground="{DynamicResource State.WarningText}"
                                                TextWrapping="Wrap"
                                                Margin="0,8,0,0"
-                                               Text="Ответ оборвался на полуслове – так его прислал сам CLI. Спросите ещё раз."
+                                               Text="{x:Static l:Strings.Chat_Transcript_Truncated}"
                                                Visibility="{Binding LooksTruncated, Converter={StaticResource BoolToVisibility}}" />
 
                                     <TextBlock Style="{StaticResource TextBlock.Subtle}"

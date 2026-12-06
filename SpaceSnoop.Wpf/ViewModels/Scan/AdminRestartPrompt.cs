@@ -5,7 +5,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed class AdminRestartPrompt(IDialogService dialogs, ToastNotifier notifier, Func<int> markedCount, Func<bool> restart)
 {
-    public const string RefusedMessage = "Перезапуск отменён – права администратора не выданы";
+    public static string RefusedMessage => Strings.Scan_AdminRestart_Refused;
 
     public async Task<bool> RunAsync()
     {
@@ -28,19 +28,19 @@ public sealed class AdminRestartPrompt(IDialogService dialogs, ToastNotifier not
     internal static ConfirmDialogViewModel BuildConfirm(int marked)
     {
         return new(
-            "Перезапуск с правами администратора",
+            Strings.Scan_AdminRestart_Title,
             PackIconLucideKind.ShieldAlert,
             [
-                "Программа закроется и откроется снова с правами администратора.",
-                "Результат сканирования не сохранится – сканирование нужно будет запустить заново.",
+                Strings.Scan_AdminRestart_Line1,
+                Strings.Scan_AdminRestart_Line2,
             ],
             [
-                new("Не перезапускать", ConfirmChoiceKind.Dismissive),
-                new("Перезапустить", ConfirmChoiceKind.Destructive),
+                new(Strings.Scan_AdminRestart_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.ThemeUpdate_RestartButton, ConfirmChoiceKind.Destructive),
             ])
         {
             Warning =
-                $"Пометки на удаление пропадут: {Plural.Format(marked, "объект", "объекта", "объектов")} {Plural.Word(marked, "не уйдёт", "не уйдут", "не уйдут")} в корзину.",
+                Strings.Format_Scan_AdminRestart_Warning(Plural.Format(marked, Strings.Scan_AdminRestart_MarkedWord), Plural.Word(marked, Strings.Scan_AdminRestart_WillNotRecycleWord)),
         };
     }
 }

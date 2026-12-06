@@ -78,7 +78,7 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
         _logger = logger;
 
         _autoInstall = ApplyMode == UpdateApplyMode.Automatic;
-        CurrentVersionText = $"Текущая версия: {Environment.CurrentVersion} (.NET {Environment.RuntimeMajor})";
+        CurrentVersionText = Strings.Format_Settings_Update_CurrentVersion(Environment.CurrentVersion, Environment.RuntimeMajor);
         _settingsStore.Changed += OnSettingsStoreChanged;
 
         RefreshRepositoryHint();
@@ -93,9 +93,9 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
     public string ActionText => (IsDownloading, Pending) switch
     {
-        (true, _) => $"Загрузка {Progress} %",
-        (false, not null) => "Установить сейчас",
-        _ => "Что нового и обновить",
+        (true, _) => Strings.Format_Settings_Update_ActionDownloading(Progress),
+        (false, not null) => Strings.Settings_Update_ActionInstallNow,
+        _ => Strings.Settings_Update_ActionNotes,
     };
 
     protected override bool AutoSave => true;
@@ -214,17 +214,17 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
         if (text.Length == 0)
         {
-            RepositoryHintText = $"Пусто – используется {DefaultRepository}.";
+            RepositoryHintText = Strings.Format_Settings_Update_RepoEmpty(DefaultRepository);
             RepositoryHintSeverity = StatusSeverity.None;
         }
         else if (UpdateRepository.IsValidSlug(text))
         {
-            RepositoryHintText = $"Выбран репозиторий {text}.";
+            RepositoryHintText = Strings.Format_Settings_Update_RepoSelected(text);
             RepositoryHintSeverity = StatusSeverity.Success;
         }
         else
         {
-            RepositoryHintText = "Неверный формат. Ожидается owner/repo.";
+            RepositoryHintText = Strings.Settings_Update_RepoInvalid;
             RepositoryHintSeverity = StatusSeverity.Error;
         }
     }
@@ -233,15 +233,15 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
     {
         if (Environment.Kind == UpdateKind.None)
         {
-            (StatusText, StatusSeverity) = ("Автообновление недоступно для этой сборки.", StatusSeverity.None);
+            (StatusText, StatusSeverity) = (Strings.Settings_Update_StatusUnsupported, StatusSeverity.None);
             return;
         }
 
         if (!Coordinator.IsUpdatable)
         {
             var message = AllowFrameworkDependentUpdate
-                ? "Автообновление готово к работе."
-                : "Автообновление отключено для сборки без встроенного .NET.";
+                ? Strings.Settings_Update_StatusReady
+                : Strings.Settings_Update_StatusDisabledFramework;
 
             (StatusText, StatusSeverity) = (message, StatusSeverity.None);
             return;
@@ -249,31 +249,31 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
         if (IsChecking)
         {
-            (StatusText, StatusSeverity) = ("Проверяем обновления…", StatusSeverity.Info);
+            (StatusText, StatusSeverity) = (Strings.Settings_Update_StatusChecking, StatusSeverity.Info);
             return;
         }
 
         if (IsDownloading)
         {
-            (StatusText, StatusSeverity) = ($"Загружаем обновление… {Progress} %", StatusSeverity.Info);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusDownloading(Progress), StatusSeverity.Info);
             return;
         }
 
         if (Stage == UpdateStage.Failed)
         {
-            (StatusText, StatusSeverity) = ($"Ошибка: {Error ?? "Не удалось выполнить обновление."}", StatusSeverity.Error);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusFailed(Error ?? Strings.Settings_Update_StatusFailedDefault), StatusSeverity.Error);
             return;
         }
 
         if (Pending is { } pending
             && (Candidate is null || string.Equals(pending.Version, Candidate.Version.ToString(), StringComparison.Ordinal)))
         {
-            (StatusText, StatusSeverity) = ($"Версия {pending.Version} загружена и установится при выходе.", StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusPendingExit(pending.Version), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else if (Candidate is { } candidate)
         {
-            (StatusText, StatusSeverity) = ($"Доступна версия {candidate.Version}.", StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusAvailable(candidate.Version), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else
@@ -287,9 +287,9 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
         if (lastCheckUtc is { } lastCheck)
         {
             var local = lastCheck.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-            return $"Последняя проверка: {local}. Обновлений не найдено.";
+            return Strings.Format_Settings_Update_LastChecked(local);
         }
 
-        return "Проверка обновлений ещё не выполнялась.";
+        return Strings.Settings_Update_LastCheckedNone;
     }
 }

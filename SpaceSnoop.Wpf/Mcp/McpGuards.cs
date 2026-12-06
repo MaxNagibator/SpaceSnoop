@@ -31,12 +31,12 @@ internal static class McpGuards
     {
         if (path.Length == 0)
         {
-            throw new McpException("Путь к каталогу должен быть задан.");
+            throw new McpException(Strings.English.Mcp_Guards_FolderRequired);
         }
 
         if (UncPath.IsIncompleteUnc(path))
         {
-            throw new McpException(@"Укажите полный сетевой путь вида \\сервер\шара.");
+            throw new McpException(Strings.English.Mcp_Guards_UncIncomplete);
         }
 
         string full;
@@ -47,12 +47,12 @@ internal static class McpGuards
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException or SecurityException)
         {
-            throw new McpException($"Путь «{path}» не удалось разобрать: {exception.Message}");
+            throw new McpException(Strings.English.Format_Mcp_Guards_PathInvalid(path, exception.Message));
         }
 
         if (!Directory.Exists(full))
         {
-            throw new McpException($"Каталог «{path}» не найден или недоступен.");
+            throw new McpException(Strings.English.Format_Mcp_Guards_DirNotFound(path));
         }
 
         if (refuseLink && DiskSpaceCalculator.DescribeRootRefusal(new(full)) is { } refusal)
@@ -67,12 +67,12 @@ internal static class McpGuards
     {
         if (left.Length == 0 || right.Length == 0)
         {
-            throw new McpException("Оба каталога должны быть заданы.");
+            throw new McpException(Strings.English.Mcp_Guards_BothDirsRequired);
         }
 
         if (UncPath.IsIncompleteUnc(left) || UncPath.IsIncompleteUnc(right))
         {
-            throw new McpException(@"Укажите полный сетевой путь вида \\сервер\шара.");
+            throw new McpException(Strings.English.Mcp_Guards_UncIncomplete);
         }
 
         if (SyncRoots.Refusal(left, right) is { } refusal)
@@ -82,7 +82,7 @@ internal static class McpGuards
 
         if (SyncProfile.SourceMissing(left, right, mode))
         {
-            throw new McpException("Каталог-источник недоступен.");
+            throw new McpException(Strings.English.Mcp_Guards_SourceMissing);
         }
     }
 
@@ -93,7 +93,7 @@ internal static class McpGuards
             return;
         }
 
-        logger.McpToolRejected(tool, "изменяющие операции запрещены");
-        throw new McpException("Изменяющие операции запрещены. Включите «Разрешить изменяющие операции» в настройках приложения.");
+        logger.McpToolRejected(tool, "mutations are disabled");
+        throw new McpException(Strings.English.Mcp_Guards_MutationsBlocked);
     }
 }

@@ -24,8 +24,8 @@ public sealed partial class FirstRunViewModel : ObservableObject
     public bool NeedsElevation => !IsElevated;
 
     public string FastScanHint => IsElevated
-        ? "Целый диск читается по таблице файлов, а не папка за папкой: в несколько раз быстрее, и закрытые системные папки тоже попадают в итог. Отдельную папку программа обходит как обычно."
-        : "Целый диск читается по таблице файлов, а не папка за папкой: в несколько раз быстрее, и закрытые системные папки тоже попадают в итог. Нужны права администратора – программа перезапустится, Windows спросит разрешение.";
+        ? Strings.Scan_FirstRun_FastScanElevated
+        : Strings.Scan_FirstRun_FastScanUnelevated;
 
     public bool FastScan
     {

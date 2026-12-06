@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Chat.ChatComposer"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:chatvm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Chat"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -54,8 +55,8 @@
                     <Button Grid.Column="3"
                             Style="{StaticResource Button.Icon}"
                             Command="{Binding Gates.DismissPendingPageCommand}"
-                            ToolTip="Скрыть"
-                            AutomationProperties.Name="Скрыть"
+                            ToolTip="{x:Static l:Strings.Chat_Composer_Hide}"
+                            AutomationProperties.Name="{x:Static l:Strings.Chat_Composer_Hide}"
                             Margin="4,0,0,0">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="14"
@@ -112,8 +113,8 @@
 
                     <Button Style="{StaticResource Button.Icon}"
                             Command="{Binding History.NewConversationCommand}"
-                            ToolTip="Новый разговор"
-                            AutomationProperties.Name="Новый разговор"
+                            ToolTip="{x:Static l:Strings.Chat_History_NewChat}"
+                            AutomationProperties.Name="{x:Static l:Strings.Chat_History_NewChat}"
                             Margin="8,0,0,0">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.SquarePen}"
                                                   Width="16"
@@ -122,8 +123,8 @@
 
                     <Button Style="{StaticResource Button.Icon}"
                             Command="{Binding CancelCommand}"
-                            ToolTip="Остановить"
-                            AutomationProperties.Name="Остановить"
+                            ToolTip="{x:Static l:Strings.Overview_Stop}"
+                            AutomationProperties.Name="{x:Static l:Strings.Overview_Stop}"
                             Margin="8,0,0,0"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.Square}"
@@ -133,8 +134,8 @@
 
                     <Button Style="{StaticResource Button.Primary}"
                             Command="{Binding SendCommand}"
-                            ToolTip="Отправить (Enter)"
-                            AutomationProperties.Name="Отправить"
+                            ToolTip="{x:Static l:Strings.Chat_Composer_SendTip}"
+                            AutomationProperties.Name="{x:Static l:Strings.Chat_Composer_Send}"
                             Margin="8,0,0,0">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Send}"
@@ -142,7 +143,7 @@
                                                       Height="15"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
-                            <TextBlock Text="Отправить"
+                            <TextBlock Text="{x:Static l:Strings.Chat_Composer_Send}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -159,8 +160,8 @@
                     <ComboBox Style="{StaticResource Chat.Selector}"
                               ItemsSource="{Binding Gates.BackendOptions}"
                               SelectedItem="{Binding Gates.SelectedBackendOption, Mode=TwoWay}"
-                              ToolTip="CLI, через который идёт разговор – переключение начнёт его заново"
-                              AutomationProperties.Name="CLI агента">
+                              ToolTip="{x:Static l:Strings.Chat_Composer_CliTip}"
+                              AutomationProperties.Name="{x:Static l:Strings.Chat_Composer_CliName}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Title}"
@@ -171,15 +172,15 @@
 
                     <StackPanel Orientation="Horizontal"
                                 Margin="8,0,0,0">
-                        <TextBlock Text="Модель:"
+                        <TextBlock Text="{x:Static l:Strings.Chat_Composer_ModelLabel}"
                                    Style="{StaticResource Caption}"
                                    VerticalAlignment="Center"
                                    Margin="0,0,4,0" />
                         <ComboBox Style="{StaticResource Chat.Selector}"
                                   ItemsSource="{Binding Gates.AgentModel.ModelOptions}"
                                   SelectedItem="{Binding Gates.AgentModel.SelectedModel, Mode=TwoWay}"
-                                  ToolTip="Модель агента – применяется со следующего сообщения"
-                                  AutomationProperties.Name="Модель агента">
+                                  ToolTip="{x:Static l:Strings.Chat_Composer_ModelTip}"
+                                  AutomationProperties.Name="{x:Static l:Strings.Chat_Composer_ModelName}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Title}"
@@ -191,15 +192,15 @@
 
                     <StackPanel Orientation="Horizontal"
                                 Margin="8,0,0,0">
-                        <TextBlock Text="Глубина:"
+                        <TextBlock Text="{x:Static l:Strings.Chat_Composer_EffortLabel}"
                                    Style="{StaticResource Caption}"
                                    VerticalAlignment="Center"
                                    Margin="0,0,4,0" />
                         <ComboBox Style="{StaticResource Chat.Selector}"
                                   ItemsSource="{Binding Gates.AgentModel.EffortOptions}"
                                   SelectedItem="{Binding Gates.AgentModel.SelectedEffort, Mode=TwoWay}"
-                                  ToolTip="Глубина рассуждений – чем выше, тем дольше и дороже ответ"
-                                  AutomationProperties.Name="Глубина рассуждений" />
+                                  ToolTip="{x:Static l:Strings.Chat_Composer_EffortTip}"
+                                  AutomationProperties.Name="{x:Static l:Strings.Chat_Composer_EffortName}" />
                     </StackPanel>
                 </WrapPanel>
 
@@ -210,7 +211,7 @@
                            VerticalAlignment="Center"
                            TextWrapping="Wrap"
                            Margin="0,4,0,0"
-                           Text="Enter – отправить, Shift+Enter – перенос строки" />
+                           Text="{x:Static l:Strings.Chat_Composer_Hint}" />
             </Grid>
         </StackPanel>
     </Border>

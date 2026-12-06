@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsStartupCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -25,9 +26,9 @@
                             keepshell:Form.ResetCommandParameter="startup"
                             keepshell:Form.ResetHint="{Binding ResetPlans[startup].Hint}">
         <StackPanel>
-            <TextBlock Text="Стартовая страница"
+            <TextBlock Text="{x:Static l:Strings.Settings_Startup_PageLabel}"
                        Style="{StaticResource Form.Label}" />
-            <TextBlock Text="Что открывать при запуске приложения."
+            <TextBlock Text="{x:Static l:Strings.Settings_Startup_PageHint}"
                        Style="{StaticResource Form.Hint}"
                        Margin="0,2,0,0" />
             <Grid Margin="0,8,0,0">
@@ -40,7 +41,7 @@
                          ItemsSource="{Binding StartupOptions}"
                          SelectedItem="{Binding SelectedStartupOption}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Стартовая страница" />
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Startup_PageLabel}" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.shell.startup_page]}"
@@ -56,7 +57,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Свёрнутое боковое меню"
+                <CheckBox Content="{x:Static l:Strings.Settings_Startup_NavCollapsed}"
                           IsChecked="{Binding Shell.NavCollapsed, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -67,12 +68,12 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Применяется сразу и запоминается до следующего запуска. То же делает кнопка в верхней части бокового меню." />
+                       Text="{x:Static l:Strings.Settings_Startup_NavCollapsedHint}" />
 
-            <TextBlock Text="Права администратора при запуске"
+            <TextBlock Text="{x:Static l:Strings.Settings_Startup_AdminLabel}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
-            <TextBlock Text="Без повышения прав часть каталогов недоступна, размеры выходят заниженными."
+            <TextBlock Text="{x:Static l:Strings.Settings_Startup_AdminHint}"
                        Style="{StaticResource Form.Hint}"
                        Margin="0,2,0,0" />
             <Grid Margin="0,8,0,0">
@@ -85,7 +86,7 @@
                          ItemsSource="{Binding StartupAdminOptions}"
                          SelectedItem="{Binding SelectedStartupAdminOption}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Права администратора при запуске" />
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Startup_AdminLabel}" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.startup.admin]}"

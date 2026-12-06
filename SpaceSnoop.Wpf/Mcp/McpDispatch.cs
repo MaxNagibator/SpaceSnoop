@@ -33,7 +33,7 @@ internal static class McpDispatch
         }
         catch (TimeoutException)
         {
-            throw new McpException("Окно приложения занято и не ответило вовремя – повторите позже.");
+            throw new McpException(Strings.English.Mcp_Dispatch_Timeout);
         }
     }
 }

@@ -17,7 +17,7 @@ public static class AppInfo
     public const string LogFilePrefix = "wpf-";
     public const string LogFileGlob = LogFilePrefix + "*.log";
 
-    public const string SessionStartMarker = Name + ".Wpf запускается";
+    public const string SessionStartMarker = Name + ".Wpf is starting";
 
     public const string SyncArgument = "--sync";
     public const string GalleryArgument = "--gallery";

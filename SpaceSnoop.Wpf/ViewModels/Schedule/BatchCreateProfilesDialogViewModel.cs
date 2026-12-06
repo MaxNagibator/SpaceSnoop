@@ -41,7 +41,7 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Создать пачку профилей";
+    public string Title => Strings.Schedule_Batch_Title;
 
     public bool PathSuggest { get; }
 
@@ -49,13 +49,13 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public IReadOnlyList<SegmentOption> Winners => SyncOptions.Winners;
 
-    public IReadOnlyList<string> SortOptions { get; } = ["Имя (А–Я)", "Имя (Я–А)", "Сначала новые"];
+    public IReadOnlyList<string> SortOptions { get; } = [Strings.Schedule_Batch_SortAZ, Strings.Schedule_Batch_SortZA, Strings.Schedule_Batch_SortNewFirst];
 
     public IReadOnlyList<SegmentOption> SortSegmentOptions { get; } =
     [
-        new(PackIconLucideKind.ArrowDownAZ, "Имя (А–Я)", "Сортировать пары по имени от А до Я"),
-        new(PackIconLucideKind.ArrowUpZA, "Имя (Я–А)", "Сортировать пары по имени от Я до А"),
-        new(PackIconLucideKind.Sparkles, "Сначала новые", "Сначала пары, для которых ещё нет профиля"),
+        new(PackIconLucideKind.ArrowDownAZ, Strings.Schedule_Batch_SortAZ, Strings.Schedule_Batch_SortAZTip),
+        new(PackIconLucideKind.ArrowUpZA, Strings.Schedule_Batch_SortZA, Strings.Schedule_Batch_SortZATip),
+        new(PackIconLucideKind.Sparkles, Strings.Schedule_Batch_SortNewFirst, Strings.Schedule_Batch_SortNewFirstTip),
     ];
 
     public int SelectedSort
@@ -99,9 +99,9 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public string DirectionHint => SelectedModeIndex switch
     {
-        1 => "Направление: справа налево. Клик – сменить, ПКМ – поменять каталоги местами.",
-        2 => "Направление: двустороннее. Клик – сменить, ПКМ – поменять каталоги местами.",
-        _ => "Направление: слева направо. Клик – сменить, ПКМ – поменять каталоги местами.",
+        1 => Strings.Schedule_Batch_DirectionRightToLeft,
+        2 => Strings.Schedule_Batch_DirectionBothWays,
+        _ => Strings.Schedule_Batch_DirectionLeftToRight,
     };
 
     public ObservableCollection<BatchPairRow> Rows { get; } = [];
@@ -114,11 +114,11 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     public int SelectableCount => Rows.Count(row => row.IsSelectable);
 
-    public string SelectionSummary => $"Отмечено: {SelectedCount} из {SelectableCount}";
+    public string SelectionSummary => Strings.Format_Schedule_Batch_SelectionSummary(SelectedCount, SelectableCount);
 
     public string CreateCaption => SelectedCount > 0
-        ? $"Создать {Plural.Format(SelectedCount, "профиль", "профиля", "профилей")}"
-        : "Создать профили";
+        ? Strings.Format_Schedule_Batch_CreateCount(Plural.Word(SelectedCount, Strings.Format_Schedule_Batch_ProfilePlural(SelectedCount)))
+        : Strings.Schedule_Batch_CreateDefault;
 
     public bool? AllSelected
     {
@@ -201,7 +201,7 @@ public sealed partial class BatchCreateProfilesDialogViewModel : ObservableObjec
 
     private void Browse(Action<string> assign)
     {
-        if (_filePicker.PickFolder("Выберите каталог") is { } path)
+        if (_filePicker.PickFolder(Strings.Sync_Setup_PickFolder) is { } path)
         {
             assign(path);
         }

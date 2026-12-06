@@ -98,7 +98,7 @@ internal sealed class DeleteOperationDiagnostics
     private PerformanceOperation DescribeOperation(int processed, long freed, TimeSpan elapsed, bool includeTotals)
     {
         return new(
-            "Удаление",
+            Strings.Settings_Section_Delete,
             processed,
             freed,
             elapsed,
@@ -115,13 +115,13 @@ internal sealed class DeleteOperationDiagnostics
         {
             snapshot.SampleCount > 0
                 ? PerformanceText.Delay(snapshot.UiDelayMs, snapshot.UiPeakMs)
-                : "отклик ещё не измерен",
-            PerformanceText.Rate(operation) ?? "скорость считается",
+                : Strings.Dialog_Delete_DiagLatencyWait,
+            PerformanceText.Rate(operation) ?? Strings.Dialog_Delete_DiagRateWait,
         };
 
         if (operation.Remaining() is { } remaining)
         {
-            parts.Add($"осталось {PerformanceText.Duration(remaining)}");
+            parts.Add(Strings.Format_Dialog_Delete_DiagRemaining(PerformanceText.Duration(remaining)));
         }
 
         var deleteCalls = Volatile.Read(ref _deleteCalls);
@@ -129,23 +129,22 @@ internal sealed class DeleteOperationDiagnostics
         if (deleteCalls > 0)
         {
             parts.Add(
-                $"операций удаления {deleteCalls:N0} · последний {FormatMilliseconds(Volatile.Read(ref _lastDeleteTicks))} мс"
-                + $" · максимум {FormatMilliseconds(Volatile.Read(ref _maximumDeleteTicks))} мс"
-                + $" · всего {FormatMilliseconds(Interlocked.Read(ref _totalDeleteTicks))} мс");
+                Strings.Format_Dialog_Delete_DiagDeleteCalls(deleteCalls.ToString("N0"), FormatMilliseconds(Volatile.Read(ref _lastDeleteTicks)),
+                    FormatMilliseconds(Volatile.Read(ref _maximumDeleteTicks)), FormatMilliseconds(Interlocked.Read(ref _totalDeleteTicks))));
         }
 
         var existsCalls = Volatile.Read(ref _existsCalls);
 
         if (existsCalls > 0)
         {
-            parts.Add($"проверка путей {existsCalls:N0} · {FormatMilliseconds(Interlocked.Read(ref _totalExistsTicks))} мс");
+            parts.Add(Strings.Format_Dialog_Delete_DiagExistsCalls(existsCalls.ToString("N0"), FormatMilliseconds(Interlocked.Read(ref _totalExistsTicks))));
         }
 
         var fallback = Volatile.Read(ref _fallbackCalls);
 
         if (fallback > 0)
         {
-            parts.Add($"повторено по одному: {fallback:N0}");
+            parts.Add(Strings.Format_Dialog_Delete_DiagFallback(fallback.ToString("N0")));
         }
 
         return string.Join(" · ", parts);
@@ -178,7 +177,7 @@ internal sealed class DeleteOperationDiagnostics
 
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException("Путь не найден", path);
+            throw new FileNotFoundException(Strings.Dialog_Delete_PathNotFound, path);
         }
 
         File.Delete(path);

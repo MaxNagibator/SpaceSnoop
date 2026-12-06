@@ -38,8 +38,9 @@ public static class McpConnectSnippets
 
     private static string Codex(string url, string token)
     {
+        var comment = Strings.Format_Mcp_Connect_CodexEnvComment(token);
         return $$"""
-            # Токен – в переменную окружения: SPACESNOOP_MCP_TOKEN={{token}}
+            {{comment}}
             [mcp_servers.{{AgentPrompt.ServerName}}]
             url = "{{url}}"
             bearer_token_env_var = "SPACESNOOP_MCP_TOKEN"
@@ -66,6 +67,6 @@ public static class McpConnectSnippets
 
     private static string Endpoint(string url, string token)
     {
-        return $"Адрес: {url}{Environment.NewLine}Транспорт: Streamable HTTP{Environment.NewLine}Заголовок: Authorization: Bearer {token}";
+        return Strings.Format_Mcp_Connect_Endpoint(url, Environment.NewLine, token);
     }
 }

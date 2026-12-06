@@ -5,7 +5,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Scan;
 
 public sealed partial class ScanProgressViewModel : ObservableObject
 {
-    internal const string MeasuringText = "считаем…";
+    internal static string MeasuringText => Strings.Scan_Progress_Measuring;
 
     private readonly PerformanceOperations _operations;
     private readonly IUiDispatcher _uiDispatcher;
@@ -397,7 +397,7 @@ public sealed partial class ScanProgressViewModel : ObservableObject
 
         ScanHasBranches = snapshot.TopLevelTotal > 0;
         ScanTopLevelText = ScanHasBranches
-            ? $"{snapshot.TopLevelCompleted:N0} из {snapshot.TopLevelTotal:N0}"
+            ? Strings.Format_Scan_Progress_TopLevelFraction(snapshot.TopLevelCompleted.ToString("N0"), snapshot.TopLevelTotal.ToString("N0"))
             : string.Empty;
 
         long? estimatedTotalBytes;
@@ -417,7 +417,7 @@ public sealed partial class ScanProgressViewModel : ObservableObject
         ScanPercentText = fraction.HasValue ? $"{fraction.Value * 100:F0} %" : string.Empty;
 
         var operation = new PerformanceOperation(
-            "Сканирование",
+            Strings.Shell_Nav_Scan,
             snapshot.FilesScanned,
             snapshot.BytesScanned,
             elapsed,

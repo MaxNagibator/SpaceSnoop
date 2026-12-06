@@ -18,7 +18,7 @@ public static class GalleryTips
         return key switch
         {
             TreemapCenter or TreemapCorner => SectionKey.Scan,
-            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Неизвестная подсказка галереи."),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown gallery tooltip."),
         };
     }
 
@@ -32,7 +32,7 @@ public static class GalleryTips
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(key), key, "Неизвестная подсказка галереи.");
+                throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown gallery tooltip.");
         }
     }
 
@@ -42,13 +42,13 @@ public static class GalleryTips
         {
             TreemapCenter => new(host.ActualWidth / 2, host.ActualHeight / 2),
             TreemapCorner => new(Math.Max(0, host.ActualWidth - EdgeInset), Math.Max(0, host.ActualHeight - EdgeInset)),
-            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Неизвестная подсказка галереи."),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown gallery tooltip."),
         };
     }
 
     public static TreemapView Host(FrameworkElement root)
     {
         return ViewCapture.Find(root, HostName) as TreemapView
-            ?? throw new InvalidOperationException($"Карта диска «{HostName}» не найдена – подсказку негде показать.");
+            ?? throw new InvalidOperationException($"The '{HostName}' drive map was not found, so the tooltip could not be shown.");
     }
 }

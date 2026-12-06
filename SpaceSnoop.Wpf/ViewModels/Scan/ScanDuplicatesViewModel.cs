@@ -58,16 +58,16 @@ public sealed partial class ScanDuplicatesViewModel : ObservableObject
     public bool ShowNothingFound => HasResult && !HasGroups;
 
     public string NothingFoundHeading => CleanedUp
-        ? HiddenGroups > 0 ? "Показанные дубликаты разобраны" : "Дубликатов не осталось"
-        : "Дубликатов не найдено";
+        ? HiddenGroups > 0 ? Strings.Scan_Duplicates_HeadingDisplayedCleared : Strings.Scan_Duplicates_HeadingNoneLeft
+        : Strings.Scan_Duplicates_HeadingNoneFound;
 
     public string NothingFoundDescription => CleanedUp
         ? HiddenGroups > 0
-            ? $"Не попали в список групп: {HiddenGroups:N0}. Запустите поиск заново – они появятся."
-            : "Все найденные копии удалены или упакованы. Порог можно опустить – тогда в поиск попадут и мелкие файлы."
-        : "Ни один файл выше порога размера не совпал с другим побайтно. Порог можно опустить – тогда в поиск попадут и мелкие файлы, но групп станет заметно больше.";
+            ? Strings.Format_Scan_Duplicates_DescHiddenGroups(HiddenGroups.ToString("N0"))
+            : Strings.Scan_Duplicates_DescAllCleared
+        : Strings.Scan_Duplicates_DescNoMatch;
 
-    public string NothingFoundActionText => RepeatShowsHidden ? "Искать заново" : "Искать от 0 МБ";
+    public string NothingFoundActionText => RepeatShowsHidden ? Strings.Scan_Duplicates_ActionRescan : Strings.Scan_Duplicates_ActionFromZero;
 
     public IAsyncRelayCommand NothingFoundCommand => RepeatShowsHidden ? FindCommand : LowerThresholdCommand;
 
@@ -118,17 +118,17 @@ public sealed partial class ScanDuplicatesViewModel : ObservableObject
 
     internal static string DescribeReclaim(DuplicateReport report)
     {
-        return report.Groups.Count == 0 ? string.Empty : $"вернёт {SizeFormatter.Format(report.ReclaimableBytes)}";
+        return report.Groups.Count == 0 ? string.Empty : Strings.Format_Scan_Duplicates_Reclaim(SizeFormatter.Format(report.ReclaimableBytes));
     }
 
     internal static string DescribeReport(DuplicateReport report)
     {
         if (report.Groups.Count == 0)
         {
-            return $"Дубликатов не найдено · проверено файлов: {report.Examined:N0}";
+            return Strings.Format_Scan_Duplicates_ReportNone(report.Examined.ToString("N0"));
         }
 
-        return $"Групп: {report.Groups.Count:N0} · проверено файлов: {report.Examined:N0}";
+        return Strings.Format_Scan_Duplicates_ReportGroups(report.Groups.Count.ToString("N0"), report.Examined.ToString("N0"));
     }
 
     internal static string DescribeLimits(DuplicateReport report)
@@ -137,17 +137,17 @@ public sealed partial class ScanDuplicatesViewModel : ObservableObject
 
         if (report.OmittedGroups > 0)
         {
-            parts.Add($"показаны крупнейшие, ещё {report.OmittedGroups:N0} групп не выведено – поднимите порог размера");
+            parts.Add(Strings.Format_Scan_Duplicates_LimitOmitted(report.OmittedGroups.ToString("N0")));
         }
 
         if (report.UnreadableDirectories > 0)
         {
-            parts.Add($"искали не везде: каталогов без доступа при сканировании – {report.UnreadableDirectories:N0}");
+            parts.Add(Strings.Format_Scan_Duplicates_LimitUnreadable(report.UnreadableDirectories.ToString("N0")));
         }
 
         if (report.Errors.Count > 0)
         {
-            parts.Add($"не удалось прочитать файлов: {report.Errors.Count:N0}");
+            parts.Add(Strings.Format_Scan_Duplicates_LimitErrors(report.Errors.Count.ToString("N0")));
         }
 
         return string.Join(" · ", parts);
@@ -223,8 +223,8 @@ public sealed partial class ScanDuplicatesViewModel : ObservableObject
         SummaryText = Groups.Count switch
         {
             > 0 => DescribeReport(_report.Value),
-            _ when report.OmittedGroups > 0 => $"Показанные группы разобраны · ещё не выведено: {report.OmittedGroups:N0}",
-            _ => $"Дубликатов не осталось · проверено файлов: {report.Examined:N0}",
+            _ when report.OmittedGroups > 0 => Strings.Format_Scan_Duplicates_AfterDeletePartial(report.OmittedGroups.ToString("N0")),
+            _ => Strings.Format_Scan_Duplicates_AfterDeleteNone(report.Examined.ToString("N0")),
         };
 
         ReclaimText = DescribeReclaim(_report.Value);

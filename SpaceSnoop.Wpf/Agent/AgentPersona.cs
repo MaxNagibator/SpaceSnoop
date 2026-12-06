@@ -2,24 +2,24 @@
 
 public static class AgentPersona
 {
-    public const string Name = "Шнырь";
+    public static string Name => Strings.Agent_Persona_Name;
 
-    public const string NameGenitive = "Шныря";
+    public static string NameGenitive => Strings.Agent_Persona_NameGenitive;
 
-    public const string AskHeader = $"Спросить {NameGenitive}";
+    public static string AskHeader => Strings.Agent_Persona_AskHeader;
 
-    public const string Greeting = "Хожу по вашим дискам и говорю, куда делось место и почему папки опять разошлись.";
+    public static string Greeting => Strings.Agent_Persona_Greeting;
 
-    public const string InputPlaceholder = "Спросите Шныря – про диск, папку или несходящуюся синхронизацию";
+    public static string InputPlaceholder => Strings.Agent_Persona_InputPlaceholder;
 
-    public const string Thinking = "Шнырь принюхивается…";
+    public static string Thinking => Strings.Agent_Persona_Thinking;
 
-    public const string ReadOnlyNote = "Ничего не удаляет и не переносит сам – только смотрит.";
+    public static string ReadOnlyNote => Strings.Agent_Persona_ReadOnlyNote;
 
-    public const string MutationsNote = "Синхронизацию, упаковку в архив и пометку на удаление может запустить сам, но сначала покажет план и дождётся вашего «да». Очистку системных корзин – только с подтверждением в окне: она удаляет мимо корзины.";
+    public static string MutationsNote => Strings.Agent_Persona_MutationsNote;
 
     public static string WorkingOn(string tool)
     {
-        return $"Шнырь смотрит: {tool}";
+        return Strings.Format_Agent_Persona_WorkingOn(tool);
     }
 }

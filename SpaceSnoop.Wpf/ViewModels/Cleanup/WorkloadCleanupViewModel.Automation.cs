@@ -7,7 +7,7 @@ public sealed partial class WorkloadCleanupViewModel
         _plan = null;
         DisplayPlan = null;
         ResultText = null;
-        StatusText = "Демонстрация CLI workloads отключена.";
+        StatusText = Strings.Cleanup_Workload_DemoDisabled;
         LogPath = null;
     }
 
@@ -23,6 +23,6 @@ public sealed partial class WorkloadCleanupViewModel
             + "maui-windows               10.0.0/10.0.100      SDK 10.0.300",
             "dotnet workload clean");
 
-        StatusText = "Демонстрационный контекст. Запуск команды отключён.";
+        StatusText = Strings.Cleanup_DotNet_DemoContext;
     }
 }

@@ -14,17 +14,17 @@ public sealed partial class SyncOperationsViewModel
 
         if (_planState.RefusalMessage is { } refusal)
         {
-            _dialogs.Warning("Синхронизация", refusal);
+            _dialogs.Warning(Strings.Settings_Section_Sync, refusal);
             return;
         }
 
         if (Result.HasPendingResolution())
         {
-            _dialogs.Warning("Неподтверждённые элементы", "Разрешите все неподтверждённые элементы перед синхронизацией.");
+            _dialogs.Warning(Strings.Sync_Op_PendingTitle, Strings.Sync_Op_PendingMessage);
             return;
         }
 
-        var hashes = new ConfirmChoice("Сверить хеши", ConfirmChoiceKind.Secondary);
+        var hashes = new ConfirmChoice(Strings.Sync_Op_CheckHashes, ConfirmChoiceKind.Secondary);
 
         while (true)
         {
@@ -83,11 +83,11 @@ public sealed partial class SyncOperationsViewModel
         {
             if (interactive)
             {
-                _dialogs.Warning("Синхронизация", refusal);
+                _dialogs.Warning(Strings.Settings_Section_Sync, refusal);
                 return null;
             }
 
-            throw new SyncPlanStaleException(refusal);
+            throw new SyncPlanStaleException(_planState.DescribeRefusal(english: true)!);
         }
 
         var result = Result;
@@ -108,7 +108,7 @@ public sealed partial class SyncOperationsViewModel
 
         string? automationError = null;
         var report = await _session.RunAsync(
-            "Синхронизация:",
+            Strings.Sync_Op_SyncCaption,
             (token, progress) => _sync.Execute(request, token, progress),
             planned.Total,
             external,
@@ -148,7 +148,7 @@ public sealed partial class SyncOperationsViewModel
             if (automationError is not null)
             {
                 external.ThrowIfCancellationRequested();
-                throw new SyncPlanStaleException($"{automationError} {afterSync.RefusalMessage}");
+                throw new SyncPlanStaleException($"{automationError} {afterSync.DescribeRefusal(english: true)}");
             }
 
             return null;
@@ -182,11 +182,11 @@ public sealed partial class SyncOperationsViewModel
         await ReadGitStateAsync();
 
         var verifyText = SyncPlanNarrative.DescribeVerify(verifyState, report.Mismatches.Count);
-        var volumeText = report.CopiedBytes > 0 ? $" Перенесено: {SizeFormatter.Format(report.CopiedBytes)}." : string.Empty;
-        var rateText = SyncSessionViewModel.DescribeRate("Синхронизация", report, stopwatch.Elapsed);
+        var volumeText = report.CopiedBytes > 0 ? Strings.Format_Sync_Op_CopiedVolume(SizeFormatter.Format(report.CopiedBytes)) : string.Empty;
+        var rateText = SyncSessionViewModel.DescribeRate(Strings.Settings_Section_Sync, report, stopwatch.Elapsed);
         var staleText = _planState.RefusalMessage is { } refused ? $" {refused}" : string.Empty;
-        var head = report.Cancelled ? "Отменено" : "Готово";
-        Report($"{head} за {stopwatch.Elapsed.TotalSeconds:F2} с.{volumeText}{rateText} Успешно: {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}{verifyText}{staleText}");
+        var head = report.Cancelled ? Strings.Sync_Op_CancelledHead : Strings.Sync_Op_DoneHead;
+        Report(Strings.Format_Sync_Op_SyncSummary(head, stopwatch.Elapsed.TotalSeconds.ToString("F2"), volumeText, rateText, report.SuccessCount.ToString("N0"), report.Errors.Count.ToString("N0"), verifyText, staleText));
 
         var (toastMessage, toastSeverity) = SyncOutcomeNarrative.DescribeToast(report);
         _notifier.Notify(toastMessage, toastSeverity);

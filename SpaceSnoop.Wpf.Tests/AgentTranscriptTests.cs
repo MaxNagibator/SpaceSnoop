@@ -50,7 +50,7 @@ public class AgentTranscriptTests
         {
             Assert.That(JsonDocument.Parse(lines[0]).RootElement.GetProperty("kind").GetString(), Is.EqualTo("launch"));
             Assert.That(JsonDocument.Parse(lines[1]).RootElement.GetProperty("kind").GetString(), Is.EqualTo("exit"));
-            Assert.That(lines[0], Does.Contain("<токен>"));
+            Assert.That(lines[0], Does.Contain("<token>"));
             Assert.That(lines[0], Does.Not.Contain("секретный-токен"));
         });
     }
@@ -117,7 +117,7 @@ public class AgentTranscriptTests
         Assert.Multiple(() =>
         {
             Assert.That(text, Does.Not.Contain("секретный-токен"));
-            Assert.That(text, Does.Contain("<токен>"));
+            Assert.That(text, Does.Contain("<token>"));
         });
     }
 

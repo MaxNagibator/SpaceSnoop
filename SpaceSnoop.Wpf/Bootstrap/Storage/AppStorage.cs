@@ -479,7 +479,7 @@ public static class AppStorage
         table[AppDataDirectoriesKey] = array;
     }
 
-    private static TomlTable? TryParseToml(string path)
+    internal static TomlTable? TryParseToml(string path)
     {
         try
         {

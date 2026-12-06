@@ -47,28 +47,35 @@ internal sealed class McpStateReader(IScanAutomation scan, ISyncAutomation sync,
     {
         return McpDispatch.Run(() =>
         {
-            List<string> parts = [$"страница «{McpFormat.DescribePage(navigator.CurrentSectionKey)}»"];
+            List<string> parts =
+            [
+                Strings.English.Format_Mcp_State_PagePart(McpFormat.DescribePage(navigator.CurrentSectionKey)),
+            ];
 
             if (scan.IsScanning)
             {
-                parts.Add($"идёт сканирование {scan.SelectedDrive}");
+                parts.Add(Strings.English.Format_Mcp_State_ScanningPart(scan.SelectedDrive));
             }
             else if (scan.HasResult)
             {
-                parts.Add($"открыт скан {scan.ResultPath} – {scan.ResultSizeText}, файлов {scan.ResultFileCountText}");
+                parts.Add(
+                    Strings.English.Format_Mcp_State_OpenScanPart(scan.ResultPath,
+                        scan.ResultSizeText,
+                        scan.ResultFileCountText));
             }
 
             if (scan.MarkedCount > 0)
             {
-                parts.Add($"помечено на удаление {scan.MarkedCount}");
+                parts.Add(Strings.English.Format_Mcp_State_MarkedPart(scan.MarkedCount));
             }
 
             if (sync.HasComparison)
             {
-                parts.Add($"открыто сравнение {sync.LeftPath} → {sync.RightPath}, различий {sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount}");
+                var diffCount = sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount;
+                parts.Add(Strings.English.Format_Mcp_State_ComparisonPart(sync.LeftPath, sync.RightPath, diffCount));
             }
 
-            return $"[Состояние окна SpaceSnoop: {string.Join("; ", parts)}. Это служебная справка, отвечать на неё не надо.]";
+            return Strings.English.Format_Mcp_State_Wrapper(string.Join("; ", parts));
         });
     }
 }

@@ -17,7 +17,7 @@ public sealed partial class DockerCompactViewModel : ObservableObject
     private bool _cancellationAllowed;
 
     [ObservableProperty]
-    private string _diskUsageText = "Размер файла VHDX ещё не измерен.";
+    private string _diskUsageText = Strings.Docker_Compact_InitialStatus;
 
     [ObservableProperty]
     private string? _diskPath;
@@ -51,15 +51,15 @@ public sealed partial class DockerCompactViewModel : ObservableObject
                 {
                     var allocated = SizeFormatter.Format(disk.Metrics.AllocatedBytes);
                     var logical = SizeFormatter.Format(disk.Metrics.LogicalBytes);
-                    DiskUsageText = $"Размер файла VHDX на диске Windows: {allocated}";
+                    DiskUsageText = Strings.Format_Docker_Compact_MeasuredAllocated(allocated);
                     if (allocated != logical)
                     {
-                        DiskUsageText += $" · логический размер: {logical}";
+                        DiskUsageText += Strings.Format_Docker_Compact_MeasuredLogical(logical);
                     }
                 }
                 else
                 {
-                    DiskUsageText = "Файл данных VHDX не найден или Docker использует другой режим хранения.";
+                    DiskUsageText = Strings.Docker_Compact_VhdxNotFound;
                 }
             });
         }
@@ -68,7 +68,7 @@ public sealed partial class DockerCompactViewModel : ObservableObject
             _uiDispatcher.Invoke(() =>
             {
                 DiskPath = null;
-                DiskUsageText = "Не удалось измерить VHDX: " + exception.Message;
+                DiskUsageText = Strings.Format_Docker_Compact_MeasureFailed(exception.Message);
             });
         }
     }
@@ -82,20 +82,20 @@ public sealed partial class DockerCompactViewModel : ObservableObject
         }
 
         var confirm = new ConfirmDialogViewModel(
-            "Сжать диск Docker",
+            Strings.Docker_Compact_DialogTitle,
             PackIconLucideKind.Shrink,
             [
-                "WSL и Docker будут остановлены.",
-                "Образ данных (VHDX) сожмётся, освободившееся место вернётся системе.",
-                "Операция может занять много времени. После неё Docker нужно запустить заново.",
-                "Перед операцией рекомендуется сделать резервную копию данных Docker.",
+                Strings.Docker_Compact_Line1,
+                Strings.Docker_Compact_Line2,
+                Strings.Docker_Compact_Line3,
+                Strings.Docker_Compact_Line4,
             ],
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Сжать диск", ConfirmChoiceKind.Primary),
+                new(Strings.Settings_Storage_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.Docker_Compact_Action, ConfirmChoiceKind.Primary),
             ])
         {
-            Warning = "Экспериментальная операция. После запуска diskpart сжатие нельзя безопасно прервать.",
+            Warning = Strings.Docker_Compact_Warning,
         };
 
         if (!await _dialogs.ShowAsync(confirm))
@@ -118,7 +118,7 @@ public sealed partial class DockerCompactViewModel : ObservableObject
         _cancellationAllowed = true;
         _owner.NotifyCancelChanged();
         _owner.IsBusy = true;
-        _owner.StatusText = "Сжимаю образ диска Docker…";
+        _owner.StatusText = Strings.Docker_Compact_Compacting;
 
         var run = new CompactRun(this);
 
@@ -148,18 +148,18 @@ public sealed partial class DockerCompactViewModel : ObservableObject
 
             run.Settle(
                 run.DockerStopped
-                    ? "Сжатие отменено. Docker остановлен – запустите его заново."
-                    : "Сжатие отменено.");
+                    ? Strings.Docker_Compact_CancelledStopped
+                    : Strings.Docker_Compact_Cancelled);
         }
         catch (Exception ex)
         {
             _logger.DockerCompactFailed(ex);
-            _uiDispatcher.Invoke(() => _dialogs.Error("Сжатие диска Docker", ex.Message));
+            _uiDispatcher.Invoke(() => _dialogs.Error(Strings.Docker_Compact_DialogTitle, ex.Message));
 
             run.Settle(
                 run.DockerStopped
-                    ? "Сжатие не выполнено. Docker остановлен – запустите его заново."
-                    : "Сжатие не выполнено.");
+                    ? Strings.Docker_Compact_FailedStopped
+                    : Strings.Docker_Compact_Failed);
         }
         finally
         {
@@ -177,8 +177,8 @@ public sealed partial class DockerCompactViewModel : ObservableObject
         {
             run.Settle(
                 result.DockerStopped
-                    ? "Сжатие отменено. Docker остановлен – запустите его заново."
-                    : "Сжатие отменено.");
+                    ? Strings.Docker_Compact_CancelledStopped
+                    : Strings.Docker_Compact_Cancelled);
 
             return null;
         }
@@ -190,7 +190,7 @@ public sealed partial class DockerCompactViewModel : ObservableObject
 
         var attempts = new List<DockerCompactStep>(result.Steps)
         {
-            new("Повтор после подтверждения остановки WSL", true, "Повторена операция с подтверждённым fallback."),
+            new(Strings.Docker_Compact_FallbackStep, true, Strings.Docker_Compact_FallbackNote),
         };
 
         attempts.AddRange(fallbackResult.Steps);
@@ -209,8 +209,8 @@ public sealed partial class DockerCompactViewModel : ObservableObject
 
             run.Settle(
                 result.DockerStopped
-                    ? "Сжатие отменено. Docker остановлен – запустите его заново."
-                    : "Сжатие отменено.");
+                    ? Strings.Docker_Compact_CancelledStopped
+                    : Strings.Docker_Compact_Cancelled);
 
             return;
         }
@@ -218,22 +218,22 @@ public sealed partial class DockerCompactViewModel : ObservableObject
         if (!result.Succeeded)
         {
             _logger.DockerCompactFailed(new InvalidOperationException(result.Summary));
-            _uiDispatcher.Invoke(() => _dialogs.Error("Сжатие диска Docker", result.ToDisplayText()));
+            _uiDispatcher.Invoke(() => _dialogs.Error(Strings.Docker_Compact_DialogTitle, result.ToDisplayText()));
 
             run.Settle(
                 result.DockerStopped
-                    ? "Сжатие не выполнено. Docker остановлен – запустите его заново."
-                    : "Сжатие не выполнено.");
+                    ? Strings.Docker_Compact_FailedStopped
+                    : Strings.Docker_Compact_Failed);
 
             return;
         }
 
         _logger.DockerCompactFinished(result.Summary);
-        run.Settle("Готово. Запустите Docker заново.");
+        run.Settle(Strings.Docker_Compact_DoneStatus);
 
         _uiDispatcher.Invoke(() =>
         {
-            _dialogs.Info("Сжатие диска Docker", result.ToDisplayText());
+            _dialogs.Info(Strings.Docker_Compact_DialogTitle, result.ToDisplayText());
             _owner.ForgetSnapshot();
         });
     }
@@ -242,22 +242,22 @@ public sealed partial class DockerCompactViewModel : ObservableObject
     {
         var distributions = result.WslDistributions.Count > 0
             ? string.Join(", ", result.WslDistributions)
-            : "дистрибутивы WSL";
+            : Strings.Docker_Compact_DistributionsDefault;
 
         var confirm = new ConfirmDialogViewModel(
-            "Остановить WSL целиком?",
+            Strings.Docker_Compact_WslTitle,
             PackIconLucideKind.TriangleAlert,
             [
-                "Docker Desktop не удалось остановить штатно.",
-                "Fallback выполнит wsl --shutdown и остановит все перечисленные дистрибутивы.",
-                $"Будут остановлены: {distributions}.",
+                Strings.Docker_Compact_WslLine1,
+                Strings.Docker_Compact_WslLine2,
+                Strings.Format_Docker_Compact_WslLine3(distributions),
             ],
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Остановить WSL", ConfirmChoiceKind.Destructive),
+                new(Strings.Settings_Storage_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.Docker_Compact_WslAction, ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning = "Другие работающие WSL-дистрибутивы тоже будут остановлены.",
+            Warning = Strings.Docker_Compact_WslWarning,
         };
 
         return await _dialogs.ShowAsync(confirm);
@@ -295,7 +295,7 @@ public sealed partial class DockerCompactViewModel : ObservableObject
                 return;
             }
 
-            view._owner.StatusText = "Сжимаю образ disk\\docker_data.vhdx… Отмена недоступна после запуска diskpart.";
+            view._owner.StatusText = Strings.Docker_Compact_DiskpartActive;
             view._owner.NotifyCancelChanged();
         }
     }

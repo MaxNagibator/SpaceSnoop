@@ -12,10 +12,10 @@ internal static class SyncOutcomeNarrative
 
             if (report.Errors.Count > MaxShown)
             {
-                list += $"{Environment.NewLine}  …и ещё {report.Errors.Count - MaxShown}";
+                list += Environment.NewLine + "  " + Strings.Format_Sync_Outcome_AndMore(report.Errors.Count - MaxShown);
             }
 
-            return ("Ошибки", $"Ошибки при синхронизации:{Environment.NewLine}{list}");
+            return (Strings.Sync_Outcome_ErrorsTitle, Strings.Format_Sync_Outcome_ErrorsMessage(Environment.NewLine, list));
         }
 
         if (report.Mismatches.Count > 0)
@@ -24,10 +24,10 @@ internal static class SyncOutcomeNarrative
 
             if (report.Mismatches.Count > MaxShown)
             {
-                list += $"{Environment.NewLine}  …и ещё {report.Mismatches.Count - MaxShown}";
+                list += Environment.NewLine + "  " + Strings.Format_Sync_Outcome_AndMore(report.Mismatches.Count - MaxShown);
             }
 
-            return ("Расхождения после синхронизации", $"После применения проверка нашла расхождения:{Environment.NewLine}{list}");
+            return (Strings.Sync_Outcome_MismatchTitle, Strings.Format_Sync_Outcome_MismatchMessage(Environment.NewLine, list));
         }
 
         return null;
@@ -39,10 +39,10 @@ internal static class SyncOutcomeNarrative
 
         var message = report switch
         {
-            { Errors.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0}, ошибок: {report.Errors.Count:N0}",
-            { Mismatches.Count: > 0 } => $"Синхронизация: применено {report.SuccessCount:N0} · расхождений: {report.Mismatches.Count:N0}",
-            { Cancelled: true } => $"Синхронизация отменена: применено {report.SuccessCount:N0}{toastVolume}",
-            _ => $"Синхронизация завершена: применено {report.SuccessCount:N0}{toastVolume}",
+            { Errors.Count: > 0 } => Strings.Format_Sync_Outcome_ToastErrors(report.SuccessCount.ToString("N0"), report.Errors.Count.ToString("N0")),
+            { Mismatches.Count: > 0 } => Strings.Format_Sync_Outcome_ToastMismatches(report.SuccessCount.ToString("N0"), report.Mismatches.Count.ToString("N0")),
+            { Cancelled: true } => Strings.Format_Sync_Outcome_ToastCancelled(report.SuccessCount.ToString("N0"), toastVolume),
+            _ => Strings.Format_Sync_Outcome_ToastCompleted(report.SuccessCount.ToString("N0"), toastVolume),
         };
 
         var severity = report switch

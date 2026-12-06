@@ -6,15 +6,15 @@ public static class SyncOptions
 {
     public static IReadOnlyList<SegmentOption> Modes { get; } =
     [
-        new(PackIconLucideKind.ArrowRight, "Слева направо", "Копировать слева направо"),
-        new(PackIconLucideKind.ArrowLeft, "Справа налево", "Копировать справа налево"),
-        new(PackIconLucideKind.ArrowRightLeft, "Двусторонний", "Синхронизировать в обе стороны"),
+        new(PackIconLucideKind.ArrowRight, Strings.Sync_Options_ModeLeftToRight, Strings.Sync_Node_ActionToRight),
+        new(PackIconLucideKind.ArrowLeft, Strings.Sync_Options_ModeRightToLeft, Strings.Sync_Node_ActionToLeft),
+        new(PackIconLucideKind.ArrowRightLeft, Strings.Sync_Options_ModeBidirectional, Strings.Sync_Options_ModeBidirectionalTip),
     ];
 
     public static IReadOnlyList<SegmentOption> Winners { get; } =
     [
-        new(PackIconLucideKind.Clock, "Новее", "Спорные файлы решает более свежая дата изменения"),
-        new(PackIconLucideKind.ArrowLeftToLine, "Слева", "Спорные файлы решает левая сторона"),
-        new(PackIconLucideKind.ArrowRightToLine, "Справа", "Спорные файлы решает правая сторона"),
+        new(PackIconLucideKind.Clock, Strings.Sync_Options_WinnerNewest, Strings.Sync_Options_WinnerNewestTip),
+        new(PackIconLucideKind.ArrowLeftToLine, Strings.Sync_Options_WinnerLeft, Strings.Sync_Options_WinnerLeftTip),
+        new(PackIconLucideKind.ArrowRightToLine, Strings.Sync_Options_WinnerRight, Strings.Sync_Options_WinnerRightTip),
     ];
 }

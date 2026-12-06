@@ -52,10 +52,10 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
 
     public IReadOnlyList<SegmentOption> Areas { get; } =
     [
-        new(PackIconLucideKind.Package, "Кэши NuGet", "Кэши текущего пользователя"),
-        new(PackIconLucideKind.Folder, "Проекты", "bin/obj, результаты тестов и бенчмарков"),
-        new(PackIconLucideKind.HardDrive, "Workloads", "Очистка хранилища workload"),
-        new(PackIconLucideKind.Terminal, "dotnet clean", "Очистка доверенного проекта"),
+        new(PackIconLucideKind.Package, Strings.Cleanup_Dev_Area_NuGet, Strings.Cleanup_Dev_Area_NuGetTip),
+        new(PackIconLucideKind.Folder, Strings.Cleanup_Dev_Area_Projects, Strings.Cleanup_Dev_Area_ProjectsTip),
+        new(PackIconLucideKind.HardDrive, "Workloads", Strings.Cleanup_Dev_Area_WorkloadsTip),
+        new(PackIconLucideKind.Terminal, "dotnet clean", Strings.Cleanup_Dev_Area_DotNetCleanTip),
     ];
 
     public bool IsNuGetActive => SelectedAreaIndex == 0;
@@ -64,15 +64,15 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     public bool IsDotNetCleanActive => SelectedAreaIndex == 3;
     public bool IsBusy => IsNuGetBusy || Projects.IsBusy || Workloads.IsBusy || DotNetClean.IsBusy;
     public ObservableCollection<NuGetCacheViewModel> Caches { get; } = [];
-    public string PageTitle => "Разработка";
-    public string PageDescription => "Кэши NuGet, артефакты проектов, workloads и доверенная очистка проекта .NET.";
+    public string PageTitle => Strings.Cleanup_Section_Dev;
+    public string PageDescription => Strings.Cleanup_Dev_PageDescription;
 
-    public string? RefreshTooltip => IsProjectsActive ? "Повторить поиск в выбранном каталоге проектов"
-        : IsWorkloadsActive ? "Определить активный SDK и workloads заново"
-        : IsDotNetCleanActive ? "Проверить SDK в каталоге доверенного проекта" : "Определить пути NuGet и измерить кэши заново";
+    public string? RefreshTooltip => IsProjectsActive ? Strings.Cleanup_Dev_TipProjects
+        : IsWorkloadsActive ? Strings.Cleanup_Dev_TipWorkloads
+        : IsDotNetCleanActive ? Strings.Cleanup_Dev_TipDotNetClean : Strings.Cleanup_Dev_TipNuGet;
 
     public string? StatusCaption => IsNuGetBusy ? $"NuGet: {StatusText}"
-        : Projects.IsBusy ? $"Проекты: {Projects.StatusText}"
+        : Projects.IsBusy ? Strings.Format_Cleanup_Dev_StatusProjects(Projects.StatusText)
         : Workloads.IsBusy ? $"Workloads: {Workloads.StatusText}"
         : DotNetClean.IsBusy ? $"dotnet clean: {DotNetClean.StatusText}"
         : IsProjectsActive ? Projects.StatusText
@@ -93,7 +93,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     public bool HasCaches => Caches.Count > 0;
     public string TotalText => SizeFormatter.Format(Caches.Sum(x => x.Bytes));
     public string SelectedText => SizeFormatter.Format(Caches.Where(x => x.IsSelected && x.CanSelect).Sum(x => x.Bytes));
-    public string SelectionText => $"Категорий: {Caches.Count(x => x.IsSelected && x.CanSelect)} из {Caches.Count}";
+    public string SelectionText => Strings.Format_Cleanup_Dev_NuGetSelection(Caches.Count(x => x.IsSelected && x.CanSelect), Caches.Count);
     public bool HasSelectedBytes => Caches.Any(x => x.IsSelected && x.CanSelect && x.Bytes > 0);
     public bool CanClean => !IsBusy && _plan is not null && Caches.Any(x => x.IsSelected && x.CanSelect);
     ICommand IPageRefresh.RefreshCommand => RefreshCommand;
@@ -231,7 +231,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён. Для очистки повторите сканирование.";
+            StatusText = Strings.Cleanup_Dev_NuGetMeasureCancelled;
         }
         catch (Exception exception)
         {
@@ -248,7 +248,7 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
     {
         _plan = null;
         ClearRows();
-        StatusText = "Определяю пути и измеряю NuGet…";
+        StatusText = Strings.Cleanup_Dev_NuGetMeasuring;
         var plan = await _service.ScanAsync(token);
         _uiDispatcher.Invoke(() =>
         {
@@ -263,11 +263,11 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
 
             var excludedPackages = plan.Caches.Sum(x => x.ExcludedPackages);
             StatusText = plan.Caches.Any(x => x.Errors.Count > 0)
-                ? "Замер завершён. Категории с ошибками недоступны для очистки."
-                : "Замер завершён. Выберите кэши для очистки.";
+                ? Strings.Cleanup_Dev_NuGetDoneWithErrors
+                : Strings.Cleanup_Dev_NuGetDone;
             if (excludedPackages > 0)
             {
-                StatusText += $" Исключено пакетов: {excludedPackages}. Их файлы не будут удалены.";
+                StatusText += Strings.Format_Cleanup_Dev_NuGetExcludedPackages(excludedPackages);
             }
 
             NotifySelection();
@@ -287,8 +287,8 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         var selectedKinds = selected.Select(x => x.Kind).ToArray();
         var lines = new List<ConfirmLine>
         {
-            new ConfirmTextLine("Перед очисткой остановите restore, сборки и операции NuGet в IDE."),
-            new ConfirmTextLine("Будут удалены только файлы из показанного замера. Новые файлы останутся."),
+            new ConfirmTextLine(Strings.Cleanup_Dev_NuGetStopLine),
+            new ConfirmTextLine(Strings.Cleanup_Dev_NuGetSnapshotLine),
         };
 
         foreach (var row in selected)
@@ -302,12 +302,12 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
         }
 
         var confirmation = new ConfirmDialogViewModel(
-            "Очистка NuGet",
+            Strings.Cleanup_Dev_NuGetDialogTitle,
             PackIconLucideKind.Trash2,
             lines,
-            [new("Отмена", ConfirmChoiceKind.Dismissive), new("Удалить безвозвратно", ConfirmChoiceKind.Destructive)])
+            [new(Strings.Cleanup_Confirm_Cancel, ConfirmChoiceKind.Dismissive), new(Strings.Cleanup_Dev_NuGetConfirmAction, ConfirmChoiceKind.Destructive)])
         {
-            Warning = "Файлы удаляются безвозвратно, мимо корзины. Восстановить их можно только повторной загрузкой из доступного источника.",
+            Warning = Strings.Cleanup_Dev_NuGetWarning,
         };
 
         _operation.Begin(value => IsNuGetBusy = value);
@@ -325,15 +325,15 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             if (!ReferenceEquals(_plan, plan)
                 || !selectedKinds.SequenceEqual(Caches.Where(x => x.IsSelected && x.CanSelect).Select(x => x.Kind)))
             {
-                StatusText = "Выбор или план изменились. Повторите замер.";
+                StatusText = Strings.Cleanup_Dev_NuGetPlanChanged;
                 return;
             }
 
             _plan = null;
-            StatusText = "Удаляю выбранные файлы NuGet…";
+            StatusText = Strings.Cleanup_Dev_NuGetCleaning;
             var result = await _service.CleanAsync(plan, selected.Select(x => x.Kind).ToArray(), null, _operation.Token);
             ResultText =
-                $"{CleanupOutcomeText.For(result)}. Удалено файлов: {result.Deleted:N0}, данных: {SizeFormatter.Format(result.FreedBytes)}. Пропущено: {result.Skipped:N0}."
+                Strings.Format_Cleanup_Dev_NuGetResult(CleanupOutcomeText.For(result), result.Deleted.ToString("N0"), SizeFormatter.Format(result.FreedBytes), result.Skipped.ToString("N0"))
                 + (result.Errors.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, result.Errors));
 
             _logger.DeveloperCleanupFinished(result.Deleted, result.FreedBytes, result.Skipped, result.Cancelled);
@@ -344,12 +344,12 @@ public sealed partial class DeveloperCleanupViewModel : ObservableObject, IPageH
             }
             catch (OperationCanceledException)
             {
-                StatusText = "Повторный замер отменён. Результат удаления сохранён.";
+                StatusText = Strings.Cleanup_Dev_NuGetRemeasureCancelled;
             }
             catch (Exception exception)
             {
                 _logger.DeveloperCleanupFailed(exception.Unwrap());
-                StatusText = $"Повторный замер не выполнен: {exception.Unwrap().Message}";
+                StatusText = Strings.Format_Cleanup_Dev_NuGetRemeasureFailed(exception.Unwrap().Message);
             }
         }
         catch (Exception exception)

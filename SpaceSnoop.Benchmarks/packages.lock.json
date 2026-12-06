@@ -22,11 +22,11 @@
       },
       "KeepShell.Testing": {
         "type": "Direct",
-        "requested": "[0.1.365, )",
-        "resolved": "0.1.365",
-        "contentHash": "pjclWrniIGAgxAt4PhmyAT3j/GI9CsVxvWM6TcMotrD0q+0sH4AtPKsniAWhjoo5pfcIMl/iBoJ+QikXkl+ESg==",
+        "requested": "[0.1.378, )",
+        "resolved": "0.1.378",
+        "contentHash": "SI3g3/RMKKDIHin9f8ka/MmkGlXKMi98RB43xQO1ez3tR+xrYJpyLEBU/jEmsOM2L4fTBdNH44N+0dv6ljgqRA==",
         "dependencies": {
-          "KeepShell": "0.1.365"
+          "KeepShell": "0.1.378"
         }
       },
       "SonarAnalyzer.CSharp": {
@@ -62,10 +62,11 @@
       },
       "KeepShell": {
         "type": "Transitive",
-        "resolved": "0.1.365",
-        "contentHash": "GtjuTlOz6hg+9pAPxtiOQH6i9ZIaHQHvBS3SKyuRggoCvZ456Kgdxl1jL9egrsGth5iy1OPeT3yRYfaKEbUsHA==",
+        "resolved": "0.1.378",
+        "contentHash": "8GBjypVB24DReo9SlR9hvtfIiVZkK6k/D+cf3+qwDTyQ7yh8BRKlElJ91noNZDHKbzh0nA+suBsm/zAh1iwYOg==",
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
+          "KeepShell.Localization": "0.1.378",
           "MahApps.Metro.IconPacks.Lucide": "6.2.1",
           "Microsoft.Extensions.Logging": "10.0.15",
           "Serilog": "4.4.0",
@@ -77,37 +78,44 @@
       },
       "KeepShell.Agents": {
         "type": "Transitive",
-        "resolved": "0.1.365",
-        "contentHash": "fa0xUQOq3nGSBk7TGIcXNtkEqa/sk5mCkSVMtFoMBI8moLY7LcselU+/jWF5k8Na0KrknVuMW20pOeGAq6Z5sg==",
+        "resolved": "0.1.378",
+        "contentHash": "M+qPTS646XPJkbS8C4nsffPKJSHh/szY6MRI6g52GEcxCW2V6wQYh25zKsnmh1ZmTIiPRmizx3bUxARKcY7ITg==",
         "dependencies": {
+          "KeepShell.Localization": "0.1.378",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
         }
       },
       "KeepShell.Automation": {
         "type": "Transitive",
-        "resolved": "0.1.365",
-        "contentHash": "EOiMDwErU4kJ4mviA6XXBY5lfF/jaF5zpklDGmoeUx3hKTcJCqevnRLyKa6A2JB8xsrvk/haNALS+RxucVul/w==",
+        "resolved": "0.1.378",
+        "contentHash": "RK1esWYrHLALS+pATx/Y2wdHh3IFtGyY1m/xDqyB27/92X/7uvsPvc4V3af5Lro4VPeNpoRd6D+dKJdagbkK+w==",
         "dependencies": {
-          "KeepShell": "0.1.365"
+          "KeepShell": "0.1.378"
         }
+      },
+      "KeepShell.Localization": {
+        "type": "Transitive",
+        "resolved": "0.1.378",
+        "contentHash": "6ZNAllqE1i6xTRZV0rMUZ4mFWCpPEpNJhvvETkanvJt4y1wrxvrV7itOaxmh8Lp0Dgtisvb2B84EWc1u/dMhQQ=="
       },
       "KeepShell.Updates": {
         "type": "Transitive",
-        "resolved": "0.1.365",
-        "contentHash": "I669V0L75B4SyjwIzYwcJubBftXQU4pfFMvI/MEDayPY+8v5vJ2hdOPo7H8Pw3rY6F9e26YYT9p6ByBM2Q9xpQ==",
+        "resolved": "0.1.378",
+        "contentHash": "BHQZ+UlJcNIttU74WNH25zq9iSDNbIqI6PtIZ2L/7Uz8EdlqhPsu3eHSa1gKhwGGjNHPGa42jmULx2C6+H9ZNQ==",
         "dependencies": {
+          "KeepShell.Localization": "0.1.378",
           "Microsoft.Extensions.Http": "10.0.15",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
         }
       },
       "KeepShell.Updates.Wpf": {
         "type": "Transitive",
-        "resolved": "0.1.365",
-        "contentHash": "zNKUkrfnTGuAoGqwb4sDtYm8hdHEUd8F00OZRhj1Mdz4lrMzN6RX793up1TT30vbSXtdGfLy/qkueLr4+ClQJg==",
+        "resolved": "0.1.378",
+        "contentHash": "+aYfk/xtrrIDeSdVypWq1UfIVke51+TlTJQQ7pOndpbBDmU8fLuZwRmMJGX2srW1XzYGtJGQgWARy6siYvJYYg==",
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
-          "KeepShell": "0.1.365",
-          "KeepShell.Updates": "0.1.365"
+          "KeepShell": "0.1.378",
+          "KeepShell.Updates": "0.1.378"
         }
       },
       "MahApps.Metro.IconPacks.Core": {
@@ -424,6 +432,7 @@
       "spacesnoop.core": {
         "type": "Project",
         "dependencies": {
+          "KeepShell.Localization": "[0.1.378, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "System.IO.Hashing": "[11.0.0, )"
         }
@@ -432,11 +441,11 @@
         "type": "Project",
         "dependencies": {
           "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "KeepShell": "[0.1.365, )",
-          "KeepShell.Agents": "[0.1.365, )",
-          "KeepShell.Automation": "[0.1.365, )",
-          "KeepShell.Updates": "[0.1.365, )",
-          "KeepShell.Updates.Wpf": "[0.1.365, )",
+          "KeepShell": "[0.1.378, )",
+          "KeepShell.Agents": "[0.1.378, )",
+          "KeepShell.Automation": "[0.1.378, )",
+          "KeepShell.Updates": "[0.1.378, )",
+          "KeepShell.Updates.Wpf": "[0.1.378, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "Serilog": "[4.4.0, )",

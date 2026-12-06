@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanInspectorActions"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -23,7 +24,7 @@
         <Border BorderBrush="{DynamicResource Border.Subtle}"
                 BorderThickness="0,1,0,0"
                 Margin="0,14,0,8" />
-        <TextBlock Text="Действия"
+        <TextBlock Text="{x:Static l:Strings.Scan_Inspector_ActionsTitle}"
                    Style="{StaticResource SectionTitle}"
                    Margin="0,0,0,4" />
 
@@ -37,7 +38,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.InfoText}" />
-                <TextBlock Text="Открыть в проводнике"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_OpenExplorer}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -50,14 +51,14 @@
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.IgnoreCommand}"
                 Visibility="{Binding Node.CanIgnoreSelection, Converter={StaticResource BoolToVisibility}}"
-                ToolTip="Не учитывать размер в долях, подсветке и карте">
+                ToolTip="{x:Static l:Strings.Scan_Inspector_IgnoreTip}">
             <StackPanel Orientation="Horizontal">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.EyeOff}"
                                           Width="15"
                                           Height="15"
                                           Margin="0,0,8,0"
                                           VerticalAlignment="Center" />
-                <TextBlock Text="Игнорировать"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_Ignore}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -78,7 +79,7 @@
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.MarkDeletedCommand}"
-                ToolTip="Пометить узел и всё вложенное на удаление"
+                ToolTip="{x:Static l:Strings.Scan_Common_MarkDeleteTip}"
                 Visibility="{Binding Node.CanMarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
@@ -87,14 +88,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.ErrorText}" />
-                <TextBlock Text="Пометить на удаление"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_MarkDelete}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.UnmarkDeletedCommand}"
-                ToolTip="Снять пометку с узла и всего вложенного"
+                ToolTip="{x:Static l:Strings.Scan_Common_UnmarkDeleteTip}"
                 Visibility="{Binding Node.CanUnmarkDeletedSelection, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
@@ -103,14 +104,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.SuccessText}" />
-                <TextBlock Text="Снять пометку на удаление"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkDelete}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.MarkContentsDeletedCommand}"
-                ToolTip="Пометить на удаление всё вложенное; сама папка останется"
+                ToolTip="{x:Static l:Strings.Scan_Common_MarkContentsTip}"
                 Visibility="{Binding Node.CanShowMarkContentsDeleted, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderX}"
@@ -119,14 +120,14 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.ErrorText}" />
-                <TextBlock Text="Пометить содержимое"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_MarkContents}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
 
         <Button Style="{StaticResource InspectorAction}"
                 Command="{Binding Node.UnmarkContentsCommand}"
-                ToolTip="Снять пометку со всего содержимого папки"
+                ToolTip="{x:Static l:Strings.Scan_Common_UnmarkContentsTip}"
                 Visibility="{Binding Node.CanShowUnmarkContents, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.RotateCcw}"
@@ -135,7 +136,7 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,8,0"
                                           Foreground="{DynamicResource State.SuccessText}" />
-                <TextBlock Text="Снять пометку с содержимого"
+                <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkContents}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Button>
@@ -148,7 +149,7 @@
             <Button Style="{StaticResource InspectorAction}"
                     Command="{Binding CopyPathCommand}"
                     Margin="0,2,4,2"
-                    ToolTip="Скопировать путь в буфер обмена">
+                    ToolTip="{x:Static l:Strings.Scan_Common_CopyPathTip}">
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Copy}"
                                               Width="15"
@@ -159,12 +160,12 @@
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text"
-                                        Value="Путь" />
+                                        Value="{x:Static l:Strings.Scan_Inspector_PathOne}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsMultiSelection}"
                                                  Value="True">
                                         <Setter Property="Text"
-                                                Value="Пути" />
+                                                Value="{x:Static l:Strings.Scan_Inspector_PathMany}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -176,14 +177,14 @@
             <Button Style="{StaticResource InspectorAction}"
                     Command="{Binding CopyDetailsCommand}"
                     Margin="4,2,0,2"
-                    ToolTip="Скопировать сводку деталей в буфер обмена">
+                    ToolTip="{x:Static l:Strings.Scan_Common_CopyDetailsTip}">
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.Clipboard}"
                                               Width="15"
                                               Height="15"
                                               VerticalAlignment="Center"
                                               Margin="0,0,8,0" />
-                    <TextBlock Text="Детали"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_DetailsTitle}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

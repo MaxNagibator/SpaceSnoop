@@ -593,7 +593,7 @@ public sealed class TreemapView : FrameworkElement
 
         return value is T typed
             ? typed
-            : throw new InvalidCastException($"Значение свойства {property.Name} имеет тип {value.GetType().FullName}, ожидался {typeof(T).FullName}.");
+            : throw new InvalidCastException($"Property {property.Name} has type {value.GetType().FullName}. Expected {typeof(T).FullName}.");
     }
 
     private void ShowTooltip(ScanNodeViewModel? node)
@@ -884,7 +884,7 @@ public sealed class TreemapView : FrameworkElement
         protected override string GetNameCore()
         {
             var name = base.GetNameCore();
-            return string.IsNullOrEmpty(name) ? "Карта диска" : name;
+            return string.IsNullOrEmpty(name) ? Strings.Scan_Treemap_AutomationName : name;
         }
 
         protected override string GetClassNameCore()

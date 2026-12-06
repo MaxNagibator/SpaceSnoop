@@ -18,12 +18,12 @@ public sealed partial class ScanNodeViewModel
     public string UnignoreCaption => Space is { } space
         && _factory?.Visibility.IgnoredAncestor(space) is { } ancestor
         && !ReferenceEquals(ancestor, space)
-            ? $"Снять игнорирование папки «{ancestor.Name}»"
-            : "Снять игнорирование";
+            ? Strings.Format_Scan_Node_UnignoreFolder(ancestor.Name)
+            : Strings.Scan_Node_Unignore;
 
-    public string EffectiveUnignoreCaption => IsMultiSelected ? "Снять игнорирование" : UnignoreCaption;
+    public string EffectiveUnignoreCaption => IsMultiSelected ? Strings.Scan_Node_Unignore : UnignoreCaption;
 
-    public string IgnoreHint => IsIgnored ? "Игнорируется: размер не участвует в долях, подсветке и карте" : string.Empty;
+    public string IgnoreHint => IsIgnored ? Strings.Scan_Node_IgnoreHint : string.Empty;
 
     partial void OnIsIgnoredChanged(bool value)
     {

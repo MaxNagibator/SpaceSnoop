@@ -53,33 +53,33 @@ public sealed partial class DeleteProgressDialogViewModel
     {
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return Strings.Format_Settings_Update_StatusFailed(failure.Message);
         }
 
-        var head = Cancelled ? "Отменено." : "Готово.";
+        var head = Cancelled ? Strings.Dialog_Delete_ResultCancelled : Strings.Dialog_Delete_ResultDone;
         if (!Cancelled && _failed > 0)
         {
-            head = "Завершено с ошибками.";
+            head = Strings.Dialog_Delete_ResultWithErrors;
         }
 
-        var errors = _failed > 0 ? $" Ошибок: {_failed}." : string.Empty;
+        var errors = _failed > 0 ? Strings.Format_Dialog_Delete_ResultErrorsSuffix(_failed) : string.Empty;
         var partial = Items.Any(static row => row.IsPermanent && row.IsDirectory && row.State == DeleteRowState.Failed)
-            ? " Каталоги с ошибкой могли быть удалены частично. Повторите сканирование оставшихся данных."
+            ? Strings.Dialog_Delete_ResultPartialSuffix
             : string.Empty;
 
         if (IsMixed)
         {
             var recycledDone = Items.Count(static row => !row.IsPermanent && row.State == DeleteRowState.Done);
             var permanentDone = Items.Count(static row => row.IsPermanent && row.State == DeleteRowState.Done);
-            return $"{head} В корзину: {recycledDone} из {_recycleCount}, безвозвратно: {permanentDone} из {_permanentCount}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+            return Strings.Format_Dialog_Delete_SummaryMixed(head, recycledDone, _recycleCount, permanentDone, _permanentCount, SizeFormatter.Format(_freedBytes), errors, partial);
         }
 
         if (_allPermanent)
         {
-            return $"{head} Удалено безвозвратно: {_deleted} из {Items.Count}. Освобождено: {SizeFormatter.Format(_freedBytes)}.{errors}{partial}";
+            return Strings.Format_Dialog_Delete_SummaryPerm(head, _deleted, Items.Count, SizeFormatter.Format(_freedBytes), errors, partial);
         }
 
-        return $"{head} Перемещено в корзину: {_deleted} из {Items.Count}. Размер: {SizeFormatter.Format(_recycledBytes)}.{errors}{partial}";
+        return Strings.Format_Dialog_Delete_SummaryBin(head, _deleted, Items.Count, SizeFormatter.Format(_recycledBytes), errors, partial);
     }
 
     private static string DescribeRange(in DeleteChunkInfo chunk)
@@ -141,11 +141,11 @@ public sealed partial class DeleteProgressDialogViewModel
         try
         {
             var modeLabel = isMixed
-                ? $"в корзину: {_recycleCount}, безвозвратно: {_permanentCount}"
+                ? Strings.English.Format_Dialog_Delete_JournalMixed(_recycleCount, _permanentCount)
                 : _allPermanent
-                    ? "безвозвратно"
-                    : "в корзину";
-            Journal($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Удаление {Items.Count} элемент(ов) ({modeLabel})");
+                    ? Strings.English.Dialog_Delete_JournalPerm
+                    : Strings.English.Dialog_Delete_JournalBin;
+            Journal(Strings.English.Format_Dialog_Delete_JournalHeader($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}", Items.Count, modeLabel));
 
             DeleteBatch.RunSegments(
                 paths,
@@ -234,7 +234,7 @@ public sealed partial class DeleteProgressDialogViewModel
             {
                 case DeleteItemStatus.Removed:
                     var row = Items[result.Index];
-                    Journal(isMixed ? $"{(row.IsPermanent ? "БЕЗВОЗВРАТНО" : "В КОРЗИНУ")} {path}" : path);
+                    Journal(isMixed ? $"{(row.IsPermanent ? Strings.English.Dialog_Delete_JournalRowPerm : Strings.English.Dialog_Delete_JournalRowBin)} {path}" : path);
                     completed++;
                     var size = row.Space.TotalSize;
 
@@ -252,14 +252,14 @@ public sealed partial class DeleteProgressDialogViewModel
                     break;
 
                 case DeleteItemStatus.Missing:
-                    Journal($"ПРОПУЩЕНО (не найден) {path}");
+                    Journal(Strings.Format_Dialog_Delete_JournalSkipped(path));
                     _logger.DeleteItemMissing(path);
                     failed++;
-                    progress.Report(new(result.Index, DeleteRowState.Failed, "Путь не найден", freed, recycled, completed, failed));
+                    progress.Report(new(result.Index, DeleteRowState.Failed, Strings.Dialog_Delete_PathNotFound, freed, recycled, completed, failed));
                     break;
 
                 case DeleteItemStatus.Failed when result.Failure is { } failure:
-                    Journal($"ОШИБКА {path}: {failure.Message}");
+                    Journal(Strings.Format_Dialog_Delete_JournalError(path, failure.Message));
                     _logger.DeleteItemFailed(failure, path);
                     failed++;
                     progress.Report(new(result.Index, DeleteRowState.Failed, failure.Message, freed, recycled, completed, failed));

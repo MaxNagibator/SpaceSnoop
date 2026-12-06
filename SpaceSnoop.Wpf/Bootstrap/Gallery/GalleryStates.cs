@@ -140,7 +140,7 @@ public static class GalleryStates
                 case SectionKey.Docker:
                     var docker = services.GetRequiredService<DockerViewModel>();
                     await docker.EnsureLoadedAsync().ConfigureAwait(true);
-                    await QuiesceAsync(() => docker.IsBusy, "опрос Docker").ConfigureAwait(true);
+                    await QuiesceAsync(() => docker.IsBusy, "Docker query").ConfigureAwait(true);
                     break;
 
                 case SectionKey.Chat:
@@ -186,7 +186,7 @@ public static class GalleryStates
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(page), page, "У этой страницы нет занятого состояния.");
+                throw new ArgumentOutOfRangeException(nameof(page), page, "This page has no busy state.");
         }
     }
 
@@ -270,7 +270,7 @@ public static class GalleryStates
                 break;
 
             default:
-                throw new InvalidOperationException($"У диалога «{dialog?.GetType().Name}» нет подставляемого состояния.");
+                throw new InvalidOperationException($"Dialog '{dialog?.GetType().Name}' has no fixture state.");
         }
     }
 
@@ -295,7 +295,7 @@ public static class GalleryStates
         await Dispatcher.Yield(DispatcherPriority.Loaded);
 
         cleanup.CancelMeasureCommand.Execute(null);
-        await QuiesceAsync(() => cleanup.IsBusy, "замер очистки").ConfigureAwait(true);
+        await QuiesceAsync(() => cleanup.IsBusy, "cleanup measurement").ConfigureAwait(true);
 
         return cleanup;
     }
@@ -311,7 +311,7 @@ public static class GalleryStates
         {
             var seconds = AppDefaults.GalleryBusyAttempts * AppDefaults.GalleryBusyPollMs / 1000d;
 
-            throw new TimeoutException($"Собственный {operation} не кончился за {seconds:0.#} с – подстановка легла бы поверх него.");
+            throw new TimeoutException($"The live {operation} did not finish in {seconds:0.#} s. Applying a fixture state would conflict with it.");
         }
     }
 
@@ -360,14 +360,14 @@ public static class GalleryStates
         var scan = services.GetRequiredService<ScanViewModel>();
 
         var root = scan.Roots.FirstOrDefault()
-            ?? throw new InvalidOperationException("Дерево сканирования пусто – помечать нечего.");
+            ?? throw new InvalidOperationException("The scan tree contains no items to mark.");
 
         root.EnsureLoaded();
         root.MarkContentsDeletedCommand.Execute(null);
 
         if (!scan.OpenPickerCommand.CanExecute(null))
         {
-            throw new InvalidOperationException("Выбор цели не открывается – у скана нет результата.");
+            throw new InvalidOperationException("The target picker cannot open without a scan result.");
         }
 
         scan.OpenPickerCommand.Execute(null);
@@ -446,7 +446,7 @@ public static class GalleryStates
 
         if (targets.Count == 0)
         {
-            throw new InvalidOperationException("На странице «Все профили» нет профилей пакета – прогон изображать не на чем.");
+            throw new InvalidOperationException("All Profiles has no batch profiles to demonstrate a run.");
         }
 
         var running = Math.Min(BatchIndex, targets.Count - 1);
@@ -505,7 +505,7 @@ public static class GalleryStates
         var gates = services.GetRequiredService<ChatViewModel>().Gates;
 
         await Dispatcher.Yield(DispatcherPriority.Loaded);
-        await QuiesceAsync(() => gates.IsDetectingCli, "поиск CLI агента").ConfigureAwait(true);
+        await QuiesceAsync(() => gates.IsDetectingCli, "agent CLI detection").ConfigureAwait(true);
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
 
         Keyboard.ClearFocus();
@@ -522,7 +522,7 @@ public static class GalleryStates
         var docker = services.GetRequiredService<DockerViewModel>();
 
         await docker.EnsureLoadedAsync().ConfigureAwait(true);
-        await QuiesceAsync(() => docker.IsBusy, "опрос Docker").ConfigureAwait(true);
+        await QuiesceAsync(() => docker.IsBusy, "Docker query").ConfigureAwait(true);
 
         docker.ShowBusyForAutomation();
     }

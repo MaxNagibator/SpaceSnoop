@@ -21,7 +21,7 @@ internal sealed class McpSyncTools(
         var right = request.RightPath.Trim();
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
 
-        logger.McpToolInvoked("compare_directories", $"«{left}» → «{right}», режим {request.Mode}, записей до {entryLimit}");
+        logger.McpToolInvoked("compare_directories", string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" -> \"{1}\", mode {2}, max entries {3}", left, right, request.Mode, entryLimit));
 
         McpGuards.Validate(left, right, request.Mode);
 
@@ -49,7 +49,7 @@ internal sealed class McpSyncTools(
     public Task<string> GetCurrentComparisonAsync(int entryLimit, CancellationToken cancellationToken)
     {
         entryLimit = McpGuards.ClampEntryLimit(entryLimit);
-        logger.McpToolInvoked("get_current_comparison", $"записей до {entryLimit}");
+        logger.McpToolInvoked("get_current_comparison", string.Format(System.Globalization.CultureInfo.InvariantCulture, "max entries {0}", entryLimit));
 
         return ExportCurrentAsync(entryLimit, cancellationToken);
     }
@@ -64,7 +64,12 @@ internal sealed class McpSyncTools(
         bool compare,
         CancellationToken cancellationToken)
     {
-        logger.McpToolInvoked("open_sync", $"«{left ?? "как есть"}» → «{right ?? "как есть"}», режим {mode?.ToString() ?? "как есть"}, сравнение {compare}");
+        logger.McpToolInvoked(
+            "open_sync",
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" -> \"{1}\", mode {2}, compare {3}", left ?? "current",
+                right ?? "current",
+                mode?.ToString() ?? "current",
+                compare));
 
         var target = McpDispatch.Run(() => (
             Left: string.IsNullOrWhiteSpace(left) ? sync.LeftPath.Trim() : left.Trim(),
@@ -91,7 +96,7 @@ internal sealed class McpSyncTools(
                 McpFormat.DescribeDeferredNavigation(comparison.Deferred),
                 comparison.Ignored.Count == 0
                     ? null
-                    : $"Параметры {string.Join(", ", comparison.Ignored)} не применены: изменяющие операции выключены в настройках приложения.")));
+                    : Strings.English.Format_Mcp_Sync_IgnoredMutationsNotice(string.Join(", ", comparison.Ignored)))));
     }
 
     public async Task<string> SyncCurrentAsync(bool dryRun, int entryLimit, CancellationToken cancellationToken)
@@ -100,13 +105,13 @@ internal sealed class McpSyncTools(
 
         if (dryRun)
         {
-            logger.McpToolInvoked("sync_current", $"план, записей до {entryLimit}");
+            logger.McpToolInvoked("sync_current", string.Format(System.Globalization.CultureInfo.InvariantCulture, "dry-run, max entries {0}", entryLimit));
 
             var captured = McpDispatch.Run(() => (Plan: sync.CapturePlanBuilder(entryLimit), Freshness: sync.PlanFreshness));
 
             if (captured.Plan is null)
             {
-                throw new McpException("На странице «Синхронизация» сравнение ещё не выполнялось. Запустите open_sync с compare=true или compare_directories.");
+                throw new McpException(Strings.English.Mcp_Sync_NoComparison);
             }
 
             var model = await Task.Run(captured.Plan, cancellationToken).ConfigureAwait(false);
@@ -132,16 +137,16 @@ internal sealed class McpSyncTools(
 
             if (await networkDeleteCheck.ConfigureAwait(false))
             {
-                logger.McpToolRejected("sync_current", "на сетевом хранилище нет корзины Windows, а план содержит удаление");
+                logger.McpToolRejected("sync_current", "network share has no Windows Recycle Bin and plan includes deletion");
 
-                throw new McpException("Синхронизация через MCP отклонена: на сетевом хранилище нет корзины Windows, а план содержит удаление.");
+                throw new McpException(Strings.English.Mcp_Sync_NetworkDeleteRefused);
             }
 
             var run = McpDispatch.Run(() =>
             {
                 EnsureSyncReady();
-                logger.McpMutationRequested("sync_current", $"«{sync.LeftPath}» → «{sync.RightPath}», режим {sync.Mode}, зеркало {sync.Mirror}");
-                notifier.Notify("Агент запустил синхронизацию", StatusSeverity.Warning);
+                logger.McpMutationRequested("sync_current", string.Format(System.Globalization.CultureInfo.InvariantCulture, "\"{0}\" -> \"{1}\", mode {2}, mirror {3}", sync.LeftPath, sync.RightPath, sync.Mode, sync.Mirror));
+                notifier.Notify(Strings.Mcp_Sync_StartedToast, StatusSeverity.Warning);
 
                 return sync.SyncFromAutomationAsync(cancellationToken);
             });
@@ -157,8 +162,7 @@ internal sealed class McpSyncTools(
 
         if (outcome is null)
         {
-            throw new McpException(
-                "Синхронизация не доведена до конца: операция отменена или сравнение сброшено. Часть файлов могла быть уже перенесена – сравните каталоги заново.");
+            throw new McpException(Strings.English.Mcp_Sync_Interrupted);
         }
 
         var report = outcome.Report;
@@ -170,7 +174,7 @@ internal sealed class McpSyncTools(
                 report.SuccessCount,
                 Math.Round(outcome.Elapsed.TotalSeconds, 2),
                 report.CopiedBytes,
-                SizeFormatter.Format(report.CopiedBytes),
+                SizeFormatter.FormatEnglish(report.CopiedBytes),
                 outcome.Verify,
                 McpFormat.DescribeVerifyState(outcome.Verify, report.Errors.Count),
                 report.Errors.Count,
@@ -179,33 +183,44 @@ internal sealed class McpSyncTools(
                 Math.Max(0, report.Mismatches.Count - entryLimit),
                 [.. report.Errors.Take(entryLimit)],
                 [.. report.Mismatches.Take(entryLimit)],
-                sync.SummaryText,
+                DescribeSummary(outcome),
                 state.ReadSyncState(),
                 report.Cancelled)));
+    }
+
+    private static string DescribeSummary(SyncRunResult outcome)
+    {
+        var report = outcome.Report;
+        var head = report.Cancelled ? Strings.English.Sync_Op_CancelledHead : Strings.English.Sync_Op_DoneHead;
+        var volume = report.CopiedBytes > 0
+            ? Strings.English.Format_Sync_Op_CopiedVolume(SizeFormatter.FormatEnglish(report.CopiedBytes))
+            : string.Empty;
+        return Strings.English.Format_Sync_Op_SyncSummary(head, outcome.Elapsed.TotalSeconds.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+            volume, string.Empty, report.SuccessCount, report.Errors.Count, string.Empty, string.Empty);
     }
 
     private void EnsureSyncReady()
     {
         if (!sync.HasComparison)
         {
-            throw new McpException("Сначала выполните сравнение: open_sync с compare=true.");
+            throw new McpException(Strings.English.Mcp_Sync_CompareFirst);
         }
 
         if (sync.IsBusy)
         {
-            throw new McpException("Страница «Синхронизация» сейчас занята другой операцией.");
+            throw new McpException(Strings.English.Mcp_Sync_PageBusy);
         }
 
         if (sync.HasPendingConflicts)
         {
-            throw new McpException("Есть неразрешённые спорные элементы – разрешите их в приложении.");
+            throw new McpException(Strings.English.Mcp_Sync_UnresolvedConflicts);
         }
 
         if (sync.PlanFreshness != SyncPlanFreshness.Fresh)
         {
-            logger.McpToolRejected("sync_current", "план уже исполнен");
+            logger.McpToolRejected("sync_current", "plan already executed");
 
-            throw new McpException("План уже исполнен – выполните сравнение заново: open_sync с compare=true.");
+            throw new McpException(Strings.English.Mcp_Sync_PlanStale);
         }
     }
 
@@ -222,7 +237,7 @@ internal sealed class McpSyncTools(
 
         if (build is null)
         {
-            throw new McpException("На странице «Синхронизация» сравнение ещё не выполнялось. Запустите open_sync с compare=true или compare_directories.");
+            throw new McpException(Strings.English.Mcp_Sync_NoComparison);
         }
 
         return BuildJsonAsync(build, cancellationToken);
@@ -240,8 +255,8 @@ internal sealed class McpSyncTools(
     {
         if (sync.IsBusy)
         {
-            logger.McpToolRejected("open_sync", "страница занята операцией");
-            throw new McpException("Страница «Синхронизация» сейчас занята другой операцией.");
+            logger.McpToolRejected("open_sync", "page is busy with an operation");
+            throw new McpException(Strings.English.Mcp_Sync_PageBusy);
         }
 
         ApplySyncPaths(targetLeft, targetRight, targetMode, exclusions);
@@ -252,9 +267,9 @@ internal sealed class McpSyncTools(
         notifier.Notify(
             (compare, deferred) switch
             {
-                (true, _) => $"Агент запустил сравнение: {targetLeft} → {targetRight}",
-                (false, true) => "Агент подготовил страницу «Синхронизация»",
-                _ => "Агент открыл страницу «Синхронизация»",
+                (true, _) => Strings.Format_Mcp_Sync_CompareToast(targetLeft, targetRight),
+                (false, true) => Strings.Mcp_Sync_PreparedToast,
+                _ => Strings.Mcp_Sync_OpenedToast,
             });
 
         return (compare ? sync.CompareFromAutomationAsync(cancellationToken) : null, deferred, ignored);
@@ -311,7 +326,7 @@ internal sealed class McpSyncTools(
 
         if (ignored.Count > 0)
         {
-            logger.McpToolRejected("open_sync", $"параметры {string.Join(", ", ignored)} требуют разрешённых изменяющих операций");
+            logger.McpToolRejected("open_sync", string.Format(System.Globalization.CultureInfo.InvariantCulture, "parameters {0} require mutations to be enabled", string.Join(", ", ignored)));
         }
 
         return ignored;

@@ -30,7 +30,7 @@ public sealed partial class ChatHistoryViewModel : ObservableObject
 
     public bool HasConversations => Conversations.Count > 0;
 
-    public string HistoryToggleHint => IsHistoryVisible ? "Скрыть прошлые разговоры" : "Показать прошлые разговоры";
+    public string HistoryToggleHint => IsHistoryVisible ? Strings.Chat_HistoryToggleHide : Strings.Chat_HistoryToggleShow;
 
     internal string? SessionId { get; set; }
 
@@ -231,9 +231,9 @@ public sealed partial class ChatHistoryViewModel : ObservableObject
             return;
         }
 
-        var question = $"Из истории пропадут все разговоры ({count}) вместе с ответами {AgentPersona.NameGenitive}. Вернуть их будет нечем.";
+        var question = Strings.Format_Chat_ClearHistoryBody(count, AgentPersona.NameGenitive);
 
-        if (!_dialogs.Confirm("Очистить историю чата", question))
+        if (!_dialogs.Confirm(Strings.Chat_ClearHistoryTitle, question))
         {
             return;
         }

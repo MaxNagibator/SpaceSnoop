@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanTargetPicker"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:local="clr-namespace:SpaceSnoop.Wpf.Views.Scan"
              xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
@@ -149,7 +150,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Grid.Column="0"
-                                   Text="Что сканируем"
+                                   Text="{x:Static l:Strings.Scan_Picker_Heading}"
                                    Style="{StaticResource SectionTitle}"
                                    Foreground="{DynamicResource Fg.Secondary}"
                                    VerticalAlignment="Center" />
@@ -164,7 +165,7 @@
                                 <Button.ToolTip>
                                     <ToolTip>
                                         <TextBlock
-                                            Text="{Binding Summary.ResultPath, StringFormat='Вернуться к результатам сканирования {0}'}" />
+                                            Text="{Binding Summary.ResultPath, StringFormat={x:Static l:Strings.Scan_Picker_ReturnTipFormat}}" />
                                     </ToolTip>
                                 </Button.ToolTip>
                                 <StackPanel Orientation="Horizontal">
@@ -182,8 +183,8 @@
 
                             <Button Style="{StaticResource Button.Icon}"
                                     Command="{Binding RefreshDrivesCommand}"
-                                    ToolTip="Обновить список дисков"
-                                    AutomationProperties.Name="Обновить список дисков">
+                                    ToolTip="{x:Static l:Strings.Scan_Picker_RefreshDrives}"
+                                    AutomationProperties.Name="{x:Static l:Strings.Scan_Picker_RefreshDrives}">
                                 <icons:VectorIcon Glyph="{x:Static icons:IconKind.RefreshCw}"
                                                           Width="15"
                                                           Height="15" />
@@ -194,14 +195,14 @@
                     <ItemsControl x:Name="Targets"
                                   Focusable="False"
                                   Margin="0,0,-12,0"
-                                  AutomationProperties.Name="Диски">
+                                  AutomationProperties.Name="{x:Static l:Strings.Scan_Picker_DrivesName}">
                         <ItemsControl.ItemsSource>
                             <CompositeCollection>
                                 <CollectionContainer Collection="{Binding Source={StaticResource VolumeSource}}" />
                                 <Button Style="{StaticResource TargetTile.Browse}"
                                         Command="{Binding BrowseCommand}"
-                                        ToolTip="Выбрать другой каталог для анализа"
-                                        AutomationProperties.Name="Другой каталог" />
+                                        ToolTip="{x:Static l:Strings.Scan_Picker_OtherFolderTip}"
+                                        AutomationProperties.Name="{x:Static l:Strings.Scan_Picker_OtherFolderName}" />
                             </CompositeCollection>
                         </ItemsControl.ItemsSource>
                         <ItemsControl.ItemsPanel>
@@ -230,10 +231,10 @@
                                      Text="{Binding SelectedDrive, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource TextBox.Toolbar}"
                                      behaviors:PathSuggest.Enabled="{Binding OperationPreferences.SyncPathSuggest}"
-                                     ToolTip="Путь к каталогу или \\сервер\шара"
-                                     AutomationProperties.Name="Путь к каталогу или \\сервер\шара"
+                                     ToolTip="{x:Static l:Strings.Scan_Picker_PathHint}"
+                                     AutomationProperties.Name="{x:Static l:Strings.Scan_Picker_PathHint}"
                                      KeyDown="OnPathBoxKeyDown" />
-                            <TextBlock Text="Путь к каталогу или \\сервер\шара"
+                            <TextBlock Text="{x:Static l:Strings.Scan_Picker_PathHint}"
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        Margin="10,0"
@@ -268,14 +269,14 @@
                             </Style>
                         </StackPanel.Style>
 
-                        <TextBlock Text="Недавние"
+                        <TextBlock Text="{x:Static l:Strings.Scan_Picker_Recent}"
                                    Style="{StaticResource Caption}"
                                    Margin="0,0,0,8" />
 
                         <ItemsControl ItemsSource="{Binding Drives.RecentDirectories}"
                                       ItemTemplate="{StaticResource TargetTile.Recent}"
                                       Focusable="False"
-                                      AutomationProperties.Name="Недавние каталоги">
+                                      AutomationProperties.Name="{x:Static l:Strings.Scan_Picker_RecentName}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel />
@@ -321,7 +322,7 @@
                             Style="{StaticResource Button.Primary}"
                             Command="{Binding StartCommand}"
                             MinHeight="40"
-                            ToolTip="Посчитать занятое место в выбранной цели. Двойной щелчок или Enter на плитке – то же самое"
+                            ToolTip="{x:Static l:Strings.Scan_Picker_StartTip}"
                             AutomationProperties.Name="{Binding StartCaption}">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Play}"
@@ -338,7 +339,7 @@
                             Command="{Binding Marks.DeleteMarkedCommand}"
                             Margin="12,0,0,0"
                             ToolTip="{Binding Marks.DeleteHint}"
-                            AutomationProperties.Name="{Binding Marks.MarkedCount, StringFormat='Удалить помеченное: {0}'}"
+                            AutomationProperties.Name="{Binding Marks.MarkedCount, StringFormat={x:Static l:Strings.Scan_Toolbar_DeleteMarkedNameFormat}}"
                             Visibility="{Binding Marks.HasMarked, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Trash2}"
@@ -346,7 +347,7 @@
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding Marks.MarkedCount, StringFormat='Удалить ({0:N0})'}"
+                            <TextBlock Text="{Binding Marks.MarkedCount, StringFormat={x:Static l:Strings.Scan_Toolbar_DeleteButtonFormat}}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>

@@ -86,8 +86,8 @@ public sealed partial class OverviewRowViewModel : ObservableObject
     }
 
     public string BatchTooltip => IncludeInBatch
-        ? "Профиль участвует в «Сравнить все» и «Синхронизировать всё». Клик – исключить из пакета."
-        : "Профиль исключён из пакетных операций. Клик – вернуть в пакет.";
+        ? Strings.Overview_Row_BatchIncludedTip
+        : Strings.Overview_Row_BatchExcludedTip;
 
     public IReadOnlyList<SegmentOption> Modes => SyncOptions.Modes;
 
@@ -145,9 +145,9 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public string DirectionTooltip => Profile.Mode switch
     {
-        1 => "Направление: справа налево. Клик – сменить.",
-        2 => "Направление: двустороннее. Клик – сменить.",
-        _ => "Направление: слева направо. Клик – сменить.",
+        1 => Strings.Overview_Row_DirRightToLeftTip,
+        2 => Strings.Overview_Row_DirBidirectionalTip,
+        _ => Strings.Overview_Row_DirLeftToRightTip,
     };
 
     public bool WinnerApplicable => Profile.Mode == 2;
@@ -161,18 +161,18 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public string WinnerTooltip => Profile.Winner switch
     {
-        SyncWinner.Left => "Победитель: слева. Клик – сменить.",
-        SyncWinner.Right => "Победитель: справа. Клик – сменить.",
-        _ => "Победитель: новее по дате. Клик – сменить.",
+        SyncWinner.Left => Strings.Overview_Row_WinnerLeftTip,
+        SyncWinner.Right => Strings.Overview_Row_WinnerRightTip,
+        _ => Strings.Overview_Row_WinnerNewerTip,
     };
 
     public string WinnerText => !WinnerApplicable
         ? string.Empty
         : Profile.Winner switch
         {
-            SyncWinner.Left => " · победитель слева",
-            SyncWinner.Right => " · победитель справа",
-            _ => " · побеждает свежее",
+            SyncWinner.Left => Strings.Overview_Row_WinnerLeftText,
+            SyncWinner.Right => Strings.Overview_Row_WinnerRightText,
+            _ => Strings.Overview_Row_WinnerNewerText,
         };
 
     public int DiffCount => LeftOnlyCount + RightOnlyCount + ModifiedCount + ConflictCount;
@@ -183,7 +183,7 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public int GroupOrder => IsUnchanged ? 1 : 0;
 
-    public string GroupKey => IsUnchanged ? "Без изменений" : "Профили";
+    public string GroupKey => IsUnchanged ? Strings.Overview_Row_GroupUnchanged : Strings.Overview_Row_GroupProfiles;
 
     public DateTime? NewestModified => (_freshness.LeftMax, _freshness.RightMax) switch
     {
@@ -226,34 +226,33 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
     public string NewerBadgeText => _freshness.Verdict switch
     {
-        NewerSide.Left => "Слева",
-        NewerSide.Right => "Справа",
-        NewerSide.Tie => "Поровну",
+        NewerSide.Left => Strings.Overview_Row_NewerLeft,
+        NewerSide.Right => Strings.Overview_Row_NewerRight,
+        NewerSide.Tie => Strings.Overview_Row_NewerTie,
         _ => string.Empty,
     };
 
     public string NewerBadgeTooltip =>
-        $"Свежее по новейшему изменённому файлу: слева {FormatStamp(_freshness.LeftChangedMax)}, справа {FormatStamp(_freshness.RightChangedMax)}.{Environment.NewLine}"
-        + $"Изменённых новее: слева {_freshness.LeftNewer:N0}, справа {_freshness.RightNewer:N0}.{Environment.NewLine}"
-        + $"Только слева: {_freshness.LeftOnly:N0}, только справа: {_freshness.RightOnly:N0}.";
+        Strings.Format_Overview_Row_NewerTooltip(FormatStamp(_freshness.LeftChangedMax), FormatStamp(_freshness.RightChangedMax), Environment.NewLine,
+            _freshness.LeftNewer.ToString("N0"), _freshness.RightNewer.ToString("N0"), _freshness.LeftOnly.ToString("N0"), _freshness.RightOnly.ToString("N0"));
 
     public string BreakdownText =>
-        $"слева {LeftOnlyCount} · справа {RightOnlyCount} · изм {ModifiedCount}"
-        + (ConflictCount > 0 ? $" · конфл {ConflictCount}" : string.Empty)
-        + (DirDiffCount > 0 ? $" · кат {DirDiffCount}" : string.Empty);
+        Strings.Format_Overview_Row_Breakdown(LeftOnlyCount, RightOnlyCount, ModifiedCount)
+        + (ConflictCount > 0 ? Strings.Format_Overview_Row_BreakdownConflict(ConflictCount) : string.Empty)
+        + (DirDiffCount > 0 ? Strings.Format_Overview_Row_BreakdownDirDiff(DirDiffCount) : string.Empty);
 
     public string StatusText => Status switch
     {
-        OverviewRunStatus.Comparing => "Сравнение…",
-        OverviewRunStatus.Compared => DiffCount == 0 ? "Идентичны" : $"Различий: {DiffCount}",
-        OverviewRunStatus.Syncing => "Синхронизация…",
+        OverviewRunStatus.Comparing => Strings.Overview_Row_StatusComparing,
+        OverviewRunStatus.Compared => DiffCount == 0 ? Strings.Overview_Row_StatusIdentical : Strings.Format_Overview_Row_StatusDiffs(DiffCount),
+        OverviewRunStatus.Syncing => Strings.Overview_Row_StatusSyncing,
         OverviewRunStatus.Synced => SyncSummary(cancelled: false),
         OverviewRunStatus.Cancelled => SyncSummary(cancelled: true),
-        OverviewRunStatus.Unavailable => "Каталог недоступен",
-        OverviewRunStatus.Overlap => Error ?? "Пути пересекаются или вложены",
-        OverviewRunStatus.Skipped => Error ?? "Пропущено",
-        OverviewRunStatus.Error => Error ?? "Ошибка",
-        _ => "Не сравнивалось",
+        OverviewRunStatus.Unavailable => Strings.Overview_Row_StatusUnavailable,
+        OverviewRunStatus.Overlap => Error ?? Strings.Overview_Row_StatusOverlap,
+        OverviewRunStatus.Skipped => Error ?? Strings.Overview_Row_StatusSkipped,
+        OverviewRunStatus.Error => Error ?? Strings.Overview_Row_StatusError,
+        _ => Strings.Overview_Row_StatusNotCompared,
     };
 
     public PackIconLucideKind StatusIconKind => Status switch
@@ -356,35 +355,35 @@ public sealed partial class OverviewRowViewModel : ObservableObject
 
         if (SyncCopied > 0)
         {
-            parts.Add($"скопировано {SyncCopied}");
+            parts.Add(Strings.Format_Overview_Row_SumCopied(SyncCopied));
         }
 
         if (SyncDeleted > 0)
         {
-            parts.Add($"удалено {SyncDeleted}");
+            parts.Add(Strings.Format_Overview_Row_SumDeleted(SyncDeleted));
         }
 
         if (SyncErrors > 0)
         {
-            parts.Add($"ошибок {SyncErrors}");
+            parts.Add(Strings.Format_Overview_Row_SumErrors(SyncErrors));
         }
 
         if (SyncMismatches > 0)
         {
-            parts.Add($"расхождений {SyncMismatches}");
+            parts.Add(Strings.Format_Overview_Row_SumMismatches(SyncMismatches));
         }
 
         if (!cancelled && SyncVerify == SyncVerifyState.Interrupted)
         {
-            parts.Add("проверка прервана");
+            parts.Add(Strings.Overview_Row_SumVerifyInterrupted);
         }
 
         if (cancelled)
         {
-            return parts.Count > 0 ? $"Синхронизация отменена: {string.Join(" · ", parts)}" : "Синхронизация отменена";
+            return parts.Count > 0 ? Strings.Format_Overview_Row_SyncCancelledWithParts(string.Join(" · ", parts)) : Strings.Overview_Row_SyncCancelled;
         }
 
-        return parts.Count > 0 ? $"Синхронизировано: {string.Join(" · ", parts)}" : "Синхронизировано: изменений не потребовалось";
+        return parts.Count > 0 ? Strings.Format_Overview_Row_SyncDoneWithParts(string.Join(" · ", parts)) : Strings.Overview_Row_SyncDoneNoChanges;
     }
 
     [RelayCommand]

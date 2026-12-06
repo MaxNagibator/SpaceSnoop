@@ -16,7 +16,7 @@ public sealed partial class ScanViewModel
 
         if (UncPath.IsIncompleteUnc(path))
         {
-            _dialogs.Warning("Сканирование", @"Укажите полный сетевой путь вида \\сервер\шара.");
+            _dialogs.Warning(Strings.Shell_Nav_Scan, Strings.Scan_Presentation_IncompleteUncFull);
             return false;
         }
 
@@ -30,7 +30,7 @@ public sealed partial class ScanViewModel
         {
             var cause = exception.Unwrap();
             _logger.ScanFailed(cause, path);
-            _dialogs.Error("Ошибка сканирования", ScanTargetProbe.DescribeScanError(cause, path));
+            _dialogs.Error(Strings.Scan_ErrorTitle, ScanTargetProbe.DescribeScanError(cause, path));
             return false;
         }
 
@@ -45,7 +45,7 @@ public sealed partial class ScanViewModel
         IsScanning = true;
         ScanWasCancelled = false;
         ScanTargetPath = targetPath;
-        StatusCaption = $"Сканирование: {targetPath}";
+        StatusCaption = Strings.Format_Scan_Presentation_StatusScanning(targetPath);
 
         SelectedNode = null;
         var released = false;
@@ -55,7 +55,7 @@ public sealed partial class ScanViewModel
 
         try
         {
-            Progress.ReportPhase("Подготовка сканирования");
+            Progress.ReportPhase(Strings.Scan_Presentation_StagePreparing);
 
             if (_networkDrives is not null)
             {
@@ -74,14 +74,14 @@ public sealed partial class ScanViewModel
 
             if (probe.Status == PathProbeStatus.TimedOut)
             {
-                _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", ScanTargetProbe.FormatTimeoutMessage(targetPath)));
+                _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, ScanTargetProbe.FormatTimeoutMessage(targetPath)));
                 return false;
             }
 
             if (probe.Status != PathProbeStatus.Exists)
             {
                 var missingMessage = await ScanTargetProbe.DescribeMissingAsync(targetPath, token);
-                _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", missingMessage));
+                _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, missingMessage));
                 return false;
             }
 
@@ -90,7 +90,7 @@ public sealed partial class ScanViewModel
             if (probe.Refusal is not null)
             {
                 _logger.ScanRootLinkRejected(targetPath);
-                _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", probe.Refusal));
+                _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, probe.Refusal));
                 return false;
             }
 
@@ -184,7 +184,7 @@ public sealed partial class ScanViewModel
                 : await ReadCapacityAsync(outcome.Root.AbsolutePath, token);
             var applied = Stopwatch.StartNew();
 
-            Progress.ReportPhase("Показ результата сканирования");
+            Progress.ReportPhase(Strings.Scan_Presentation_StageShowing);
             _uiDispatcher.Invoke(() =>
             {
                 var appliedResult = ApplyScanResultCore(outcome.Root, elapsed, Progress.Traversal, outcome.Notes, driveCapacity);
@@ -203,7 +203,7 @@ public sealed partial class ScanViewModel
 
                 if (appliedResult)
                 {
-                    _notifier.Notify($"Сканирование завершено: {outcome.Root.AbsolutePath} · {outcome.Root.TotalSizeText}", StatusSeverity.Success);
+                    _notifier.Notify(Strings.Format_Scan_Presentation_CompletedToast(outcome.Root.AbsolutePath, outcome.Root.TotalSizeText), StatusSeverity.Success);
                 }
             });
 
@@ -231,8 +231,8 @@ public sealed partial class ScanViewModel
             _logger.ScanFailed(cause, path);
             _uiDispatcher.Invoke(() =>
             {
-                _notifier.Notify($"Ошибка сканирования: {message}", StatusSeverity.Error);
-                _dialogs.Error("Ошибка сканирования", message);
+                _notifier.Notify(Strings.Format_Scan_Presentation_FailedToast(message), StatusSeverity.Error);
+                _dialogs.Error(Strings.Scan_ErrorTitle, message);
             });
             return false;
         }

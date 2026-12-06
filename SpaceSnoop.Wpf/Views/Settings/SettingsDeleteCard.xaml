@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsDeleteCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -30,7 +31,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Спрашивать подтверждение перед удалением"
+                <CheckBox Content="{x:Static l:Strings.Settings_Delete_ConfirmCheck}"
                           IsChecked="{Binding Operations.ConfirmBeforeDelete, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -41,12 +42,12 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Перед переносом помеченных элементов показывать диалог со списком и объёмом." />
+                       Text="{x:Static l:Strings.Settings_Delete_ConfirmHint}" />
 
-            <TextBlock Text="Куда удалять помеченные элементы"
+            <TextBlock Text="{x:Static l:Strings.Settings_Delete_ModeLabel}"
                        Style="{StaticResource Form.Label}"
                        Margin="0,16,0,0" />
-            <TextBlock Text="«Безвозвратно» минует корзину – отменить нельзя."
+            <TextBlock Text="{x:Static l:Strings.Settings_Delete_ModeHint}"
                        Style="{StaticResource Form.Hint}"
                        Margin="0,2,0,0" />
             <Grid Margin="0,8,0,0">
@@ -59,7 +60,7 @@
                          ItemsSource="{Binding DeleteModeOptions}"
                          SelectedItem="{Binding SelectedDeleteModeOption}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Куда удалять помеченные элементы" />
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Delete_ModeLabel}" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.delete.mode]}"

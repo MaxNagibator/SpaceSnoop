@@ -108,7 +108,7 @@ internal sealed class GalleryHost : IGalleryHost
 
     private async Task<GalleryShot> CapturePageAsync(string page, GalleryContext context)
     {
-        Navigate(page, $"Страница «{page}» не открылась – её нет в навигации.");
+        Navigate(page, $"Page '{page}' is missing from navigation.");
 
         try
         {
@@ -128,7 +128,7 @@ internal sealed class GalleryHost : IGalleryHost
         var modals = _shell.Modal;
         var section = GalleryDialogs.Section(dialog);
 
-        Navigate(section, $"Страница «{section}» не открылась – диалог «{dialog}» негде показать.");
+        Navigate(section, $"Page '{section}' did not open, so dialog '{dialog}' could not be shown.");
 
         await context.SettleAsync().ConfigureAwait(true);
         GalleryDialogs.Open(dialog, _services, _fixture, modals);
@@ -137,7 +137,7 @@ internal sealed class GalleryHost : IGalleryHost
         {
             if (!await WaitForModalAsync(modals, true).ConfigureAwait(true))
             {
-                throw new InvalidOperationException($"Диалог «{dialog}» не открылся за отведённое время.");
+                throw new InvalidOperationException($"Dialog '{dialog}' did not open in time.");
             }
 
             if (modals.Current is BatchCreateProfilesDialogViewModel batch)
@@ -166,7 +166,7 @@ internal sealed class GalleryHost : IGalleryHost
     {
         var section = GalleryTips.Section(tip);
 
-        Navigate(section, $"Страница «{section}» не открылась – подсказку «{tip}» негде показать.");
+        Navigate(section, $"Page '{section}' did not open, so tooltip '{tip}' could not be shown.");
 
         GalleryTips.Prepare(tip, _services);
         await context.SettleAsync().ConfigureAwait(true);
@@ -178,7 +178,7 @@ internal sealed class GalleryHost : IGalleryHost
         var host = GalleryTips.Host(Window);
 
         var tooltip = host.ShowTooltipForAutomation(GalleryTips.Point(tip, host))
-            ?? throw new InvalidOperationException($"Подсказка «{tip}» не открылась – под точкой нет плитки.");
+            ?? throw new InvalidOperationException($"Tooltip '{tip}' did not open because there is no tile at the point.");
 
         try
         {

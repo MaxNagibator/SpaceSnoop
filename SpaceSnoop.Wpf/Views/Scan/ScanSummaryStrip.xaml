@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Scan.ScanSummaryStrip"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Scan"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views"
@@ -90,16 +91,16 @@
                 </views:CompactWrapPanel.Resources>
 
                 <StackPanel Style="{StaticResource Metric}">
-                    <TextBlock Text="Объём"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_SizeLabel}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding ResultSizeText}"
                                Style="{StaticResource StatValue.Lead}"
-                               ToolTip="Логический объём учтённых файлов" />
+                               ToolTip="{x:Static l:Strings.Scan_Progress_SizeTip}" />
                 </StackPanel>
 
                 <StackPanel Style="{StaticResource Metric}">
-                    <TextBlock Text="Файлов"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_FilesLabel}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding ResultFileCountText}"
@@ -107,7 +108,7 @@
                 </StackPanel>
 
                 <StackPanel Style="{StaticResource Metric}">
-                    <TextBlock Text="Каталогов"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_FoldersLabel}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding ResultDirCountText}"
@@ -116,7 +117,7 @@
 
                 <StackPanel Style="{StaticResource Metric}"
                             views:CompactWrapPanel.Optional="True">
-                    <TextBlock Text="Время"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Summary_Time}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding ResultElapsedText}"
@@ -125,12 +126,12 @@
 
                 <StackPanel Style="{StaticResource Metric}"
                             views:CompactWrapPanel.Optional="True">
-                    <TextBlock Text="Скорость"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Progress_Rate}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding ResultRateText}"
                                Style="{StaticResource StatValue.Aside}"
-                               ToolTip="Средняя скорость обхода за время сканирования" />
+                               ToolTip="{x:Static l:Strings.Scan_Summary_RateTip}" />
                 </StackPanel>
 
                 <StackPanel Style="{StaticResource Metric}"
@@ -143,7 +144,7 @@
                                               VerticalAlignment="Center"
                                               Margin="0,0,6,0"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Сверх занятого"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Summary_BeyondUsed}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding VolumeNote}"
@@ -161,7 +162,7 @@
                                               VerticalAlignment="Center"
                                               Margin="0,0,6,0"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Не считано дважды"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Summary_HardlinksDeduplicated}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding LinkNote}"
@@ -179,7 +180,7 @@
                                               VerticalAlignment="Center"
                                               Margin="0,0,6,0"
                                               Foreground="{DynamicResource State.ErrorText}" />
-                    <TextBlock Text="Нет в дереве"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Summary_NotInTree}"
                                Style="{StaticResource Caption}"
                                Margin="0,0,7,0" />
                     <TextBlock Text="{Binding DropNote}"
@@ -204,7 +205,7 @@
                                    Foreground="{DynamicResource State.WarningText}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                    <Button Content="Перезапустить от администратора"
+                    <Button Content="{x:Static l:Strings.Scan_Summary_RestartAdmin}"
                             Style="{StaticResource Button.Ghost}"
                             Command="{Binding RestartAsAdminCommand}"
                             ToolTip="{Binding RestartAsAdminHint}"

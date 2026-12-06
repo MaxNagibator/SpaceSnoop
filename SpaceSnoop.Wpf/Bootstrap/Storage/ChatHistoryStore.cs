@@ -11,7 +11,7 @@ public sealed class ChatHistoryStore
 
     public const int TitleLength = 48;
 
-    public const string UntitledConversation = "Новый разговор";
+    public static string UntitledConversation => Strings.Chat_History_NewChat;
 
     private static readonly JsonSerializerOptions Options = new()
     {

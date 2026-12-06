@@ -18,7 +18,7 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? "все цели" : string.Join(", ", wanted));
+        logger.McpToolInvoked("cleanup_scan", wanted.Count == 0 ? "all targets" : string.Join(", ", wanted));
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
@@ -30,10 +30,10 @@ internal sealed class McpCleanupTools(
             new McpCleanupReport(
                 minAgeHours,
                 measured.Sum(static item => item.Bytes),
-                SizeFormatter.Format(measured.Sum(static item => item.Bytes)),
+                SizeFormatter.FormatEnglish(measured.Sum(static item => item.Bytes)),
                 measured.Sum(static item => item.Files),
                 reclaimable.Sum(static item => item.Bytes),
-                SizeFormatter.Format(reclaimable.Sum(static item => item.Bytes)),
+                SizeFormatter.FormatEnglish(reclaimable.Sum(static item => item.Bytes)),
                 measured));
     }
 
@@ -41,14 +41,14 @@ internal sealed class McpCleanupTools(
     {
         var wanted = Normalize(targets);
 
-        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {(dryRun ? "план" : "запуск")}");
+        logger.McpToolInvoked(RunTool, $"{string.Join(", ", wanted)}, {(dryRun ? "dry-run" : "execute")}");
 
         var minAgeHours = MinAgeHours();
         var catalog = catalogSource(TimeSpan.FromHours(minAgeHours));
 
         if (wanted.Count == 0)
         {
-            throw new McpException($"Ни одна цель очистки не названа. Доступны: {Ids(catalog)}.");
+            throw new McpException(Strings.English.Format_Mcp_Cleanup_NoTargets(Ids(catalog)));
         }
 
         var selected = Select(catalog, wanted, true);
@@ -71,14 +71,14 @@ internal sealed class McpCleanupTools(
                     true,
                     CleanupConsent.None,
                     ready.Count == 0
-                        ? "Очищать нечего: названные корзины пусты или недоступны."
-                        : "План очистки. Запуск требует dryRun=false и подтверждения человеком в окне приложения.",
+                        ? Strings.English.Mcp_Cleanup_NothingToClean
+                        : Strings.English.Mcp_Cleanup_DryRunHint,
                     minAgeHours,
                     plannedBytes,
-                    SizeFormatter.Format(plannedBytes),
+                    SizeFormatter.FormatEnglish(plannedBytes),
                     plannedFiles,
                     0,
-                    SizeFormatter.Format(0),
+                    SizeFormatter.FormatEnglish(0),
                     0,
                     0,
                     false,
@@ -87,7 +87,7 @@ internal sealed class McpCleanupTools(
 
         if (ready.Count == 0)
         {
-            throw new McpException("Очищать нечего: названные корзины пусты или недоступны.");
+            throw new McpException(Strings.English.Mcp_Cleanup_NothingToClean);
         }
 
         List<string> ids = [.. ready.Select(static item => item.Id)];
@@ -112,10 +112,10 @@ internal sealed class McpCleanupTools(
                 outcome.StatusText,
                 minAgeHours,
                 plannedBytes,
-                SizeFormatter.Format(plannedBytes),
+                SizeFormatter.FormatEnglish(plannedBytes),
                 plannedFiles,
                 outcome.FreedBytes,
-                SizeFormatter.Format(outcome.FreedBytes),
+                SizeFormatter.FormatEnglish(outcome.FreedBytes),
                 outcome.Deleted,
                 outcome.Skipped,
                 outcome.Cancelled,
@@ -126,16 +126,16 @@ internal sealed class McpCleanupTools(
     {
         if (automation.IsBusy)
         {
-            logger.McpToolRejected(RunTool, "страница занята операцией");
+            logger.McpToolRejected(RunTool, "page is busy with an operation");
 
-            throw new McpException("Страница «Очистка» сейчас занята другой операцией.");
+            throw new McpException(Strings.English.Mcp_Cleanup_PageBusy);
         }
 
         if (automation.IsModalBusy)
         {
-            logger.McpToolRejected(RunTool, "окно занято диалогом");
+            logger.McpToolRejected(RunTool, "window is busy with a dialog");
 
-            throw new McpException("В окне приложения открыт другой диалог – подтверждение показать нельзя.");
+            throw new McpException(Strings.English.Mcp_Cleanup_DialogBusy);
         }
     }
 
@@ -144,7 +144,7 @@ internal sealed class McpCleanupTools(
         EnsureIdle();
 
         navigator.DeferOrNavigate(SectionKey.Cleanup);
-        notifier.Notify("Агент просит подтвердить очистку", StatusSeverity.Warning);
+        notifier.Notify(Strings.Mcp_Cleanup_ConfirmToast, StatusSeverity.Warning);
 
         return automation.CleanFromAutomationAsync(ids, cancellationToken);
     }
@@ -201,7 +201,7 @@ internal sealed class McpCleanupTools(
         if (wanted.Count == 0)
         {
             return requested
-                ? throw new McpException($"Ни одна цель очистки не названа. Доступны: {Ids(catalog)}.")
+                ? throw new McpException(Strings.English.Format_Mcp_Cleanup_NoTargets(Ids(catalog)))
                 : [.. catalog];
         }
 
@@ -210,7 +210,7 @@ internal sealed class McpCleanupTools(
         foreach (var id in wanted)
         {
             var target = catalog.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase))
-                ?? throw new McpException($"Цель очистки «{id}» неизвестна. Доступны: {Ids(catalog)}.");
+                ?? throw new McpException(Strings.English.Format_Mcp_Cleanup_UnknownTarget(id, Ids(catalog)));
 
             selected.Add(target);
         }
@@ -256,10 +256,10 @@ internal sealed class McpCleanupTools(
             target.Kind,
             path,
             measurement.Availability,
-            CleanupText.Availability(measurement.Availability),
+            CleanupText.Availability(measurement.Availability, english: true),
             measurement.Availability == CleanupAvailability.Available && measurement.Files > 0,
             measurement.Bytes,
-            SizeFormatter.Format(measurement.Bytes),
+            SizeFormatter.FormatEnglish(measurement.Bytes),
             measurement.Files,
             reported,
             unreadable.Count - reported.Count,

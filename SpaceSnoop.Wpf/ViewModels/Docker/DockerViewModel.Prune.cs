@@ -8,44 +8,44 @@ public sealed partial class DockerViewModel
     private Task PruneBuildCacheAsync()
     {
         return ConfirmCleanupAsync(
-            "Кэш сборки",
+            Strings.Docker_BuildCacheLabel,
             PackIconLucideKind.Hammer,
-            ["Будет удалён весь кэш сборки Docker.", "Следующая сборка займёт больше времени."],
-            "Очистить кэш",
-            () => RunCleanupAsync(DockerCleanupTarget.BuildCache, "Очистить кэш сборки"));
+            [Strings.Docker_Prune_BuildCacheLine1, Strings.Docker_Prune_BuildCacheLine2],
+            Strings.Docker_Prune_BuildCacheAction,
+            () => RunCleanupAsync(DockerCleanupTarget.BuildCache, Strings.Docker_Prune_BuildCacheStatus));
     }
 
     [RelayCommand]
     private Task PruneDanglingImagesAsync()
     {
         return ConfirmCleanupAsync(
-            "Висячие образы",
+            Strings.Docker_Prune_DanglingTitle,
             PackIconLucideKind.Image,
-            ["Будут удалены образы без тегов (dangling).", "Образы, привязанные к контейнерам, не тронуты."],
-            "Удалить образы",
-            () => RunCleanupAsync(DockerCleanupTarget.DanglingImages, "Удалить «висячие» образы"));
+            [Strings.Docker_Prune_DanglingLine1, Strings.Docker_Prune_DanglingLine2],
+            Strings.Docker_Prune_ImagesAction,
+            () => RunCleanupAsync(DockerCleanupTarget.DanglingImages, Strings.Docker_Prune_DanglingStatus));
     }
 
     [RelayCommand]
     private Task PruneStoppedContainersAsync()
     {
         return ConfirmCleanupAsync(
-            "Остановленные контейнеры",
+            Strings.Docker_ContainersLabel,
             PackIconLucideKind.Box,
-            ["Будут удалены все остановленные контейнеры.", "Данные внутри них пропадут вместе с контейнером."],
-            "Удалить контейнеры",
-            () => RunCleanupAsync(DockerCleanupTarget.StoppedContainers, "Удалить остановленные контейнеры"));
+            [Strings.Docker_Prune_ContainersLine1, Strings.Docker_Prune_ContainersLine2],
+            Strings.Docker_Prune_ContainersAction,
+            () => RunCleanupAsync(DockerCleanupTarget.StoppedContainers, Strings.Docker_Prune_ContainersStatus));
     }
 
     [RelayCommand]
     private Task PruneUnusedImagesAsync()
     {
         return ConfirmCleanupAsync(
-            "Неиспользуемые образы",
+            Strings.Docker_Prune_UnusedImagesTitle,
             PackIconLucideKind.Trash2,
-            ["Будут удалены все образы, не привязанные к контейнерам.", "Нужные придётся скачивать заново."],
-            "Удалить образы",
-            () => RunCleanupAsync(DockerCleanupTarget.UnusedImages, "Удалить неиспользуемые образы"));
+            [Strings.Docker_Prune_UnusedImagesLine1, Strings.Docker_Prune_UnusedImagesLine2],
+            Strings.Docker_Prune_ImagesAction,
+            () => RunCleanupAsync(DockerCleanupTarget.UnusedImages, Strings.Docker_Prune_UnusedImagesStatus));
     }
 
     [RelayCommand]
@@ -54,15 +54,15 @@ public sealed partial class DockerViewModel
         var allUnused = PruneAllVolumes;
 
         var scope = allUnused
-            ? "Будут удалены все неиспользуемые тома, включая именованные."
-            : "Будут удалены неиспользуемые анонимные тома.";
+            ? Strings.Docker_Prune_VolumesAllLine
+            : Strings.Docker_Prune_VolumesAnonLine;
 
         return ConfirmCleanupAsync(
-            "Неиспользуемые тома",
+            Strings.Docker_Prune_VolumesTitle,
             PackIconLucideKind.Database,
-            [scope, "В томах лежат данные приложений – базы, кэши, загруженные файлы."],
-            "Удалить тома",
-            () => RunCleanupAsync(DockerCleanupTarget.UnusedVolumes, "Удалить неиспользуемые тома", allUnused));
+            [scope, Strings.Docker_Prune_VolumesLine2],
+            Strings.Docker_Prune_VolumesAction,
+            () => RunCleanupAsync(DockerCleanupTarget.UnusedVolumes, Strings.Docker_Prune_VolumesStatus, allUnused));
     }
 
     private async Task ConfirmCleanupAsync(
@@ -82,11 +82,11 @@ public sealed partial class DockerViewModel
             iconKind,
             lines,
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
+                new(Strings.Settings_Storage_Cancel, ConfirmChoiceKind.Dismissive),
                 new(action, ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning = "Docker удаляет мимо корзины – вернуть удалённое нельзя.",
+            Warning = Strings.Docker_Prune_Warning,
         };
 
         if (!await _dialogs.ShowAsync(confirm))
@@ -111,7 +111,7 @@ public sealed partial class DockerViewModel
             _logger.DockerCleanupStarted(target.ToString());
             var result = await _docker.PruneAsync(target, allUnused, CancellationToken.None);
             _logger.DockerCleanupFinished(target.ToString(), Summarize(result));
-            _uiDispatcher.Invoke(() => _dialogs.Info(title, string.IsNullOrWhiteSpace(result) ? "Готово. Освобождать было нечего." : result));
+            _uiDispatcher.Invoke(() => _dialogs.Info(title, string.IsNullOrWhiteSpace(result) ? Strings.Docker_Prune_NothingToFree : result));
         }
         catch (Exception ex)
         {

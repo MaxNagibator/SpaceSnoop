@@ -4,7 +4,7 @@ namespace SpaceSnoop.Wpf.Bootstrap;
 
 public sealed class ToastNotifier
 {
-    private const string UndoCaption = "Отменить";
+    private static string UndoCaption => Strings.Toast_Undo;
 
     private readonly ToastHostViewModel _toasts;
     private readonly ShellPreferences _prefs;

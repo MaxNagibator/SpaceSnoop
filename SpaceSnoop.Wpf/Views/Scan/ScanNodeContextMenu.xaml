@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:agent="clr-namespace:SpaceSnoop.Wpf.Agent"
                     xmlns:icons="https://schemas.keepshell.dev/wpf">
 
@@ -44,7 +45,7 @@
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.ExternalLink}"
                                               Foreground="{DynamicResource State.InfoText}" />
-                    <TextBlock Text="Открыть в проводнике"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_OpenExplorer}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -52,7 +53,7 @@
 
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.AskAgentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Открыть чат с готовым вопросом об этом узле"
+            ToolTip="{x:Static l:Strings.Scan_Ctx_AskAgentTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanShowAskAgent, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
@@ -67,7 +68,7 @@
 
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Скопировать путь в буфер обмена">
+            ToolTip="{x:Static l:Strings.Scan_Common_CopyPathTip}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
@@ -82,12 +83,12 @@
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.IgnoreCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
             Visibility="{Binding PlacementTarget.DataContext.CanIgnoreSelection, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}"
-            ToolTip="Не учитывать размер узла и его содержимого в долях, подсветке и карте. Узел останется в дереве.">
+            ToolTip="{x:Static l:Strings.Scan_Ctx_IgnoreTip}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.EyeOff}" />
-                    <TextBlock Text="Игнорировать"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_Ignore}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -95,7 +96,7 @@
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.UnignoreCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
             Visibility="{Binding PlacementTarget.DataContext.CanUnignoreSelection, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}"
-            ToolTip="Снять пометку игнорирования и снова учитывать размер">
+            ToolTip="{x:Static l:Strings.Scan_Ctx_UnignoreTip}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
@@ -111,28 +112,28 @@
 
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.MarkDeletedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Пометить узел и всё вложенное на удаление"
+            ToolTip="{x:Static l:Strings.Scan_Common_MarkDeleteTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanMarkDeletedSelection, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.Trash2}"
                                               Foreground="{DynamicResource State.ErrorText}" />
-                    <TextBlock Text="Пометить на удаление"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_MarkDelete}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
         </MenuItem>
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.UnmarkDeletedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Снять пометку с узла и всего вложенного"
+            ToolTip="{x:Static l:Strings.Scan_Common_UnmarkDeleteTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanUnmarkDeletedSelection, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Foreground="{DynamicResource State.SuccessText}" />
-                    <TextBlock Text="Снять пометку на удаление"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkDelete}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -142,28 +143,28 @@
             Visibility="{Binding PlacementTarget.DataContext.CanShowDirectorySingleActions, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.MarkContentsDeletedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Пометить на удаление всё вложенное; сама папка останется"
+            ToolTip="{x:Static l:Strings.Scan_Common_MarkContentsTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanShowMarkContentsDeleted, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.FolderX}"
                                               Foreground="{DynamicResource State.ErrorText}" />
-                    <TextBlock Text="Пометить содержимое на удаление"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Ctx_MarkContentsMenu}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
         </MenuItem>
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.UnmarkContentsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Снять пометку со всего содержимого папки"
+            ToolTip="{x:Static l:Strings.Scan_Common_UnmarkContentsTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanShowUnmarkContents, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.RotateCcw}"
                                               Foreground="{DynamicResource State.SuccessText}" />
-                    <TextBlock Text="Снять пометку с содержимого"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Common_UnmarkContents}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -173,14 +174,14 @@
             Visibility="{Binding PlacementTarget.DataContext.CanShowDirectorySingleActions, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}" />
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.ArchiveToZipCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Упаковать папку в .zip; после проверки архива оригинал можно убрать в корзину (см. Настройки)"
+            ToolTip="{x:Static l:Strings.Scan_Ctx_ArchiveTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanShowDirectorySingleActions, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
                     <icons:VectorIcon Style="{StaticResource MenuGlyph}"
                                               Glyph="{x:Static icons:IconKind.Package}"
                                               Foreground="{DynamicResource State.InfoText}" />
-                    <TextBlock Text="Упаковать в архив (.zip)"
+                    <TextBlock Text="{x:Static l:Strings.Scan_Ctx_ArchiveMenu}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>

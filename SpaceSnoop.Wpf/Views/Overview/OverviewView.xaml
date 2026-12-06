@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Overview.OverviewView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Overview"
              xmlns:views="clr-namespace:SpaceSnoop.Wpf.Views.Overview"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
@@ -90,7 +91,7 @@
             </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Name}"
-                             Value="Без изменений">
+                             Value="{x:Static l:Strings.Overview_Row_GroupUnchanged}">
                     <Setter Property="IsExpanded"
                             Value="False" />
                 </DataTrigger>
@@ -114,7 +115,7 @@
                                     keepshell:StretchWrapPanel.StretchWidth="280"
                                     VerticalAlignment="Center"
                                     Margin="0,0,12,0">
-                            <TextBlock Text="Сравнение всех профилей"
+                            <TextBlock Text="{x:Static l:Strings.Overview_Heading}"
                                        FontWeight="{DynamicResource Font.Weight.SemiBold}"
                                        FontSize="{DynamicResource Font.Size.L}"
                                        TextWrapping="Wrap"
@@ -134,7 +135,7 @@
                                     Padding="14,6"
                                     VerticalAlignment="Center"
                                     Margin="0,2,8,2"
-                                    ToolTip="Пропустить текущий профиль и перейти к следующему"
+                                    ToolTip="{x:Static l:Strings.Overview_SkipTip}"
                                     Visibility="{Binding Batch.IsBatchRunning, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel Orientation="Horizontal">
                                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.SkipForward}"
@@ -142,14 +143,14 @@
                                                               Height="14"
                                                               VerticalAlignment="Center"
                                                               Margin="0,0,6,0" />
-                                    <TextBlock Text="Пропустить" />
+                                    <TextBlock Text="{x:Static l:Strings.Overview_Skip}" />
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource Button.Ghost}"
                                     Command="{Binding CancelCommand}"
-                                    Content="Остановить"
-                                    ToolTip="Остановить операцию (Esc)"
-                                    AutomationProperties.Name="Остановить операцию"
+                                    Content="{x:Static l:Strings.Overview_Stop}"
+                                    ToolTip="{x:Static l:Strings.Overview_StopTip}"
+                                    AutomationProperties.Name="{x:Static l:Strings.Overview_StopName}"
                                     MinHeight="{DynamicResource Control.Height.Default}"
                                     Padding="14,6"
                                     VerticalAlignment="Center"
@@ -161,15 +162,15 @@
                                     Padding="14,6"
                                     VerticalAlignment="Center"
                                     Margin="0,2,8,2"
-                                    ToolTip="Сменить направление синхронизации у всех профилей"
-                                    AutomationProperties.Name="Сменить направление всем">
+                                    ToolTip="{x:Static l:Strings.Overview_DirAllTip}"
+                                    AutomationProperties.Name="{x:Static l:Strings.Overview_DirAllName}">
                                 <StackPanel Orientation="Horizontal">
                                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowRightLeft}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
                                                               Margin="0,0,6,0" />
-                                    <TextBlock Text="Направление всем" />
+                                    <TextBlock Text="{x:Static l:Strings.Overview_DirAll}" />
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource Button.Secondary}"
@@ -185,7 +186,7 @@
                                         Height="14"
                                         VerticalAlignment="Center"
                                         Margin="0,0,6,0" />
-                                    <TextBlock Text="Сравнить все" />
+                                    <TextBlock Text="{x:Static l:Strings.Overview_CompareAll}" />
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource Button.Primary}"
@@ -194,14 +195,14 @@
                                     Padding="14,6"
                                     VerticalAlignment="Center"
                                     Margin="0,2,0,2"
-                                    ToolTip="Синхронизировать все профили (удаления – в корзину)">
+                                    ToolTip="{x:Static l:Strings.Overview_SyncAllTip}">
                                 <StackPanel Orientation="Horizontal">
                                     <icons:VectorIcon Glyph="{x:Static icons:IconKind.FolderSync}"
                                                               Width="14"
                                                               Height="14"
                                                               VerticalAlignment="Center"
                                                               Margin="0,0,6,0" />
-                                    <TextBlock Text="Синхронизировать всё" />
+                                    <TextBlock Text="{x:Static l:Strings.Overview_SyncAll}" />
                                 </StackPanel>
                             </Button>
                         </WrapPanel>
@@ -219,10 +220,10 @@
 
             <keepshell:EmptyState Icon="LayoutGrid"
                                   IconSize="40"
-                                  Heading="Профилей пока нет"
-                                  Description="Профиль – это пара каталогов с направлением и расписанием. Создайте их на странице «Расписание», и здесь можно будет сравнить и синхронизировать все разом."
+                                  Heading="{x:Static l:Strings.Overview_EmptyHeading}"
+                                  Description="{x:Static l:Strings.Overview_EmptyDesc}"
                                   DescriptionMaxWidth="460"
-                                  ActionText="Создать профиль"
+                                  ActionText="{x:Static l:Strings.Overview_EmptyAction}"
                                   ActionCommand="{Binding CreateProfileCommand}"
                                   Margin="0,60,0,10"
                                   HorizontalAlignment="Center"
@@ -245,8 +246,8 @@
                         <TextBox Text="{Binding Rows.SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource TextBox.IconField}"
                                  Tag="{x:Static iconPacks:PackIconLucideKind.Search}"
-                                 ToolTip="Фильтр профилей по имени или пути" />
-                        <TextBlock Text="Поиск профилей"
+                                 ToolTip="{x:Static l:Strings.Overview_SearchTip}" />
+                        <TextBlock Text="{x:Static l:Strings.Overview_SearchHint}"
                                    Margin="36,0,8,0"
                                    VerticalAlignment="Center"
                                    Foreground="{DynamicResource Fg.Muted}"
@@ -262,16 +263,16 @@
                               Margin="8,0,0,0"
                               HorizontalAlignment="Stretch"
                               VerticalAlignment="Center"
-                              ToolTip="Сортировка профилей. Дата – по самому свежему файлу; свежесть – группами по бейджу: сначала где свежее слева, затем справа, потом поровну и не сравнённые; внутри группы – по величине разрыва.">
-                        <ComboBoxItem Content="Исходный порядок"
+                              ToolTip="{x:Static l:Strings.Overview_SortTip}">
+                        <ComboBoxItem Content="{x:Static l:Strings.Overview_SortNone}"
                                       Tag="{x:Static vm:OverviewSortField.None}" />
-                        <ComboBoxItem Content="По имени"
+                        <ComboBoxItem Content="{x:Static l:Strings.Overview_SortName}"
                                       Tag="{x:Static vm:OverviewSortField.Name}" />
-                        <ComboBoxItem Content="По различиям"
+                        <ComboBoxItem Content="{x:Static l:Strings.Overview_SortDiff}"
                                       Tag="{x:Static vm:OverviewSortField.Differences}" />
-                        <ComboBoxItem Content="По дате"
+                        <ComboBoxItem Content="{x:Static l:Strings.Overview_SortDate}"
                                       Tag="{x:Static vm:OverviewSortField.Date}" />
-                        <ComboBoxItem Content="По свежести"
+                        <ComboBoxItem Content="{x:Static l:Strings.Overview_SortFreshness}"
                                       Tag="{x:Static vm:OverviewSortField.Freshness}" />
                     </ComboBox>
 
@@ -282,8 +283,8 @@
                                   Padding="9,0"
                                   Margin="8,0,0,0"
                                   VerticalAlignment="Center"
-                                  ToolTip="Сортировать по убыванию"
-                                  AutomationProperties.Name="Сортировать по убыванию">
+                                  ToolTip="{x:Static l:Strings.Overview_SortDescTip}"
+                                  AutomationProperties.Name="{x:Static l:Strings.Overview_SortDescTip}">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.ArrowDownUp}"
                                                   Width="14"
                                                   Height="14" />
@@ -296,22 +297,22 @@
                                   Padding="9,0"
                                   Margin="8,0,0,0"
                                   VerticalAlignment="Center"
-                                  ToolTip="Группировать профили без изменений в отдельный сворачиваемый раздел"
-                                  AutomationProperties.Name="Группировать без изменений">
+                                  ToolTip="{x:Static l:Strings.Overview_GroupUnchangedTip}"
+                                  AutomationProperties.Name="{x:Static l:Strings.Overview_GroupUnchangedName}">
                         <StackPanel Orientation="Horizontal">
                             <icons:VectorIcon Glyph="{x:Static icons:IconKind.Layers}"
                                                       Width="14"
                                                       Height="14"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,6,0" />
-                            <TextBlock Text="Группы"
+                            <TextBlock Text="{x:Static l:Strings.Overview_Groups}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </ToggleButton>
                 </Grid>
             </Border>
 
-            <TextBlock Text="Ничего не найдено."
+            <TextBlock Text="{x:Static l:Strings.Overview_NoMatches}"
                        Style="{StaticResource TextBlock.Subtle}"
                        Margin="2,2,0,8"
                        Visibility="{Binding Rows.NoMatches, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />

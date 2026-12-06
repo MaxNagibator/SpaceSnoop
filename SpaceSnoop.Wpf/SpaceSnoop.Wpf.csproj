@@ -40,11 +40,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpaceSnoop.Core\SpaceSnoop.Core.csproj" />
-    <PackageReference Include="KeepShell" Version="0.1.365" />
-    <PackageReference Include="KeepShell.Agents" Version="0.1.365" />
-    <PackageReference Include="KeepShell.Automation" Version="0.1.365" />
-    <PackageReference Include="KeepShell.Updates" Version="0.1.365" />
-    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.365" />
+    <PackageReference Include="KeepShell" Version="0.1.378" />
+    <PackageReference Include="KeepShell.Agents" Version="0.1.378" />
+    <PackageReference Include="KeepShell.Automation" Version="0.1.378" />
+    <PackageReference Include="KeepShell.Updates" Version="0.1.378" />
+    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.378" />
   </ItemGroup>
 
   <ItemGroup>

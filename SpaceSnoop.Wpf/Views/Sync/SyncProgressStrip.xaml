@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Sync.SyncProgressStrip"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Sync"
              xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -85,7 +86,7 @@
                     <TextBlock Text="{Binding ProgressRateText}"
                                Style="{StaticResource StatValue}" />
                     <TextBlock Text="{Binding ProgressRemainingText}"
-                               ToolTip="Оценка по средней скорости от начала операции">
+                               ToolTip="{x:Static l:Strings.Sync_Progress_EtaTip}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock"
                                    BasedOn="{StaticResource StatValue}">
@@ -127,15 +128,15 @@
                         Padding="10,4"
                         MinHeight="26"
                         VerticalAlignment="Center"
-                        ToolTip="Остановить операцию (Esc)"
-                        AutomationProperties.Name="Остановить операцию">
+                        ToolTip="{x:Static l:Strings.Overview_StopTip}"
+                        AutomationProperties.Name="{x:Static l:Strings.Overview_StopName}">
                     <StackPanel Orientation="Horizontal">
                         <icons:VectorIcon Glyph="{x:Static icons:IconKind.X}"
                                                   Width="12"
                                                   Height="12"
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,6,0" />
-                        <TextBlock Text="Остановить"
+                        <TextBlock Text="{x:Static l:Strings.Overview_Stop}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>

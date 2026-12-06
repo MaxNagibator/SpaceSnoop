@@ -10,11 +10,11 @@ internal static class SyncNodeText
         {
             return file.TypeConflict switch
             {
-                FileTypeConflict.LeftFileRightDirectory => "слева файл, справа каталог",
-                FileTypeConflict.LeftLinkRightObject => "слева ссылка, справа настоящий объект",
-                FileTypeConflict.RightLinkLeftObject => "справа ссылка, слева настоящий объект",
-                FileTypeConflict.CaseCollision => "имена различаются только регистром",
-                _ => "слева каталог, справа файл",
+                FileTypeConflict.LeftFileRightDirectory => Strings.Sync_Node_ConflictLeftFileRightDir,
+                FileTypeConflict.LeftLinkRightObject => Strings.Sync_Node_ConflictLeftLinkRightObj,
+                FileTypeConflict.RightLinkLeftObject => Strings.Sync_Node_ConflictRightLinkLeftObj,
+                FileTypeConflict.CaseCollision => Strings.Sync_Node_ConflictCase,
+                _ => Strings.Sync_Node_ConflictLeftDirRightFile,
             };
         }
 
@@ -29,9 +29,9 @@ internal static class SyncNodeText
 
         return (sizeDiffers, timeDiffers) switch
         {
-            (true, true) => $"размер и время (Δ {FormatDelta(delta)})",
-            (true, false) => "размер",
-            (false, true) => $"время (Δ {FormatDelta(delta)})",
+            (true, true) => Strings.Format_Sync_Node_DiffSizeAndTime(FormatDelta(delta)),
+            (true, false) => Strings.Sync_Node_DiffSize,
+            (false, true) => Strings.Format_Sync_Node_DiffTime(FormatDelta(delta)),
             _ => string.Empty,
         };
     }
@@ -42,15 +42,15 @@ internal static class SyncNodeText
 
         if (d.TotalSeconds < 60)
         {
-            return $"{(int)Math.Round(d.TotalSeconds)} с";
+            return Strings.Format_Sync_Node_DeltaSec((int)Math.Round(d.TotalSeconds));
         }
 
         if (d.TotalMinutes < 60)
         {
-            return $"{(int)Math.Round(d.TotalMinutes)} мин";
+            return Strings.Format_Sync_Node_DeltaMin((int)Math.Round(d.TotalMinutes));
         }
 
-        return $"{d.TotalHours:0.#} ч";
+        return Strings.Format_Sync_Node_DeltaHour(d.TotalHours.ToString("0.#"));
     }
 
     internal static string FormatModified(DateTime? value)
@@ -74,10 +74,10 @@ internal static class SyncNodeText
     {
         return action switch
         {
-            SyncAction.CopyToRight => "Каталог только слева – создать справа (клик меняет)",
-            SyncAction.CopyToLeft => "Каталог только справа – создать слева (клик меняет)",
-            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Каталог будет удалён в корзину (клик: копировать)",
-            _ => "Каталог пропускается (клик: копировать)",
+            SyncAction.CopyToRight => Strings.Sync_Node_OneSidedDirToRight,
+            SyncAction.CopyToLeft => Strings.Sync_Node_OneSidedDirToLeft,
+            SyncAction.DeleteLeft or SyncAction.DeleteRight => Strings.Sync_Node_OneSidedDirDelete,
+            _ => Strings.Sync_Node_OneSidedDirSkip,
         };
     }
 
@@ -85,11 +85,11 @@ internal static class SyncNodeText
     {
         return action switch
         {
-            SyncAction.CopyToRight => "Всё слева направо – клик меняет",
-            SyncAction.CopyToLeft => "Всё справа налево – клик меняет",
-            SyncAction.Skip => "Всё пропустить – клик меняет",
-            SyncAction.DeleteLeft or SyncAction.DeleteRight => "Всё удалить – клик задаёт «всё копировать →»",
-            _ => "Разные действия – клик задаёт «всё копировать →»",
+            SyncAction.CopyToRight => Strings.Sync_Node_SubtreeToRight,
+            SyncAction.CopyToLeft => Strings.Sync_Node_SubtreeToLeft,
+            SyncAction.Skip => Strings.Sync_Node_SubtreeSkip,
+            SyncAction.DeleteLeft or SyncAction.DeleteRight => Strings.Sync_Node_SubtreeDelete,
+            _ => Strings.Sync_Node_SubtreeMixed,
         };
     }
 
@@ -97,12 +97,12 @@ internal static class SyncNodeText
     {
         return action switch
         {
-            SyncAction.CopyToRight => "Копировать слева направо",
-            SyncAction.CopyToLeft => "Копировать справа налево",
-            SyncAction.Skip => "Пропустить",
-            SyncAction.DeleteLeft => "Удалить слева",
-            SyncAction.DeleteRight => "Удалить справа",
-            _ => "Действие не задано – клик выбирает следующее",
+            SyncAction.CopyToRight => Strings.Sync_Node_ActionToRight,
+            SyncAction.CopyToLeft => Strings.Sync_Node_ActionToLeft,
+            SyncAction.Skip => Strings.Sync_Node_ActionSkip,
+            SyncAction.DeleteLeft => Strings.Sync_Node_ActionDeleteLeft,
+            SyncAction.DeleteRight => Strings.Sync_Node_ActionDeleteRight,
+            _ => Strings.Sync_Node_ActionUnset,
         };
     }
 }

@@ -7,8 +7,8 @@ public static class ChatQuestion
         var size = sizeText.Length > 0 ? $" ({sizeText})" : string.Empty;
 
         return isDirectory
-            ? $"Что занимает место в `{path}`{size} и что оттуда можно убрать?"
-            : $"Что это за файл `{path}`{size} и можно ли его убрать?";
+            ? Strings.Format_Chat_Question_AskDir(path, size)
+            : Strings.Format_Chat_Question_AskFile(path, size);
     }
 
     public static string ForSyncNode(
@@ -19,21 +19,21 @@ public static class ChatQuestion
         string rightSizeText,
         string diffReason)
     {
-        var kind = isDirectory ? "Каталог" : "Файл";
+        var kind = isDirectory ? Strings.Chat_Question_KindDir : Strings.Chat_Question_KindFile;
         var details = DescribeSides(leftSizeText, rightSizeText, diffReason);
 
-        return $"{kind} `{relativePath}` в открытом сравнении числится как «{Describe(status)}»{details}. Почему так и что с ним делать?";
+        return Strings.Format_Chat_Question_AskSyncNode(kind, relativePath, Describe(status), details);
     }
 
     public static string Describe(ComparisonStatus status)
     {
         return status switch
         {
-            ComparisonStatus.LeftOnly => "только слева",
-            ComparisonStatus.RightOnly => "только справа",
-            ComparisonStatus.Modified => "изменён",
-            ComparisonStatus.Conflict => "спорный",
-            _ => "идентичен",
+            ComparisonStatus.LeftOnly => Strings.Chat_Question_SyncStatusLeft,
+            ComparisonStatus.RightOnly => Strings.Chat_Question_SyncStatusRight,
+            ComparisonStatus.Modified => Strings.Chat_Question_SyncStatusModified,
+            ComparisonStatus.Conflict => Strings.Chat_Question_SyncStatusConflict,
+            _ => Strings.Chat_Question_SyncStatusIdentical,
         };
     }
 
@@ -43,17 +43,17 @@ public static class ChatQuestion
 
         if (leftSizeText.Length > 0)
         {
-            parts.Add($"слева {leftSizeText}");
+            parts.Add(Strings.Format_Chat_Question_LeftSize(leftSizeText));
         }
 
         if (rightSizeText.Length > 0)
         {
-            parts.Add($"справа {rightSizeText}");
+            parts.Add(Strings.Format_Chat_Question_RightSize(rightSizeText));
         }
 
         if (diffReason.Length > 0)
         {
-            parts.Add($"различие: {diffReason}");
+            parts.Add(Strings.Format_Chat_Question_DiffReason(diffReason));
         }
 
         return parts.Count == 0 ? string.Empty : $" ({string.Join(", ", parts)})";

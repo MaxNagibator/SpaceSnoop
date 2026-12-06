@@ -46,61 +46,61 @@ public sealed partial class ArchiveProgressDialogViewModel
         {
             if (_deletingOriginal)
             {
-                return $"Удаление оригинала отменено. Архив {TargetName} сохранён, часть исходных файлов могла быть удалена.";
+                return Strings.Format_Dialog_Archive_CancelAfterPack(TargetName);
             }
 
             return _packed
-                ? $"Отменено на проверке: архив {TargetName} создан, но не проверен. Оригинал не тронут."
-                : "Отменено.";
+                ? Strings.Format_Dialog_Archive_CancelOnVerify(TargetName)
+                : Strings.Dialog_Delete_ResultCancelled;
         }
 
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return Strings.Format_Settings_Update_StatusFailed(failure.Message);
         }
 
         if (_coverageIssue is { } issue)
         {
-            return $"Архив {_resultSummary} создан, но каталог покрыт не полностью: {issue}. Оригинал оставлен на месте.";
+            return Strings.Format_Dialog_Archive_DoneWithIssue(_resultSummary, issue);
         }
 
         if (_unreadableIssue is { } skipped)
         {
-            return $"Архив {_resultSummary}. Оригинал на месте: {skipped} – этих данных в архиве нет.";
+            return Strings.Format_Dialog_Archive_DoneOriginalKeptSkipped(_resultSummary, skipped);
         }
 
         if (!OriginalDeleted)
         {
-            return $"Готово. Архив {_resultSummary}.";
+            return Strings.Format_Dialog_Archive_DoneOnly(_resultSummary);
         }
 
         return NeedsPermanentOriginalConfirm
-            ? $"Готово. Архив {_resultSummary}. Оригинал удалён безвозвратно."
-            : $"Готово. Архив {_resultSummary}. Оригинал → в корзину.";
+            ? Strings.Format_Dialog_Archive_DoneDeletedPerm(_resultSummary)
+            : Strings.Format_Dialog_Archive_DoneDeletedBin(_resultSummary);
     }
 
     private string DescribeFate()
     {
         if (!_request.DeleteOriginal)
         {
-            return "Оригинал останется на месте.";
+            return Strings.Dialog_Archive_FateKept;
         }
 
         if (!NeedsPermanentOriginalConfirm)
         {
-            return "Архив будет прочитан целиком с проверкой контрольных сумм, и только потом оригинал отправится в корзину.";
+            return Strings.Dialog_Archive_FateBin;
         }
 
         return ConfirmPermanentOriginalDelete
-            ? "Архив будет прочитан целиком с проверкой контрольных сумм, и только потом оригинал будет удалён безвозвратно."
-            : "Оригинал останется на месте. Корзина Windows на сетевом хранилище недоступна.";
+            ? Strings.Dialog_Archive_FatePerm
+            : Strings.Dialog_Archive_FateNetworkNoBin;
     }
 
     private static string Summarize(long compressed, long original)
     {
         var ratio = original > 0 ? (1 - ((double)compressed / original)) * 100 : 0;
 
-        return $"{SizeFormatter.Format(compressed)} (было {SizeFormatter.Format(original)}, −{ratio:F0} %)";
+        return Strings.Format_Dialog_Archive_ResultSummary(SizeFormatter.Format(compressed), SizeFormatter.Format(original), ratio.ToString("F0"));
     }
 
     private void ExecuteZip(IProgress<ArchiveStageUpdate> stage, CancellationToken token)
@@ -114,8 +114,8 @@ public sealed partial class ArchiveProgressDialogViewModel
         if (content.Unreadable.Count > 0)
         {
             _unreadableIssue = content.Unreadable.Count > 1
-                ? $"не прочитано каталогов: {content.Unreadable.Count}, первый «{content.Unreadable[0]}»"
-                : $"не прочитан каталог «{content.Unreadable[0]}»";
+                ? Strings.Format_Dialog_Archive_UnreadableMany(content.Unreadable.Count, content.Unreadable[0])
+                : Strings.Format_Dialog_Archive_UnreadableOne(content.Unreadable[0]);
         }
 
         var stats = _service.ZipFiles(_request.SourcePath, content, _request.TargetPath, _request.Level, _packProgress, token);
@@ -182,7 +182,7 @@ public sealed partial class ArchiveProgressDialogViewModel
         {
             _logger.ArchiveVerifyFailed(_request.TargetPath, reason);
             _service.SafeDelete(_request.TargetPath);
-            throw new InvalidOperationException($"Архив не прошёл проверку ({reason}); оригинал не тронут.");
+            throw new InvalidOperationException(Strings.Format_Dialog_Archive_VerifyFailedThrow(reason));
         }
 
         void BeginCoverage()

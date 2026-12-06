@@ -639,4 +639,76 @@ internal static partial class AppLog
 
     [LoggerMessage(EventId = 2414, Level = LogLevel.Information, Message = "dotnet clean finished: outcome {Outcome}, exit code {ExitCode}, log {LogPath}")]
     public static partial void DotNetCleanFinished(this ILogger logger, string outcome, int? exitCode, string logPath);
+
+    [LoggerMessage(EventId = 1450, Level = LogLevel.Information, Message = "Automatic updates are unavailable for this build; background checks are disabled")]
+    public static partial void UpdateBackgroundUnsupported(this ILogger logger);
+
+    [LoggerMessage(EventId = 1451, Level = LogLevel.Debug, Message = "The background update check token was already disposed")]
+    public static partial void UpdateBackgroundTokenDisposed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1452, Level = LogLevel.Debug, Message = "The background update check loop stopped")]
+    public static partial void UpdateBackgroundLoopStopped(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1453, Level = LogLevel.Debug, Message = "Update check skipped while the first-run card is open")]
+    public static partial void UpdateBackgroundWelcome(this ILogger logger);
+
+    [LoggerMessage(EventId = 1454, Level = LogLevel.Debug, Message = "Automatic update checks are disabled in settings")]
+    public static partial void UpdateBackgroundDisabled(this ILogger logger);
+
+    [LoggerMessage(EventId = 1455, Level = LogLevel.Debug, Message = "Update check skipped: build {Kind} cannot update now")]
+    public static partial void UpdateBackgroundUnavailable(this ILogger logger, KeepShell.Updates.UpdateKind kind);
+
+    [LoggerMessage(EventId = 1456, Level = LogLevel.Debug, Message = "The background update check was cancelled")]
+    public static partial void UpdateBackgroundCancelled(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1457, Level = LogLevel.Error, Message = "The background update check stopped on error")]
+    public static partial void UpdateBackgroundFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1458, Level = LogLevel.Debug, Message = "The update download cancellation token was already disposed")]
+    public static partial void UpdateDownloadTokenDisposed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1459, Level = LogLevel.Debug, Message = "The update download token was already disposed before cancellation")]
+    public static partial void UpdateDownloadCancelTokenDisposed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1460, Level = LogLevel.Debug, Message = "The update download token was already disposed before the view model was closed")]
+    public static partial void UpdateDownloadClosingTokenDisposed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1470, Level = LogLevel.Information, Message = "Restarting as administrator according to startup settings")]
+    public static partial void AppRestartingElevated(this ILogger logger);
+
+    [LoggerMessage(EventId = 1471, Level = LogLevel.Information, Message = AppInfo.SessionStartMarker + "...")]
+    public static partial void AppSessionStarted(this ILogger logger);
+
+    [LoggerMessage(EventId = 1472, Level = LogLevel.Critical, Message = "SpaceSnoop.Wpf failed to start")]
+    public static partial void AppStartupFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1473, Level = LogLevel.Error, Message = "Could not reconnect the user's network drives in the administrator session")]
+    public static partial void AppDriveRestoreFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1474, Level = LogLevel.Information, Message = "Started with administrator rights: {Elevated}")]
+    public static partial void AppElevationState(this ILogger logger, bool elevated);
+
+    [LoggerMessage(EventId = 1475, Level = LogLevel.Information, Message = "The user declined elevation at startup; continuing without administrator rights")]
+    public static partial void AppElevationDeclined(this ILogger logger);
+
+    [LoggerMessage(EventId = 1476, Level = LogLevel.Information, Message = "First run: showed the welcome card in place of the administrator prompt")]
+    public static partial void AppElevationWelcome(this ILogger logger);
+
+    [LoggerMessage(EventId = 1477, Level = LogLevel.Information, Message = "The warning about starting without administrator rights is disabled in settings")]
+    public static partial void AppElevationPromptDisabled(this ILogger logger);
+
+    [LoggerMessage(EventId = 1478, Level = LogLevel.Error, Message = "Could not show the administrator prompt")]
+    public static partial void AppElevationPromptFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1479, Level = LogLevel.Critical, Message = "Could not render the gallery")]
+    public static partial void AppGalleryFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1480, Level = LogLevel.Critical, Message = "Scheduled sync failed to start")]
+    public static partial void AppScheduledSyncFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1481, Level = LogLevel.Critical, Message = "Unhandled application domain exception")]
+    public static partial void AppUnhandledDomainException(this ILogger logger, Exception? exception);
+
+    [LoggerMessage(EventId = 1482, Level = LogLevel.Error, Message = "Unhandled UI thread exception")]
+    public static partial void AppUnhandledUiException(this ILogger logger, Exception exception);
 }
