@@ -149,8 +149,9 @@ public sealed partial class DotNetCleanViewModel : ObservableObject
             var lines = (ResultText ?? string.Empty).Split('\n')
                 .Where(line => line.Contains(": error ", StringComparison.OrdinalIgnoreCase)
                     || line.TrimStart().StartsWith("error ", StringComparison.OrdinalIgnoreCase)
-                    #pragma warning disable KSL005
-                || line.Contains(": ошибка ", StringComparison.OrdinalIgnoreCase))
+                    // This marker comes from dotnet/MSBuild output on Russian Windows.
+#pragma warning disable KSL005
+                    || line.Contains(": ошибка ", StringComparison.OrdinalIgnoreCase))
 #pragma warning restore KSL005
                 .Take(8)
                 .ToArray();

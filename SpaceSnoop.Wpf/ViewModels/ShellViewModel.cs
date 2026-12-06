@@ -7,6 +7,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 {
     private static readonly Dictionary<string, string> LegacyTitleToKey = new(StringComparer.OrdinalIgnoreCase)
     {
+        // Older settings saved the Russian section title in LastPage.
 #pragma warning disable KSL005
         ["Сканирование"] = SectionKey.Scan,
         ["Синхронизация"] = SectionKey.Sync,
