@@ -23,7 +23,7 @@ public static class AppInfo
     public const string GalleryArgument = "--gallery";
 
     public const string DeletionLogFileName = "deleted.txt";
-    public const string SyncLogFileName = "sync-log.txt";
+    public const string SyncLogFileName = "sync-log.jsonl";
 
     public static string InformationalVersion { get; } = ResolveInformationalVersion();
 

@@ -144,7 +144,7 @@
                 <StackPanel>
                     <TextBlock Text="История прогонов"
                                Style="{StaticResource Form.SectionTitle}" />
-                    <TextBlock Text="Последние записи журнала автосинхронизации (sync-log.txt)."
+                    <TextBlock Text="Последние записи журнала автосинхронизации."
                                Style="{StaticResource Form.Hint}" />
 
                     <TextBlock Text="Прогонов ещё не было."

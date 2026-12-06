@@ -238,14 +238,19 @@ public sealed partial class ScheduleViewModel : ObservableObject, IPageHeader, I
     {
         History.Clear();
 
-        var lines = SyncLog.ReadTail(
-            static line => SyncLog.MatchesOrigin(line, SyncLogOrigin.Scheduled),
+        var runs = SyncLog.ReadTail(
+            AppStorage.DataDirectory,
+            SyncLogOrigin.Scheduled,
             40,
             _logger);
 
-        foreach (var line in lines)
+        foreach (var run in runs)
         {
-            History.Add(new(line, SyncLog.LineHasErrors(line)));
+            var name = string.IsNullOrEmpty(run.Name) ? string.Empty : $" [{run.Name}]";
+            var verify = SyncPlanNarrative.DescribeVerify(run.Verify, run.MismatchCount);
+            var cancelled = run.Cancelled ? ", отменено" : string.Empty;
+            var text = $"[{run.Timestamp:yyyy-MM-dd HH:mm:ss}] Автосинхронизация{name}: {run.SuccessCount} успешно, {run.ErrorCount} ошибок{verify}{cancelled}";
+            History.Add(new(text, run.HasErrors));
         }
 
         OnPropertyChanged(nameof(HasHistory));
