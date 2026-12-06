@@ -5,7 +5,7 @@ public static class Plural
     public static string Word(long count, string forms)
     {
         var words = forms.Split('|');
-        return KeepShell.Localization.UiLanguage.IsRussian
+        return KeepShell.Localization.UiLanguage.Culture.TwoLetterISOLanguageName == "ru"
             ? Word(count, words[0], words[1], words[2])
             : words[count is 1 or -1 ? 0 : 1];
     }

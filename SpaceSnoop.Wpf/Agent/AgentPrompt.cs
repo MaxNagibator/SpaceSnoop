@@ -10,7 +10,7 @@ public static class AgentPrompt
 
     private const string ServerPrefix = $"{ServerName}_";
 
-    private static string ReplyLanguage => KeepShell.Localization.UiLanguage.IsRussian ? "Russian" : "English";
+    private static string ReplyLanguage => KeepShell.Localization.UiLanguage.Culture.EnglishName;
 
     private static string Common => $"""
         Your name is Shnyr, and the user in the window addresses you by name.

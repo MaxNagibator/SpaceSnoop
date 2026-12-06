@@ -257,10 +257,10 @@ public partial class App : Application
                 UiLanguage.Initialize(_settings?.GetEnum(SettingsKeys.UiLanguage, AppLanguage.System) ?? AppLanguage.System);
             }
 
-            LogTranslations.Register(static (category, eventId) =>
+            LogTranslations.Register(static (culture, category, eventId) =>
                 category.StartsWith("SpaceSnoop.", StringComparison.Ordinal)
-                    ? Localization.CompiledLogTemplates.Find(typeof(AppLog).FullName!, eventId)
-                      ?? Core.Localization.CompiledLogTemplates.Find(typeof(CoreLog).FullName!, eventId)
+                    ? Localization.CompiledLogTemplates.Find(culture, typeof(AppLog).FullName!, eventId)
+                      ?? Core.Localization.CompiledLogTemplates.Find(culture, typeof(CoreLog).FullName!, eventId)
                     : null);
             AppResources.InstallInto(this);
             ToolTipOwnerWatch.Install();

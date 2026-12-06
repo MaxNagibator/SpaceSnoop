@@ -11,13 +11,13 @@ internal sealed class LocalizedReleaseSource(GitHubReleaseSource source) : IRele
     public async Task<ReleaseInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken)
     {
         var release = await source.GetLatestReleaseAsync(cancellationToken).ConfigureAwait(false);
-        return release is null || UiLanguage.IsRussian ? release : AddEnglishNotes(release);
+        return release is null || UiLanguage.Culture.TwoLetterISOLanguageName == "ru" ? release : AddEnglishNotes(release);
     }
 
     public async Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int limit, CancellationToken cancellationToken)
     {
         var releases = await source.GetReleasesAsync(limit, cancellationToken).ConfigureAwait(false);
-        return UiLanguage.IsRussian ? releases : releases.Select(AddEnglishNotes).ToArray();
+        return UiLanguage.Culture.TwoLetterISOLanguageName == "ru" ? releases : releases.Select(AddEnglishNotes).ToArray();
     }
 
     public Task<string?> DownloadTextAsync(string url, CancellationToken cancellationToken) =>
