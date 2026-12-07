@@ -140,6 +140,6 @@ dotnet run --project SpaceSnoop.Wpf/SpaceSnoop.Wpf.csproj --no-restore
 
 ---
 
-[Что нового](CHANGELOG.md) · [Подробное руководство](GUIDE.md) · [Галерея всех экранов](assets/screenshots/README.md) · [Сообщить о проблеме](https://github.com/MaxNagibator/SpaceSnoop/issues)
+[Что нового](CHANGELOG.md) · [Подробное руководство](GUIDE.md) · [Галерея всех экранов](assets/screenshots/README.md) · [Перевести на свой язык](TRANSLATING.ru.md) · [Сообщить о проблеме](https://github.com/MaxNagibator/SpaceSnoop/issues)
 
 *Твой диск что-то скрывает. Пора пошнырять.*
