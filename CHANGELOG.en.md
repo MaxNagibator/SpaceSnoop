@@ -1,5 +1,25 @@
 ﻿# What's new
 
+## 2.8.95
+
+### Interface language
+
+- The interface is available in English: choose the language in the appearance settings, and it applies after a restart.
+- Counted words follow the plural rules of the selected language, and file sizes use its format.
+
+### Logs
+
+- The logs page can open older log files with filters and paging.
+- The logs page header is more compact.
+- Log files are always written in English, and translations appear only on the logs page.
+- The sync journal uses a new format, and the schedule still shows the history of earlier runs.
+
+### Minor changes
+
+- The window title and taskbar show the app version.
+- Interface icons use less memory.
+- About no longer shows the raw download table from the release description.
+
 ## 2.8.94
 
 ### Updates
