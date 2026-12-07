@@ -283,7 +283,7 @@ jobs:
           COMMIT_COUNT=$(printf '%s' "$COMMITS" | grep -c '^- ' || true)
 
           {
-            sed -e "s|__VERSION__|$VERSION|g" -e "s|__REPO__|$REPO|g" -e "s|__SLUG__|$SLUG|g" .github/release-body.md
+            sed -e '1s/^\xEF\xBB\xBF//' -e "s|__VERSION__|$VERSION|g" -e "s|__REPO__|$REPO|g" -e "s|__SLUG__|$SLUG|g" .github/release-body.md
             echo
             echo "## Изменения"
             echo
