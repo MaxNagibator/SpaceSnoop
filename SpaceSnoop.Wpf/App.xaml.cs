@@ -272,11 +272,6 @@ public partial class App : Application
             return;
         }
 
-        if (isFinalizeUpdate)
-        {
-            FinalizeUpdate();
-        }
-
         if (syncIndex >= 0)
         {
             SkipUpdateOnExit();
@@ -351,6 +346,10 @@ public partial class App : Application
             {
                 var window = _services.GetRequiredService<MainWindow>();
                 MainWindow = window;
+                if (isFinalizeUpdate)
+                {
+                    KeepShell.Updates.Wpf.UpdateWindowFinalizer.OnFirstRender(window, _services.GetRequiredService<IUpdateEnvironment>(), _logger);
+                }
                 window.Show();
 
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -411,28 +410,6 @@ public partial class App : Application
 
         _logging?.Dispose();
         base.OnExit(e);
-    }
-
-    private void FinalizeUpdate()
-    {
-        var executablePath = Environment.ProcessPath;
-
-        if (string.IsNullOrEmpty(executablePath) || _logging is null)
-        {
-            return;
-        }
-
-        try
-        {
-            UpdateFinalizer.Run(
-                UpdateEnvironment.GetStagingDirectory(executablePath),
-                executablePath,
-                _logging.CreateLogger<App>());
-        }
-        catch (Exception ex)
-        {
-            _logging.CreateLogger<App>().UpdateFinalizeFailed(ex);
-        }
     }
 
     private void StopBackgroundUpdates(ServiceProvider services)
