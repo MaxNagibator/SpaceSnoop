@@ -1,7 +1,5 @@
-﻿using KeepShell.Services;
-using KeepShell.Updates;
+﻿using KeepShell.Updates;
 using KeepShell.Updates.Wpf;
-using MahApps.Metro.IconPacks;
 
 namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
@@ -123,16 +121,10 @@ public sealed partial class UpdateSettingsSectionViewModel
         var candidate = Candidate;
         var pending = Pending;
 
-        if (candidate is null && pending is null)
-        {
-            return;
-        }
-
-        var versionText = pending?.Version ?? candidate!.Version.ToString();
         var isPrepared = pending is not null
             && (candidate is null || string.Equals(pending.Version, candidate.Version.ToString(), StringComparison.Ordinal));
 
-        if (!await ConfirmInstallAsync(candidate, versionText, isPrepared).ConfigureAwait(true))
+        if (!await ConfirmInstallAsync(candidate, pending, isPrepared).ConfigureAwait(true))
         {
             return;
         }
@@ -148,43 +140,26 @@ public sealed partial class UpdateSettingsSectionViewModel
         await DownloadAndApplyAsync().ConfigureAwait(true);
     }
 
-    private async Task<bool> ConfirmInstallAsync(UpdateCandidate? candidate, string versionText, bool isPrepared)
+    private async Task<bool> ConfirmInstallAsync(UpdateCandidate? candidate, PendingUpdate? pending, bool isPrepared)
     {
-        if (candidate is not null)
+        if (candidate is null)
         {
-            var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-                candidate,
-                Environment.CurrentVersion,
-                UpdateDeliveryMode.SingleFileSwap,
-                isPrepared);
-
-            if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
-            {
-                return false;
-            }
-
-            if (dialog.ChosenAction == UpdateDetailsAction.OpenReleasePage)
-            {
-                _launcher.Open(candidate.NotesUrl);
-                return false;
-            }
-
-            return dialog.ChosenAction == UpdateDetailsAction.Install;
+            return pending is not null && await _dialogs.ShowAsync(UpdatePresentation.ConfirmReady(pending)).ConfigureAwait(true);
         }
 
-        var confirm = new ConfirmDialogViewModel(
-            Strings.UpdateBanner_ConfirmTitle,
-            PackIconLucideKind.Download,
-            [
-                new ConfirmTextLine(Strings.Format_UpdateBanner_ConfirmReadyLine(versionText)),
-                new ConfirmTextLine(Strings.UpdateBanner_ConfirmRestartLine),
-            ],
-            [
-                new(Strings.UpdateBanner_ConfirmNotNow, ConfirmChoiceKind.Dismissive),
-                new(Strings.Settings_Update_ActionInstallNow, ConfirmChoiceKind.Primary),
-            ]);
+        var dialog = UpdatePresentation.CreateDetails(candidate, Environment.CurrentVersion, isPrepared);
+        if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
+        {
+            return false;
+        }
 
-        return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
+        if (dialog.ChosenAction == UpdateDetailsAction.OpenReleasePage)
+        {
+            _launcher.Open(candidate.NotesUrl);
+            return false;
+        }
+
+        return dialog.ChosenAction == UpdateDetailsAction.Install;
     }
 
     private async Task DownloadAndApplyAsync()

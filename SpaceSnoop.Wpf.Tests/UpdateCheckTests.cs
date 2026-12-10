@@ -20,6 +20,17 @@ namespace SpaceSnoop.Wpf.Tests;
 [TestFixture]
 public class UpdateCheckTests
 {
+    [TestCase("2.8", "2.8.0")]
+    [TestCase("2.8.95", "2.8.95")]
+    [TestCase("2.8.95.0", "2.8.95")]
+    public void Подтверждение_установки_показывает_три_части_сохранённой_версии(string storedVersion, string expected)
+    {
+        var pending = new PendingUpdate(storedVersion, string.Empty, string.Empty, string.Empty);
+        var confirm = UpdatePresentation.ConfirmReady(pending);
+
+        Assert.That(confirm.Lines[0].PlainText, Is.EqualTo(Strings.Format_UpdateBanner_ConfirmReadyLine(expected)));
+    }
+
     [TestCase("v2.8.94", "MaxNagibator/SpaceSnoop", false, true)]
     [TestCase("v2.8.94", "TheVSAKeeper/SpaceSnoop", false, true)]
     [TestCase("v2.8.85", "MaxNagibator/SpaceSnoop", false, false)]
@@ -290,7 +301,7 @@ public class UpdateCheckTests
             {
                 Assert.That(found, Is.True);
                 Assert.That(banner.IsPillVisible, Is.True);
-                Assert.That(banner.PillText, Is.EqualTo(Strings.Format_UpdateBanner_Available(new Version(9, 9, 0, 0))));
+                Assert.That(banner.PillText, Is.EqualTo(Strings.Format_UpdateBanner_Available("9.9.0")));
             }
 
             await banner.PrimaryActionCommand.ExecuteAsync(null);
@@ -357,7 +368,7 @@ public class UpdateCheckTests
                 WaitOnDownload = true,
             };
 
-            var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, exePath, "x64");
+            var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93, 0), 10, exePath, "x64");
             ISettingsStore store = new MemorySettings();
             var options = UpdateSetup.CreateOptions();
             var keys = UpdateSetup.SettingsKeys;
@@ -410,6 +421,8 @@ public class UpdateCheckTests
             updateSettings.Save();
 
             await coordinator.CheckAsync(manual: true, CancellationToken.None);
+            Assert.That(section.CurrentVersionText, Is.EqualTo(Strings.Format_Settings_Update_CurrentVersion("2.8.93", 10)));
+            Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusAvailable("9.9.0")));
             var installTask = section.InstallUpdateCommand.ExecuteAsync(null);
             await source.DownloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -569,6 +582,7 @@ public class UpdateCheckTests
             {
                 Assert.That(coordinator.Pending, Is.Not.Null);
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
+                Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusPendingExit("9.9.0")));
                 Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             }
         }

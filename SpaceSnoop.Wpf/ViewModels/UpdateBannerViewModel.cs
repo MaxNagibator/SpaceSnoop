@@ -1,7 +1,6 @@
 ﻿using KeepShell.Services;
 using KeepShell.Updates;
 using KeepShell.Updates.Wpf;
-using MahApps.Metro.IconPacks;
 using System.ComponentModel;
 
 namespace SpaceSnoop.Wpf.ViewModels;
@@ -45,7 +44,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
     {
         UpdateStage.Downloading => Strings.Format_UpdateBanner_Downloading(Progress),
         UpdateStage.ReadyToApply => Strings.UpdateBanner_ReadyToApply,
-        UpdateStage.Available when Coordinator.Candidate is { } candidate => Strings.Format_UpdateBanner_Available(candidate.Version),
+        UpdateStage.Available when Coordinator.Candidate is { } candidate => Strings.Format_UpdateBanner_Available(UpdatePresentation.DisplayVersion(candidate.Version)),
         _ => string.Empty,
     };
 
@@ -84,11 +83,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
     protected override async Task ShowNotesAsync(UpdateCandidate candidate, CancellationToken cancellationToken)
     {
         var isReady = Stage == UpdateStage.ReadyToApply && Coordinator.Pending is not null;
-        var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-            candidate,
-            _environment.CurrentVersion,
-            UpdateDeliveryMode.SingleFileSwap,
-            isReady);
+        var dialog = UpdatePresentation.CreateDetails(candidate, _environment.CurrentVersion, isReady);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
@@ -139,10 +134,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return true;
         }
 
-        var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-            candidate,
-            _environment.CurrentVersion,
-            UpdateDeliveryMode.SingleFileSwap);
+        var dialog = UpdatePresentation.CreateDetails(candidate, _environment.CurrentVersion);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
@@ -165,19 +157,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return true;
         }
 
-        var confirm = new ConfirmDialogViewModel(
-            Strings.UpdateBanner_ConfirmTitle,
-            PackIconLucideKind.Download,
-            [
-                new ConfirmTextLine(Strings.Format_UpdateBanner_ConfirmReadyLine(pending.Version)),
-                new ConfirmTextLine(Strings.UpdateBanner_ConfirmRestartLine),
-            ],
-            [
-                new(Strings.UpdateBanner_ConfirmNotNow, ConfirmChoiceKind.Dismissive),
-                new(Strings.Settings_Update_ActionInstallNow, ConfirmChoiceKind.Primary),
-            ]);
-
-        return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
+        return await _dialogs.ShowAsync(UpdatePresentation.ConfirmReady(pending)).ConfigureAwait(true);
     }
 
     protected override void OnDownloadReady(PendingUpdate pending)

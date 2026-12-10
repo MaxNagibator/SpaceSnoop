@@ -31,18 +31,15 @@ public partial class BindingSmokeTests
             preferences.FontScale = fontScale;
 
             var candidate = new UpdateCandidate(
-                new Version(99, 9, 0),
-                "v99.9.0",
+                new Version(99, 9, 0, 0),
+                "v99.9.0.0",
                 new UpdateVariant(UpdateKind.SingleFile, "x64", false, 10, "SpaceSnoop-v99.9.0.exe", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 1024),
                 "https://github.com/x/y/releases/download/v99.9.0/SpaceSnoop-v99.9.0.exe",
                 "https://github.com/x/y/releases/tag/v99.9.0",
                 string.Empty,
                 GalleryFixtures.Changelog());
 
-            var updateDialog = UpdateDetailsDialogViewModel.ForCandidate(
-                candidate,
-                new Version(2, 8, 93),
-                UpdateDeliveryMode.SingleFileSwap);
+            var updateDialog = UpdatePresentation.CreateDetails(candidate, new Version(2, 8, 93, 0));
 
             Assert.That(_shell.TryNavigate(SectionKey.About), Is.True, "Страница «О программе» не открылась.");
             Settle();
@@ -73,6 +70,8 @@ public partial class BindingSmokeTests
             {
                 Assert.That(scrollViewers, Has.Length.EqualTo(1), "На странице «О программе» остался вложенный ScrollViewer.");
                 Assert.That(changelogCard, Is.Not.Null);
+                Assert.That(updateDialog.Summary, Does.Contain("99.9.0").And.Contain("2.8.93")
+                    .And.Not.Contain("99.9.0.0").And.Not.Contain("2.8.93.0"));
                 Assert.That(choiceCaptions, Is.EqualTo(["Не сейчас", "Открыть на GitHub", "Обновить"]));
                 Assert.That(_shell.CurrentSectionKey, Is.EqualTo(SectionKey.Cleanup));
                 Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
