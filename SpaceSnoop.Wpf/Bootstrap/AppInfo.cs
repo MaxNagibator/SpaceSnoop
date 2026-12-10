@@ -27,7 +27,8 @@ public static class AppInfo
 
     public static string InformationalVersion { get; } = ResolveInformationalVersion();
 
-    public static string Version { get; } = BuildStamp.Trim(InformationalVersion);
+    public static string Version { get; } = KeepShell.Updates.UpdateVersioning.FormatForDisplay(
+        KeepShell.Updates.UpdateEnvironment.ResolveCurrentVersion(typeof(AppInfo).Assembly));
 
     private static string ResolveInformationalVersion()
     {

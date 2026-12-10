@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="GitHubRepository" Value="$(GitHubRepository)" />
+    <AssemblyMetadata Include="KeepShellThreePartReleaseVersions" Value="true" />
     <AssemblyMetadata Condition="'$(KeepShellUpdateKind)' != ''" Include="KeepShellUpdateKind" Value="$(KeepShellUpdateKind)" />
     <AssemblyMetadata Condition="'$(SelfContained)' != ''" Include="KeepShellSelfContained" Value="$(SelfContained)" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
@@ -41,11 +42,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpaceSnoop.Core\SpaceSnoop.Core.csproj" />
-    <PackageReference Include="KeepShell" Version="0.1.440" />
-    <PackageReference Include="KeepShell.Agents" Version="0.1.440" />
-    <PackageReference Include="KeepShell.Automation" Version="0.1.440" />
-    <PackageReference Include="KeepShell.Updates" Version="0.1.440" />
-    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.440" />
+    <PackageReference Include="KeepShell" Version="0.1.449" />
+    <PackageReference Include="KeepShell.Agents" Version="0.1.449" />
+    <PackageReference Include="KeepShell.Automation" Version="0.1.449" />
+    <PackageReference Include="KeepShell.Updates" Version="0.1.449" />
+    <PackageReference Include="KeepShell.Updates.Wpf" Version="0.1.449" />
   </ItemGroup>
 
   <ItemGroup>

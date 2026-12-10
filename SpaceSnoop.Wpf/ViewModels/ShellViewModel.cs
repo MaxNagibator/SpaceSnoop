@@ -82,6 +82,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         UpdateSettingsSectionViewModel? updateSettings = null)
         : base(modal)
     {
+        AppVersion = AppInfo.Version;
         _scan = scan;
         _cleanup = cleanup;
         _sync = sync;

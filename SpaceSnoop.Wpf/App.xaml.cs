@@ -472,9 +472,7 @@ public partial class App : Application
             }
 
             return UpdateApplier.TryApplyPending(
-                environment.StagingDirectory,
-                executablePath,
-                environment.CurrentVersion,
+                environment,
                 new ProcessRelauncher(_logging.LoggerFactory.CreateLogger<ProcessRelauncher>()),
                 _logging.CreateLogger<App>());
         }
