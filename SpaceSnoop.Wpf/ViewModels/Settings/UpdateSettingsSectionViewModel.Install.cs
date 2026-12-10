@@ -147,7 +147,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             return pending is not null && await _dialogs.ShowAsync(UpdatePresentation.ConfirmReady(pending)).ConfigureAwait(true);
         }
 
-        var dialog = UpdatePresentation.CreateDetails(candidate, Environment.CurrentVersion, isPrepared);
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, Environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap, isPrepared);
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
             return false;

@@ -334,6 +334,8 @@ public partial class App : Application
             FontScaleManager.Initialize(settings.GetDouble(SettingsKeys.FontScale, FontScaleManager.DefaultScale));
             DirectWriteFontPin.PinSystemFonts();
 
+            ViewLocator.InstallIntoApplication();
+
             _logger.AppSessionStarted();
 
             splash = new(AppInfo.Name, AppInfo.Version, Strings.Format_App_SplashStarting(AppInfo.Name), 2, _logging.CreateLogger<StartupSplash>());
@@ -341,8 +343,6 @@ public partial class App : Application
             using (splash.StartSpan(Strings.App_SplashPrepareServices))
             {
                 _services = ConfigureServices(settings, _logging);
-                // Регистрация служб загружает KeepShell.Updates.Wpf и добавляет его диалог в ViewLocator.
-                ViewLocator.InstallIntoApplication();
             }
 
             ReportSettingsWriteFailures(settings, _services);
@@ -630,9 +630,9 @@ public partial class App : Application
 
                 ThemeManager.Apply(AppThemes.LightKey);
                 FontScaleManager.Initialize(settings.GetDouble(SettingsKeys.FontScale, FontScaleManager.DefaultScale));
+                ViewLocator.InstallIntoApplication();
 
                 _services = ConfigureServices(settings, _logging!);
-                ViewLocator.InstallIntoApplication();
 
                 var logger = _logging!.CreateLogger<App>();
                 var host = GalleryHost.Create(_services, fixture, options, logger);

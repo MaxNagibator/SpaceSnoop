@@ -78,7 +78,7 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
         _logger = logger;
 
         _autoInstall = ApplyMode == UpdateApplyMode.Automatic;
-        CurrentVersionText = Strings.Format_Settings_Update_CurrentVersion(UpdatePresentation.DisplayVersion(Environment.CurrentVersion), Environment.RuntimeMajor);
+        CurrentVersionText = Strings.Format_Settings_Update_CurrentVersion(UpdateVersioning.FormatForDisplay(Environment.CurrentVersion), Environment.RuntimeMajor);
         _settingsStore.Changed += OnSettingsStoreChanged;
 
         RefreshRepositoryHint();
@@ -268,12 +268,12 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
         if (Pending is { } pending
             && (Candidate is null || string.Equals(pending.Version, Candidate.Version.ToString(), StringComparison.Ordinal)))
         {
-            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusPendingExit(UpdatePresentation.FormatStoredVersion(pending.Version)), StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusPendingExit(UpdateVersioning.FormatForDisplay(pending.Version)), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else if (Candidate is { } candidate)
         {
-            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusAvailable(UpdatePresentation.DisplayVersion(candidate.Version)), StatusSeverity.Success);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusAvailable(UpdateVersioning.FormatForDisplay(candidate.Version)), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();
         }
         else

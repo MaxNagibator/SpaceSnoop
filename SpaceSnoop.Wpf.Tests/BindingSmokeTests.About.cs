@@ -39,7 +39,7 @@ public partial class BindingSmokeTests
                 string.Empty,
                 GalleryFixtures.Changelog());
 
-            var updateDialog = UpdatePresentation.CreateDetails(candidate, new Version(2, 8, 93, 0));
+            var updateDialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, new Version(2, 8, 93, 0), UpdateDeliveryMode.SingleFileSwap);
 
             Assert.That(_shell.TryNavigate(SectionKey.About), Is.True, "Страница «О программе» не открылась.");
             Settle();

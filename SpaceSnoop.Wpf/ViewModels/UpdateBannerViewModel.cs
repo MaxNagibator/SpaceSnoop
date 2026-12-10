@@ -44,7 +44,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
     {
         UpdateStage.Downloading => Strings.Format_UpdateBanner_Downloading(Progress),
         UpdateStage.ReadyToApply => Strings.UpdateBanner_ReadyToApply,
-        UpdateStage.Available when Coordinator.Candidate is { } candidate => Strings.Format_UpdateBanner_Available(UpdatePresentation.DisplayVersion(candidate.Version)),
+        UpdateStage.Available when Coordinator.Candidate is { } candidate => Strings.Format_UpdateBanner_Available(UpdateVersioning.FormatForDisplay(candidate.Version)),
         _ => string.Empty,
     };
 
@@ -83,7 +83,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
     protected override async Task ShowNotesAsync(UpdateCandidate candidate, CancellationToken cancellationToken)
     {
         var isReady = Stage == UpdateStage.ReadyToApply && Coordinator.Pending is not null;
-        var dialog = UpdatePresentation.CreateDetails(candidate, _environment.CurrentVersion, isReady);
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, _environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap, isReady);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
@@ -134,7 +134,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return true;
         }
 
-        var dialog = UpdatePresentation.CreateDetails(candidate, _environment.CurrentVersion);
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, _environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
