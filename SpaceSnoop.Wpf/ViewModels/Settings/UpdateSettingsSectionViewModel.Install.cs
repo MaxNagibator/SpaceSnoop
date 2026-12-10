@@ -110,10 +110,7 @@ public sealed partial class UpdateSettingsSectionViewModel
     }
 
     [RelayCommand]
-    private async Task CancelDownloadAsync(CancellationToken cancellationToken)
-    {
-        await Coordinator.CancelPendingDownloadsAsync(cancellationToken).ConfigureAwait(true);
-    }
+    private Task CancelDownloadAsync(CancellationToken cancellationToken) => CancelInstallAsync(cancellationToken);
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private async Task InstallUpdateAsync()

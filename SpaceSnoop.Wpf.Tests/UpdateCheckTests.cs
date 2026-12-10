@@ -379,6 +379,15 @@ public class UpdateCheckTests
                 updateSettings,
                 env);
 
+            var dialogs = new NoopDialogs(show: vm =>
+            {
+                if (vm is UpdateDetailsDialogViewModel details)
+                {
+                    details.ChoosePrimaryCommand.Execute(null);
+                }
+
+                return true;
+            });
             using var section = new UpdateSettingsSectionViewModel(
                 updateSettings,
                 coordinator,
@@ -386,15 +395,7 @@ public class UpdateCheckTests
                 env,
                 store,
                 keys,
-                new NoopDialogs(show: vm =>
-                {
-                    if (vm is UpdateDetailsDialogViewModel details)
-                    {
-                        details.ChoosePrimaryCommand.Execute(null);
-                    }
-
-                    return true;
-                }),
+                dialogs,
                 new FakeUiDispatcher(),
                 new FakeShellLauncher(),
                 new FakeApplicationLifetime(),
@@ -426,10 +427,11 @@ public class UpdateCheckTests
             var installTask = section.InstallUpdateCommand.ExecuteAsync(null);
             await source.DownloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-            await section.CancelInstallAsync();
+            await section.CancelDownloadCommand.ExecuteAsync(null);
             await installTask;
 
-            Assert.That(coordinator.Stage, Is.Not.EqualTo(UpdateStage.Downloading));
+            Assert.That(dialogs.LastErrorMessage, Is.Null);
+            Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.Available));
             Assert.That(coordinator.Pending, Is.Null);
         }
         finally
