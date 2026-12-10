@@ -58,8 +58,6 @@ public partial class BindingSmokeTests
     private ShellViewModel _shell = null!;
     private GalleryFixture _fixture = null!;
 
-    public static IReadOnlyList<string> Pages => SectionKey.All;
-
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
@@ -1665,23 +1663,25 @@ public partial class BindingSmokeTests
         }
     }
 
-    [TestCaseSource(nameof(Pages))]
-    public void Разметка_страницы_не_теряет_биндинги(string page)
+    [Test]
+    public void Все_доступные_страницы_открываются_без_ошибок_привязки()
     {
-        Assert.That(_shell.TryNavigate(page), Is.True, $"Страница «{page}» не открылась.");
-
-        Settle();
-
-        var model = _shell.Selected!.Content;
-        AssertScreenView(_window, model is DeferredPage deferred ? deferred.Content : model!);
+        ScreenCoverage.VerifyPages(_host, _shell, page => Assert.That(_shell.TryNavigate(page.Key), Is.True, page.Key),
+            model => model is DeferredPage deferred ? deferred.Content : model);
         Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
     }
 
-    [TestCaseSource(typeof(GalleryDialogs), nameof(GalleryDialogs.All))]
-    [TestCase("cleanup-progress")]
-    [TestCase("duplicate-progress")]
-    public void Первый_показ_диалога_создаёт_его_представление(string dialog)
+    [Test]
+    public void У_каждой_модели_диалога_проверен_первый_показ()
     {
+        var routes = GalleryDialogs.All.Concat(["cleanup-progress", "duplicate-progress", "update-details"]);
+        ScreenCoverage.VerifyDialogCoverage(routes.Select(ShowDialog).ToArray(), typeof(ConfirmDialogViewModel).Assembly,
+            typeof(KeepShell.Updates.Wpf.UpdateDetailsDialogViewModel).Assembly, typeof(ShellViewModelBase).Assembly);
+    }
+
+    private Type ShowDialog(string dialog)
+    {
+        Type? shown = null;
         ISettingsStore settings = new MemorySettings();
         settings.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
         SyncProfileStore.Save(settings, GalleryFixtures.Profiles(_fixture));
@@ -1695,7 +1695,11 @@ public partial class BindingSmokeTests
             var dispatcher = services.GetRequiredService<IUiDispatcher>();
             try
             {
-                if (dialog == "cleanup-progress")
+                if (dialog == "update-details")
+                {
+                    _ = modal.ShowAsync(KeepShell.Updates.Wpf.UpdateDetailsDialogViewModel.ForHistory(GalleryFixtures.Changelog()));
+                }
+                else if (dialog == "cleanup-progress")
                 {
                     _ = modal.ShowAsync(new CleanupProgressDialogViewModel(new([], 0, 0), services.GetRequiredService<CleanupService>(),
                         dispatcher, services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CleanupProgressDialogViewModel>>(),
@@ -1724,7 +1728,7 @@ public partial class BindingSmokeTests
 
                 host.Settle();
                 Assert.That(modal.Current, Is.Not.Null);
-                AssertScreenView(window, modal.Current!);
+                shown = ScreenCoverage.VerifyDialog(window, modal.Current!);
             }
             finally
             {
@@ -1736,14 +1740,7 @@ public partial class BindingSmokeTests
                 host.Settle();
             }
         });
-    }
-
-    private static void AssertScreenView(Window window, object model)
-    {
-        var shown = Descendants<FrameworkElement>(window).Any(element => element.IsVisible && ReferenceEquals(element.DataContext, model)
-            && element.GetType().GetInterfaces().Any(contract => contract.IsGenericType
-                && contract.GetGenericTypeDefinition() == typeof(IView<>) && contract.GetGenericArguments()[0].IsInstanceOfType(model)));
-        Assert.That(shown, Is.True, $"Отсутствует представление {model.GetType().Name}.");
+        return shown!;
     }
 
     [TestCase("scan", "Сколько ставить")]

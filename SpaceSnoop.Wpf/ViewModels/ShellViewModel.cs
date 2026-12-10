@@ -18,7 +18,6 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     private readonly NavigationItem _settingsItem;
 
-    private readonly Dictionary<string, NavigationItem> _sectionByKey;
 
     private readonly AgentPreferences _agent;
 
@@ -128,12 +127,6 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
         Sections.Add(performanceItem);
         Sections.Add(aboutItem);
 
-        _sectionByKey = new[]
-            {
-                scanItem, syncItem, overviewItem, scheduleItem, cleanupItem, _chatItem, logsItem, performanceItem, aboutItem, _settingsItem,
-            }
-            .ToDictionary(static item => item.Key, StringComparer.OrdinalIgnoreCase);
-
         _agent = agent;
         _agent.PropertyChanged += OnAgentPreferencesChanged;
         ApplyChatSection();
@@ -171,12 +164,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
             return false;
         }
 
-        if (!_sectionByKey.TryGetValue(ResolveAlias(sectionKey), out var item))
-        {
-            return false;
-        }
-
-        if (ReferenceEquals(item, _chatItem) && !Sections.Contains(_chatItem))
+        if (FindSectionByKey(sectionKey) is not { IsGroup: false } item)
         {
             return false;
         }
@@ -245,6 +233,8 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
         Selected = _settingsItem;
     }
+
+    protected override IEnumerable<NavigationItem> GetExtraNavigationItems() => [_settingsItem];
 
     private void OnScanPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -326,7 +316,7 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
 
     private NavigationItem? FindSectionByKey(string key)
     {
-        return _sectionByKey.GetValueOrDefault(ResolveAlias(key));
+        return FindByKey(ResolveAlias(key));
     }
 
     private string ResolveAlias(string key)
@@ -348,14 +338,14 @@ public sealed partial class ShellViewModel : ShellViewModelBase, IAppNavigator
             return null;
         }
 
-        if (_sectionByKey.TryGetValue(ResolveAlias(lastPage), out var item))
+        if (FindSectionByKey(lastPage) is { } item)
         {
             return item;
         }
 
         if (LegacyTitleToKey.TryGetValue(lastPage, out var legacyKey))
         {
-            return _sectionByKey.GetValueOrDefault(legacyKey);
+            return FindByKey(legacyKey);
         }
 
         return null;

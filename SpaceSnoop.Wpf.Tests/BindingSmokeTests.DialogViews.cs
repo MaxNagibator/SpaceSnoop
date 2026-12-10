@@ -1,4 +1,4 @@
-﻿using KeepShell.Services.Modal;
+﻿using KeepShell.Testing;
 using SpaceSnoop.Wpf.ViewModels.Dialogs;
 using System.Windows;
 
@@ -17,7 +17,6 @@ public partial class BindingSmokeTests
 
     private static IEnumerable<Type> DialogModels()
     {
-        return typeof(ConfirmDialogViewModel).Assembly.GetTypes()
-            .Where(static type => type.IsClass && !type.IsAbstract && typeof(IDialogViewModel).IsAssignableFrom(type));
+        return ScreenCoverage.DialogModels(typeof(ConfirmDialogViewModel).Assembly);
     }
 }
