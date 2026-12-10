@@ -91,7 +91,7 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
 
     public bool HasAction => Coordinator.IsUpdatable && (Candidate is not null || Pending is not null);
 
-    public string ActionText => (IsDownloading, Pending) switch
+    public string ActionText => (IsDownloading, Coordinator.PreparedUpdate) switch
     {
         (true, _) => Strings.Format_Settings_Update_ActionDownloading(Progress),
         (false, not null) => Strings.Settings_Update_ActionInstallNow,
@@ -265,8 +265,7 @@ public sealed partial class UpdateSettingsSectionViewModel : UpdateSettingsSecti
             return;
         }
 
-        if (Pending is { } pending
-            && (Candidate is null || string.Equals(pending.Version, Candidate.Version.ToString(), StringComparison.Ordinal)))
+        if (Coordinator.PreparedUpdate is { } pending)
         {
             (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_StatusPendingExit(UpdateVersioning.FormatForDisplay(pending.Version)), StatusSeverity.Success);
             InstallUpdateCommand.NotifyCanExecuteChanged();

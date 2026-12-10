@@ -438,8 +438,9 @@ public class UpdateCheckTests
         }
     }
 
-    [Test]
-    public async Task Фоновый_сервис_восстанавливает_подготовленное_обновление_и_отменяет_загрузку_при_остановке()
+    [TestCase("9.9.0")]
+    [TestCase("9.9.0.0")]
+    public async Task Восстановленный_выпуск_готов_к_установке_после_повторной_проверки(string storedVersion)
     {
         var tempDir = CreateTempDir();
         try
@@ -452,14 +453,22 @@ public class UpdateCheckTests
             await File.WriteAllBytesAsync(stagedPath, [3, 4]);
             PendingUpdateStore.Save(
                 stagingDir,
-                new PendingUpdate("9.9.0", stagedPath, exePath, Convert.ToHexStringLower(SHA256.HashData([3, 4]))),
+                new PendingUpdate(storedVersion, stagedPath, exePath, Convert.ToHexStringLower(SHA256.HashData([3, 4]))),
                 NullLogger.Instance);
 
             ISettingsStore store = new MemorySettings();
             var options = UpdateSetup.CreateOptions();
             var updateSettings = new SettingsStoreUpdateSettings(store, options, UpdateSetup.SettingsKeys);
             var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, exePath, "x64");
-            var source = new FakeReleaseSource([], "{}");
+            var manifest = new
+            {
+                version = "9.9.0",
+                variants = new[] { new { kind = "SingleFile", arch = "x64", selfContained = false, runtimeMajor = 10,
+                    asset = "SpaceSnoop-v9.9.0.exe", sha256 = Convert.ToHexStringLower(SHA256.HashData([3, 4])), size = 2 } },
+            };
+            var release = new ReleaseInfo("v9.9.0", "https://example.test/release", "", false, false,
+                [new("SpaceSnoop-v9.9.0.exe", "https://example.test/file", 2), new(ReleaseManifest.AssetName, "https://example.test/manifest", 1)]);
+            var source = new FakeReleaseSource([release], System.Text.Json.JsonSerializer.Serialize(manifest));
             var coordinator = new UpdateCoordinator(
                 new UpdateChecker(source, env, options.Check),
                 new SingleFileSwapInstaller(new UpdateDownloader(source), env),
@@ -480,9 +489,28 @@ public class UpdateCheckTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
-                Assert.That(coordinator.Pending?.Version, Is.EqualTo("9.9.0"));
+                Assert.That(coordinator.Pending?.Version, Is.EqualTo(storedVersion));
             }
 
+            string? action = null;
+            var lifetime = new FakeApplicationLifetime();
+            var dialogs = new NoopDialogs(show: vm =>
+            {
+                var details = (UpdateDetailsDialogViewModel)vm;
+                action = details.PrimaryActionText;
+                details.ChoosePrimaryCommand.Execute(null);
+                return true;
+            });
+            using var section = new UpdateSettingsSectionViewModel(updateSettings, coordinator, options, env, store,
+                UpdateSetup.SettingsKeys, dialogs, new FakeUiDispatcher(), new FakeShellLauncher(), lifetime,
+                NullLogger<UpdateSettingsSectionViewModel>.Instance);
+            Assert.That(await coordinator.CheckAsync(true, CancellationToken.None), Is.True);
+            Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusPendingExit("9.9.0")));
+            await section.InstallUpdateCommand.ExecuteAsync(null);
+            Assert.That(action, Is.EqualTo(UpdateDetailsDialogViewModel.ForCandidate(coordinator.Candidate!, env.CurrentVersion,
+                UpdateDeliveryMode.SingleFileSwap, true).PrimaryActionText));
+            Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
+            Assert.That(source.DownloadEntered.Task.IsCompleted, Is.False);
             await service.StopAsync();
         }
         finally

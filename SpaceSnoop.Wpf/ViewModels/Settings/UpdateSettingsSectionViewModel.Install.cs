@@ -118,13 +118,12 @@ public sealed partial class UpdateSettingsSectionViewModel
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private async Task InstallUpdateAsync()
     {
-        var candidate = Candidate;
-        var pending = Pending;
+        var candidate = Coordinator.Candidate;
+        var pending = Coordinator.PreparedUpdate;
+        var isPrepared = pending is not null;
 
-        var isPrepared = pending is not null
-            && (candidate is null || string.Equals(pending.Version, candidate.Version.ToString(), StringComparison.Ordinal));
-
-        if (!await ConfirmInstallAsync(candidate, pending, isPrepared).ConfigureAwait(true))
+        if (!await ConfirmInstallAsync(candidate, pending, isPrepared).ConfigureAwait(true)
+            || candidate != Coordinator.Candidate || pending != Coordinator.PreparedUpdate)
         {
             return;
         }

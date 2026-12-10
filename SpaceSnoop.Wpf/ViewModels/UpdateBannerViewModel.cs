@@ -82,7 +82,8 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
 
     protected override async Task ShowNotesAsync(UpdateCandidate candidate, CancellationToken cancellationToken)
     {
-        var isReady = Stage == UpdateStage.ReadyToApply && Coordinator.Pending is not null;
+        var prepared = Coordinator.PreparedUpdate;
+        var isReady = prepared is not null;
         var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, _environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap, isReady);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
@@ -96,7 +97,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return;
         }
 
-        if (dialog.ChosenAction != UpdateDetailsAction.Install)
+        if (dialog.ChosenAction != UpdateDetailsAction.Install || candidate != Coordinator.Candidate || prepared != Coordinator.PreparedUpdate)
         {
             return;
         }
@@ -182,7 +183,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
                 return;
             }
 
-            if (Coordinator.Pending is not null)
+            if (Coordinator.PreparedUpdate is not null)
             {
                 await ApplyCommand.ExecuteAsync(null).ConfigureAwait(true);
             }
