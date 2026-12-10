@@ -49,10 +49,11 @@ if ($PSCmdlet.ParameterSetName -eq 'Publish') {
                 $exe = Join-Path $output 'SpaceSnoop.Wpf.exe'
                 $digest = (Get-FileHash -LiteralPath $exe).Hash
                 $zip = Join-Path $destination "$stem.zip"
+                $temporaryZip = "$zip.$mutexName.tmp"
+                [IO.File]::Delete($temporaryZip)
                 $receipt = Join-Path $work.FullName 'archive.sha256'
                 if (!(Test-Path -LiteralPath $zip) -or !(Test-Path -LiteralPath $receipt) -or
                     [IO.File]::ReadAllText($receipt) -ne "$digest $((Get-FileHash -LiteralPath $zip).Hash) $stem") {
-                    $temporaryZip = "$zip.$([guid]::NewGuid().ToString('N')).tmp"
                     try {
                         $archive = [IO.Compression.ZipFile]::Open($temporaryZip, [IO.Compression.ZipArchiveMode]::Create)
                         try {
@@ -64,8 +65,9 @@ if ($PSCmdlet.ParameterSetName -eq 'Publish') {
                 }
                 if (!$portable) {
                     $download = Join-Path $destination "$stem.exe"
+                    $temporaryExe = "$download.$mutexName.tmp"
+                    [IO.File]::Delete($temporaryExe)
                     if (!(Test-Path -LiteralPath $download) -or (Get-FileHash -LiteralPath $download).Hash -ne $digest) {
-                        $temporaryExe = "$download.$([guid]::NewGuid().ToString('N')).tmp"
                         try {
                             [IO.File]::Copy($exe, $temporaryExe)
                             [IO.File]::Move($temporaryExe, $download, $true)
