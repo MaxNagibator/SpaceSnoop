@@ -9,4 +9,8 @@
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     <NuGetLockFilePath>$(BaseIntermediateOutputPath)packages.base-themes.lock.json</NuGetLockFilePath>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UseArtifactsOutput)' == 'true'">
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+    <NuGetLockFilePath>$(BaseIntermediateOutputPath)packages.publish.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
 </Project>

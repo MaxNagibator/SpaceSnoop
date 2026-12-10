@@ -88,16 +88,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - edition: SpaceSnoop
-            project: SpaceSnoop.Wpf/SpaceSnoop.Wpf.csproj
-            binary: SpaceSnoop.Wpf.exe
-            asset: SpaceSnoop
-            use_net11: false
-          - edition: SpaceSnoop-Net11
-            project: SpaceSnoop.Wpf/SpaceSnoop.Wpf.csproj
-            binary: SpaceSnoop.Wpf.exe
-            asset: SpaceSnoop-Net11
-            use_net11: true
+          - asset: SpaceSnoop
+            runtime: 10
+          - asset: SpaceSnoop-Net11
+            runtime: 11
 
     steps:
       - name: Checkout
@@ -119,49 +113,9 @@ jobs:
       - name: Verify lock files
         run: dotnet restore SpaceSnoop.sln --locked-mode
 
-      - name: Publish (framework-dependent)
-        run: >
-          dotnet publish ${{ matrix.project }}
-          --configuration Release
-          --runtime win-x64
-          --output .\publish\framework-dependent
-          -p:UseNet11=${{ matrix.use_net11 }}
-          -p:PublishSingleFile=true
-          -p:PublishReadyToRun=true
-          -p:Version=${{ needs.prepare.outputs.version }}
-          --no-self-contained
-
-      - name: Clean intermediate outputs before portable publish
+      - name: Publish and package both release variants
         shell: pwsh
-        run: Remove-Item -Recurse -Force SpaceSnoop.Core/obj, SpaceSnoop.Wpf/obj -ErrorAction SilentlyContinue
-
-      - name: Publish (portable / self-contained)
-        run: >
-          dotnet publish ${{ matrix.project }}
-          --configuration Release
-          --runtime win-x64
-          --output .\publish\portable
-          -p:UseNet11=${{ matrix.use_net11 }}
-          -p:PortableBuild=true
-          -p:PublishSingleFile=true
-          -p:PublishReadyToRun=true
-          -p:IncludeAllContentForSelfExtract=true
-          -p:Version=${{ needs.prepare.outputs.version }}
-          --self-contained
-
-      - name: Package artifacts
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $asset = "${{ matrix.asset }}"
-          $binary = "${{ matrix.binary }}"
-          $version = "${{ needs.prepare.outputs.version }}"
-
-          Move-Item ".\publish\framework-dependent\$binary" ".\dist\$asset-v$version.exe"
-          Compress-Archive -Path ".\dist\$asset-v$version.exe" -DestinationPath ".\dist\$asset-v$version.zip"
-
-          Move-Item ".\publish\portable\$binary" ".\publish\portable\$asset-v$version-portable.exe"
-          Compress-Archive -Path ".\publish\portable\$asset-v$version-portable.exe" -DestinationPath ".\dist\$asset-v$version-portable.zip"
+        run: ./.github/release-assets.ps1 -Runtime ${{ matrix.runtime }} -Version ${{ needs.prepare.outputs.version }} -Dist dist
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -196,62 +150,9 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Generate checksums
-        shell: bash
-        run: |
-          cd dist
-          sha256sum -- *.exe *.zip > SHA256SUMS.txt
-
-      - name: Build update manifest
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version }}"
-          cd dist
-
-          add_variant() {
-            local asset="$1" self_contained="$2" runtime_major="$3"
-            if [[ ! -f "$asset" ]]; then
-              echo "Отсутствует обязательный артефакт для update-manifest.json: $asset" >&2
-              exit 1
-            fi
-            local size
-            size=$(wc -c < "$asset" | tr -d '[:space:]')
-            if [[ ! "$size" =~ ^[0-9]+$ || "$size" -le 0 ]]; then
-              echo "Нулевой или некорректный размер артефакта $asset: $size" >&2
-              exit 1
-            fi
-            local sha256
-            sha256=$(awk -v target="$asset" '{ name = $2; sub(/^\*/, "", name); if (name == target) { print $1; exit } }' SHA256SUMS.txt)
-            if [[ ! "$sha256" =~ ^[0-9a-fA-F]{64}$ ]]; then
-              echo "Некорректный или отсутствующий SHA-256 в SHA256SUMS.txt для $asset: «$sha256»" >&2
-              exit 1
-            fi
-            jq -n \
-              --arg kind "SingleFile" \
-              --arg arch "x64" \
-              --argjson selfContained "$self_contained" \
-              --argjson runtimeMajor "$runtime_major" \
-              --arg asset "$asset" \
-              --arg sha256 "$sha256" \
-              --argjson size "$size" \
-              '{
-                kind: $kind,
-                arch: $arch,
-                selfContained: $selfContained,
-                runtimeMajor: $runtimeMajor,
-                asset: $asset,
-                sha256: $sha256,
-                size: $size
-              }'
-          }
-
-          {
-            add_variant "SpaceSnoop-v${VERSION}.exe" false 10
-            add_variant "SpaceSnoop-v${VERSION}-portable.zip" true 10
-            add_variant "SpaceSnoop-Net11-v${VERSION}.exe" false 11
-            add_variant "SpaceSnoop-Net11-v${VERSION}-portable.zip" true 11
-          } | jq -s --arg version "$VERSION" '{ version: $version, variants: . }' > update-manifest.json
+      - name: Generate checksums and update manifest
+        shell: pwsh
+        run: ./.github/release-assets.ps1 -Manifest -Version ${{ needs.prepare.outputs.version }} -Dist dist
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
