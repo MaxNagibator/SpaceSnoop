@@ -210,7 +210,7 @@ internal sealed class GalleryHost : IGalleryHost
         return $"{prefix}{ViewCapture.Slug(name)}{state}";
     }
 
-    private static async Task<bool> WaitForModalAsync(ModalHostViewModel modals, bool active)
+    internal static async Task<bool> WaitForModalAsync(ModalHostViewModel modals, bool active)
     {
         for (var attempt = 0; attempt < AppDefaults.GalleryModalAttempts; attempt++)
         {

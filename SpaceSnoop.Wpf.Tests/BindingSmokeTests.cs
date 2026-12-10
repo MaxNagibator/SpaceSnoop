@@ -1672,7 +1672,78 @@ public partial class BindingSmokeTests
 
         Settle();
 
+        var model = _shell.Selected!.Content;
+        AssertScreenView(_window, model is DeferredPage deferred ? deferred.Content : model!);
         Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
+    }
+
+    [TestCaseSource(typeof(GalleryDialogs), nameof(GalleryDialogs.All))]
+    [TestCase("cleanup-progress")]
+    [TestCase("duplicate-progress")]
+    public void Первый_показ_диалога_создаёт_его_представление(string dialog)
+    {
+        ISettingsStore settings = new MemorySettings();
+        settings.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
+        SyncProfileStore.Save(settings, GalleryFixtures.Profiles(_fixture));
+        using var services = App.ConfigureServices(settings, _logging);
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var modal = shell.Modal;
+        var window = services.GetRequiredService<MainWindow>();
+        using var host = VisualTestHost.Show(window);
+        VisualTestHost.Run(async () =>
+        {
+            var dispatcher = services.GetRequiredService<IUiDispatcher>();
+            try
+            {
+                if (dialog == "cleanup-progress")
+                {
+                    _ = modal.ShowAsync(new CleanupProgressDialogViewModel(new([], 0, 0), services.GetRequiredService<CleanupService>(),
+                        dispatcher, services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CleanupProgressDialogViewModel>>(),
+                        services.GetRequiredService<SpaceSnoop.Wpf.Diagnostics.PerformanceOperations>()));
+                }
+                else if (dialog == "duplicate-progress")
+                {
+                    var root = new DirectorySpace(_fixture.Left, null, default, default);
+                    _ = modal.ShowAsync(new DuplicateProgressDialogViewModel(new(root, DuplicateOptions.Default),
+                        services.GetRequiredService<DuplicateFinder>(), dispatcher,
+                        services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<DuplicateProgressDialogViewModel>>()));
+                }
+                else
+                {
+                    await GalleryHost.ArrangeAsync(services, _fixture);
+                    Assert.That(shell.TryNavigate(GalleryDialogs.Section(dialog)), Is.True);
+                    host.Settle();
+                    GalleryDialogs.Open(dialog, services, _fixture, modal);
+                }
+
+                Assert.That(await GalleryHost.WaitForModalAsync(modal, true), Is.True);
+                if (modal.Current is SpaceSnoop.Wpf.ViewModels.Schedule.BatchCreateProfilesDialogViewModel batch)
+                {
+                    await batch.PendingRebuild;
+                }
+
+                host.Settle();
+                Assert.That(modal.Current, Is.Not.Null);
+                AssertScreenView(window, modal.Current!);
+            }
+            finally
+            {
+                var current = modal.Current;
+                modal.RequestCancel();
+                await GalleryHost.WaitForModalAsync(modal, false);
+                (current as IDisposable)?.Dispose();
+                GalleryDialogs.Cleanup(dialog, services);
+                host.Settle();
+            }
+        });
+    }
+
+    private static void AssertScreenView(Window window, object model)
+    {
+        var shown = Descendants<FrameworkElement>(window).Any(element => element.IsVisible && ReferenceEquals(element.DataContext, model)
+            && element.GetType().GetInterfaces().Any(contract => contract.IsGenericType
+                && contract.GetGenericTypeDefinition() == typeof(IView<>) && contract.GetGenericArguments()[0].IsInstanceOfType(model)));
+        Assert.That(shown, Is.True, $"Отсутствует представление {model.GetType().Name}.");
     }
 
     [TestCase("scan", "Сколько ставить")]

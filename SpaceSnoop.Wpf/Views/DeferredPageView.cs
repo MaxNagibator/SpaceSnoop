@@ -2,13 +2,12 @@
 
 namespace SpaceSnoop.Wpf.Views;
 
-public sealed class DeferredPageView : ContentControl, IView<DeferredPage>
+public sealed class DeferredPageView : Decorator, IView<DeferredPage>
 {
     public DeferredPageView()
     {
-        Focusable = false;
-        HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        VerticalContentAlignment = VerticalAlignment.Stretch;
-        SetBinding(ContentProperty, new Binding(nameof(DeferredPage.Content)) { Mode = BindingMode.OneWay });
+        var screen = new KeepShell.Views.Controls.ScreenPresenter { Name = nameof(DeferredPageView) };
+        screen.SetBinding(ContentPresenter.ContentProperty, new Binding("DataContext.Content") { Source = this, Mode = BindingMode.OneWay });
+        Child = screen;
     }
 }
