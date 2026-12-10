@@ -346,10 +346,7 @@ public partial class App : Application
             {
                 var window = _services.GetRequiredService<MainWindow>();
                 MainWindow = window;
-                if (isFinalizeUpdate)
-                {
-                    KeepShell.Updates.Wpf.UpdateWindowFinalizer.OnFirstRender(window, _services.GetRequiredService<IUpdateEnvironment>(), _logger);
-                }
+                KeepShell.Updates.Wpf.UpdateWindowFinalizer.OnFirstRender(window, _services.GetRequiredService<IUpdateEnvironment>(), _logger);
                 window.Show();
 
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
