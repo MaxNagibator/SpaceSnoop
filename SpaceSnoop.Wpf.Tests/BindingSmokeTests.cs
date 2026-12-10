@@ -76,7 +76,6 @@ public partial class BindingSmokeTests
 
         AppThemes.Register(typeof(App).Assembly);
         ThemeManager.Apply(AppThemes.LightKey);
-        ViewLocator.InstallIntoApplication();
 
         _logging = KeepShellLogging.Bootstrap(
             new()
@@ -86,6 +85,7 @@ public partial class BindingSmokeTests
             });
 
         _services = App.ConfigureServices(settings, _logging);
+        ViewLocator.InstallIntoApplication();
         _shell = _services.GetRequiredService<ShellViewModel>();
         _window = _services.GetRequiredService<MainWindow>();
 
