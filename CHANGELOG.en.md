@@ -1,5 +1,15 @@
 ﻿# What's new
 
+## 2.8.96
+
+### Updates
+
+- The update dialog shows the release notes and installation options the first time it opens.
+- The banner and dialog display version numbers in X.Y.Z format.
+- Downloads started from Settings can be cancelled and retried.
+- The previous copy of the app is kept until the new version first displays its main window.
+- If Windows still has the previous copy open, the new window stays responsive while cleanup retries.
+
 ## 2.8.95
 
 ### Interface language
