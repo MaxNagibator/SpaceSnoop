@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 
 namespace SpaceSnoop.Wpf.Mcp;
@@ -15,7 +12,7 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
     private readonly ILogger<McpServerHost> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    private WebApplication? _app;
+    private McpHttpListener? _server;
     private volatile bool _disposed;
 
     [ObservableProperty]
@@ -76,11 +73,11 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
     private async Task ApplyCoreAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
+        var port = _preferences.Port;
 
         try
         {
             await StopCoreAsync().ConfigureAwait(false);
-
             if (_disposed || !_preferences.Enabled)
             {
                 LastError = null;
@@ -88,7 +85,6 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
             }
 
             var token = _preferences.Token.Trim();
-
             if (token.Length == 0)
             {
                 LastError = Strings.Mcp_Server_TokenMissing;
@@ -96,12 +92,36 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
                 return;
             }
 
-            await StartCoreAsync(_preferences.Port, token).ConfigureAwait(false);
+            port = _preferences.Port;
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton(_bridge);
+            services.AddSingleton(_captures);
+            var mcp = services.AddMcpServer().WithTools<SpaceSnoopTools>();
+            if (_scan.DuplicatesEnabled)
+            {
+                mcp.WithTools<SpaceSnoopDuplicateTools>();
+            }
+
+            _server = new McpHttpListener(port, token, services, _logger);
+            LastError = null;
+            Endpoint = _server.Endpoint;
+            _ = ObserveAsync(_server);
+            _logger.McpServerStarted(Endpoint);
+            if (AdminElevation.IsElevated)
+            {
+                _logger.McpServerElevated(Endpoint);
+            }
+        }
+        catch (HttpListenerException exception)
+        {
+            LastError = Strings.Format_Mcp_Server_PortUnavailable(port);
+            _logger.McpServerFailed(exception, port);
         }
         catch (Exception exception)
         {
-            LastError = exception.Message;
-            _logger.McpServerFailed(exception, _preferences.Port);
+            LastError = Strings.Mcp_Server_Failed;
+            _logger.McpServerFailed(exception, port);
         }
         finally
         {
@@ -109,73 +129,35 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
         }
     }
 
-    private async Task StartCoreAsync(int port, string token)
+    private async Task ObserveAsync(McpHttpListener server)
     {
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
-
-        builder.Services.AddSingleton(_bridge);
-        builder.Services.AddSingleton(_captures);
-
-        var mcp = builder.Services
-            .AddMcpServer()
-            .WithHttpTransport()
-            .WithTools<SpaceSnoopTools>();
-
-        if (_scan.DuplicatesEnabled)
+        try
         {
-            mcp.WithTools<SpaceSnoopDuplicateTools>();
+            await server.Completion.ConfigureAwait(false);
         }
-
-        var app = builder.Build();
-        app.Use(async (context, next) => await AuthorizeAsync(context, next, token).ConfigureAwait(false));
-        app.MapMcp(AppDefaults.McpEndpointPath);
-
-        await app.StartAsync().ConfigureAwait(false);
-
-        _app = app;
-        Endpoint = $"http://127.0.0.1:{port}{AppDefaults.McpEndpointPath}";
-        LastError = null;
-        _logger.McpServerStarted(Endpoint);
-
-        if (AdminElevation.IsElevated)
+        catch (Exception exception)
         {
-            _logger.McpServerElevated(Endpoint);
+            await _gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_server == server)
+                {
+                    _server = null;
+                    Endpoint = null;
+                    LastError = Strings.Mcp_Server_Failed;
+                    _logger.McpServerFailed(exception, server.Port);
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
         }
-    }
-
-    private static async Task AuthorizeAsync(HttpContext context, RequestDelegate next, string token)
-    {
-        if (!McpAuth.IsOriginAllowed(context.Request.Headers.Origin.ToString()))
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsync("SpaceSnoop MCP: cross-origin request rejected", context.RequestAborted).ConfigureAwait(false);
-            return;
-        }
-
-        if (!IsAuthorized(context, token))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("SpaceSnoop MCP: access token required", context.RequestAborted).ConfigureAwait(false);
-            return;
-        }
-
-        await next(context).ConfigureAwait(false);
-    }
-
-    private static bool IsAuthorized(HttpContext context, string token)
-    {
-        return McpAuth.IsAuthorized(
-            context.Request.Headers.Authorization.ToString(),
-            context.Request.Headers[McpAuth.TokenHeader].ToString(),
-            token);
     }
 
     private async Task StopAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
-
         try
         {
             await StopCoreAsync().ConfigureAwait(false);
@@ -188,20 +170,19 @@ public sealed partial class McpServerHost : ObservableObject, IDisposable
 
     private async Task StopCoreAsync()
     {
-        if (_app is null)
+        if (_server is not { } server)
         {
             return;
         }
 
+        _server = null;
         try
         {
-            await _app.StopAsync().ConfigureAwait(false);
-            await _app.DisposeAsync().ConfigureAwait(false);
+            await server.DisposeAsync().ConfigureAwait(false);
             _logger.McpServerStopped();
         }
         finally
         {
-            _app = null;
             Endpoint = null;
         }
     }

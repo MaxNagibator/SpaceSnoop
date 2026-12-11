@@ -2235,6 +2235,8 @@
   "Mcp.Connect.CodexEnvComment": "# Token – in environment variable: SPACESNOOP_MCP_TOKEN={0}",
   "Mcp.Connect.Endpoint": "Endpoint: {0}{1}Transport: Streamable HTTP{1}Header: Authorization: Bearer {2}",
   "Mcp.Server.TokenMissing": "Server not started: configure an access token.",
+  "Mcp.Server.PortUnavailable": "MCP could not use port {0}. Choose another free port above 1024.",
+  "Mcp.Server.Failed": "The MCP server stopped. Check the log and restart the server.",
   "Mcp.Server.OriginForbidden": "SpaceSnoop MCP: cross-origin request rejected",
   "Mcp.Server.TokenRequired": "SpaceSnoop MCP: access token required",
   "Mcp.Dispatch.Timeout": "The application window is busy and did not respond in time – please try again later.",

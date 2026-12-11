@@ -469,7 +469,7 @@ internal static partial class AppLog
     [LoggerMessage(EventId = 2001, Level = LogLevel.Information, Message = "MCP server stopped")]
     public static partial void McpServerStopped(this ILogger logger);
 
-    [LoggerMessage(EventId = 2002, Level = LogLevel.Error, Message = "MCP server failed to start on port {Port}")]
+    [LoggerMessage(EventId = 2002, Level = LogLevel.Error, Message = "MCP server failed on port {Port}")]
     public static partial void McpServerFailed(this ILogger logger, Exception exception, int port);
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Debug, Message = "MCP tool invoked: {Tool} ({Details})")]
@@ -498,6 +498,9 @@ internal static partial class AppLog
         Level = LogLevel.Debug,
         Message = "scan_directory phases: walk {WalkMs} ms, export {ExportMs} ms, serialize {JsonMs} ms, apply {ApplyMs} ms, response {JsonLength} chars")]
     public static partial void McpScanPhases(this ILogger logger, long walkMs, long exportMs, long jsonMs, long applyMs, int jsonLength);
+
+    [LoggerMessage(EventId = 2011, Level = LogLevel.Warning, Message = "MCP request failed ({ErrorType})")]
+    public static partial void McpRequestFailed(this ILogger logger, string errorType);
 
     [LoggerMessage(EventId = 2100, Level = LogLevel.Information, Message = "Agent CLI detected: {Path} ({Version})")]
     public static partial void AgentCliDetected(this ILogger logger, string path, string version);

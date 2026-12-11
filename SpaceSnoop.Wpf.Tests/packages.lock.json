@@ -388,14 +388,6 @@
           "ModelContextProtocol.Core": "[2.4.0]"
         }
       },
-      "ModelContextProtocol.AspNetCore": {
-        "type": "Transitive",
-        "resolved": "2.4.0",
-        "contentHash": "qo04FrgNKc5obyjzqd8CTu1vofrxcbKnOFVzxQ1+b3G9SBluwRMT31NZTztegJ1QDri4Z/3jUe8UqaIc+2xmCw==",
-        "dependencies": {
-          "ModelContextProtocol": "[2.4.0]"
-        }
-      },
       "ModelContextProtocol.Core": {
         "type": "Transitive",
         "resolved": "2.4.0",
@@ -463,7 +455,7 @@
           "KeepShell.Updates": "[0.1.474, )",
           "KeepShell.Updates.Wpf": "[0.1.474, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
-          "ModelContextProtocol.AspNetCore": "[2.4.0, )",
+          "ModelContextProtocol": "[2.4.0, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Sinks.File": "[7.0.0, )",
           "SpaceSnoop.Core": "[2.8.96, )",

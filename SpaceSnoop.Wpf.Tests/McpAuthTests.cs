@@ -53,6 +53,10 @@ public class McpAuthTests
 
     [TestCase("https://evil.example")]
     [TestCase("http://192.168.1.10")]
+    [TestCase("file:///C:/")]
+    [TestCase("http://localhost/other")]
+    [TestCase("http://localhost, https://example.org")]
+    [TestCase("https://user@localhost")]
     [TestCase("не-адрес")]
     public void Чужой_Origin_отклоняется(string origin)
     {

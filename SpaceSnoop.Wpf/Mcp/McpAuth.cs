@@ -33,7 +33,13 @@ internal static class McpAuth
             return true;
         }
 
-        return Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback;
+        return Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            && uri.Scheme is "http" or "https"
+            && uri.IsLoopback
+            && uri.UserInfo.Length == 0
+            && uri.PathAndQuery == "/"
+            && uri.Fragment.Length == 0
+            && !origin.Contains(',');
     }
 
     private static bool Matches(string? candidate, string token)

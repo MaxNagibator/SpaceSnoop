@@ -2263,6 +2263,8 @@
   "Mcp.Connect.CodexEnvComment": "# Токен – в переменную окружения: SPACESNOOP_MCP_TOKEN={0}",
   "Mcp.Connect.Endpoint": "Адрес: {0}{1}Транспорт: Streamable HTTP{1}Заголовок: Authorization: Bearer {2}",
   "Mcp.Server.TokenMissing": "Сервер не запущен: задайте токен доступа.",
+  "Mcp.Server.PortUnavailable": "Порт {0} недоступен для MCP. Выберите другой свободный порт выше 1024.",
+  "Mcp.Server.Failed": "Сервер MCP остановлен. Проверьте журнал и запустите сервер снова.",
   "Mcp.Server.OriginForbidden": "SpaceSnoop MCP: запрос с чужого источника",
   "Mcp.Server.TokenRequired": "SpaceSnoop MCP: требуется токен доступа",
   "Mcp.Dispatch.Timeout": "Окно приложения занято и не ответило вовремя – повторите позже.",

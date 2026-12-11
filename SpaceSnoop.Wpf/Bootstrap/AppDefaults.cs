@@ -96,6 +96,7 @@ public static class AppDefaults
     public const int McpPortMin = 1024;
     public const int McpPortMax = 65535;
     public const string McpEndpointPath = "/mcp";
+    public const int McpMaxRequestBodyBytes = 30_000_000;
     public const int McpEntryLimitMin = 1;
     public const int McpEntryLimitMax = 10_000;
     public const int McpEntryLimitDefault = 100;

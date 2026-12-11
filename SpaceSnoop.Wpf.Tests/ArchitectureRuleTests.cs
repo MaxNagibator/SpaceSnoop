@@ -86,7 +86,12 @@ public class ArchitectureRuleTests
             var source = File.ReadAllText(file);
             source = Regex.Replace(source, @"(?m)^\s*notifier\.Notify\s*\([^;]*\);", string.Empty);
             if (name == "McpServerHost.cs")
-                source = source.Replace("LastError = Strings.Mcp_Server_TokenMissing;", string.Empty, StringComparison.Ordinal);
+            {
+                source = source
+                    .Replace("LastError = Strings.Mcp_Server_TokenMissing;", string.Empty, StringComparison.Ordinal)
+                    .Replace("LastError = Strings.Format_Mcp_Server_PortUnavailable(port);", string.Empty, StringComparison.Ordinal)
+                    .Replace("LastError = Strings.Mcp_Server_Failed;", string.Empty, StringComparison.Ordinal);
+            }
 
             offenders.AddRange(Regex.Matches(source, @"\bStrings\s*\.\s*\w+")
                 .Select(match => $"{name} – {match.Value}"));
