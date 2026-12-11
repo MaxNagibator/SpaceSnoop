@@ -21,6 +21,17 @@
     <NoWarn>$(NoWarn);NETSDK1244</NoWarn>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'true'">
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'false' and '$(PublishReadyToRun)' == 'true'">
+    <PublishReadyToRunExclude Include="ModelContextProtocol.Core.dll;ModelContextProtocol.dll;Microsoft.Extensions.AI.Abstractions.dll" />
+    <PublishReadyToRunExclude Include="KeepShell.Agents.dll;KeepShell.Automation.dll;KeepShell.Updates.dll;KeepShell.Updates.Wpf.dll" />
+    <PublishReadyToRunExclude Include="SpaceSnoop.Core.dll;System.IO.Hashing.dll;Microsoft.Extensions.Http.dll" />
+  </ItemGroup>
+
   <ItemGroup>
     <AssemblyMetadata Include="GitHubRepository" Value="$(GitHubRepository)" />
     <AssemblyMetadata Include="KeepShellThreePartReleaseVersions" Value="true" />
