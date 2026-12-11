@@ -155,8 +155,10 @@ public class UpdateCheckTests
             false,
             false,
             [
+                new("SpaceSnoop-v2.9.0.zip", "https://example.test/10zip", 4_000_000),
                 new("SpaceSnoop-v2.9.0.exe", "https://example.test/1", 10_000_000),
                 new("SpaceSnoop-v2.9.0-portable.zip", "https://example.test/2", 60_000_000),
+                new("SpaceSnoop-Net11-v2.9.0.zip", "https://example.test/11zip", 4_000_000),
                 new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/3", 10_000_000),
                 new("SpaceSnoop-Net11-v2.9.0-portable.zip", "https://example.test/4", 60_000_000),
                 new("SHA256SUMS.txt", "https://example.test/sums", 512),
@@ -178,9 +180,9 @@ public class UpdateCheckTests
         Assert.That(variant?.AssetName, Is.EqualTo(expectedAsset));
     }
 
-    [TestCase(10, false, "SpaceSnoop-v2.9.0.exe")]
+    [TestCase(10, false, "SpaceSnoop-v2.9.0.zip")]
     [TestCase(10, true, "SpaceSnoop-v2.9.0-portable.zip")]
-    [TestCase(11, false, "SpaceSnoop-Net11-v2.9.0.exe")]
+    [TestCase(11, false, "SpaceSnoop-Net11-v2.9.0.zip")]
     [TestCase(11, true, "SpaceSnoop-Net11-v2.9.0-portable.zip")]
     public async Task Манифест_обновления_выбирает_вариант_по_мажорной_версии_dotnet(
         int runtimeMajor,
@@ -196,9 +198,9 @@ public class UpdateCheckTests
             {
               "version": "2.9.0",
               "variants": [
-                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0.exe", "sha256": "{{hash10Fd}}", "size": 1000 },
+                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0.zip", "sha256": "{{hash10Fd}}", "size": 1000 },
                 { "kind": "SingleFile", "arch": "x64", "selfContained": true, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0-portable.zip", "sha256": "{{hash10Sc}}", "size": 2000 },
-                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0.exe", "sha256": "{{hash11Fd}}", "size": 1000 },
+                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0.zip", "sha256": "{{hash11Fd}}", "size": 1000 },
                 { "kind": "SingleFile", "arch": "x64", "selfContained": true, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0-portable.zip", "sha256": "{{hash11Sc}}", "size": 2000 }
               ]
             }
@@ -211,9 +213,11 @@ public class UpdateCheckTests
             false,
             false,
             [
-                new("SpaceSnoop-v2.9.0.exe", "https://example.test/10fd", 1000),
+                new("SpaceSnoop-v2.9.0.exe", "https://example.test/10exe", 3000),
+                new("SpaceSnoop-v2.9.0.zip", "https://example.test/10fd", 1000),
                 new("SpaceSnoop-v2.9.0-portable.zip", "https://example.test/10sc", 2000),
-                new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/11fd", 1000),
+                new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/11exe", 3000),
+                new("SpaceSnoop-Net11-v2.9.0.zip", "https://example.test/11fd", 1000),
                 new("SpaceSnoop-Net11-v2.9.0-portable.zip", "https://example.test/11sc", 2000),
                 new(ReleaseManifest.AssetName, "https://example.test/manifest", manifestJson.Length),
             ],
@@ -230,13 +234,15 @@ public class UpdateCheckTests
         Assert.That(candidate!.Variant.AssetName, Is.EqualTo(expectedAsset));
     }
 
-    [Test]
-    public async Task Пилюля_обновления_показывает_статус_и_завершает_приложение_после_загрузки()
+    [TestCase("SpaceSnoop-v9.9.0.exe")]
+    [TestCase("SpaceSnoop-v9.9.0.zip")]
+    public async Task Пилюля_обновления_показывает_статус_и_завершает_приложение_после_загрузки(string asset)
     {
         var tempDir = CreateTempDir();
         try
         {
-            var payload = new byte[] { 1, 2, 3, 4, 5 };
+            byte[] executable = [1, 2, 3, 4, 5];
+            var payload = Path.GetExtension(asset) == ".zip" ? ZipExecutable(executable) : executable;
             var sha256 = Convert.ToHexStringLower(SHA256.HashData(payload));
             var exePath = Path.Combine(tempDir, "SpaceSnoop.Wpf.exe");
             await File.WriteAllBytesAsync(exePath, [9, 9]);
@@ -245,7 +251,7 @@ public class UpdateCheckTests
                 {
                   "version": "9.9.0",
                   "variants": [
-                    { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v9.9.0.exe", "sha256": "{{sha256}}", "size": {{payload.Length}} }
+                    { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "{{asset}}", "sha256": "{{sha256}}", "size": {{payload.Length}} }
                   ]
                 }
                 """;
@@ -257,7 +263,7 @@ public class UpdateCheckTests
                 false,
                 false,
                 [
-                    new("SpaceSnoop-v9.9.0.exe", "https://example.test/990", payload.Length),
+                    new(asset, "https://example.test/990", payload.Length),
                     new(ReleaseManifest.AssetName, "https://example.test/manifest", manifestJson.Length),
                 ],
                 "SpaceSnoop 9.9.0",
@@ -310,7 +316,8 @@ public class UpdateCheckTests
             {
                 Assert.That(openedDetails, Is.True);
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
-                Assert.That(coordinator.Pending, Is.Not.Null);
+                Assert.That(coordinator.Pending?.Sha256, Is.EqualTo(Convert.ToHexStringLower(SHA256.HashData(executable))).IgnoreCase);
+                Assert.That(Path.GetFileName(coordinator.Pending?.StagedPath), Is.EqualTo("SpaceSnoop-v9.9.0.exe"));
                 Assert.That(banner.PillText, Is.EqualTo(Strings.UpdateBanner_ReadyToApply));
                 Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             }
@@ -681,6 +688,18 @@ public class UpdateCheckTests
         await service.StopAsync();
 
         Assert.That(source.CheckCalls, Is.EqualTo(1));
+    }
+
+    private static byte[] ZipExecutable(byte[] executable)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var entry = zip.CreateEntry("SpaceSnoop-v9.9.0.exe").Open();
+            entry.Write(executable);
+        }
+
+        return buffer.ToArray();
     }
 
     private static string CreateTempDir()

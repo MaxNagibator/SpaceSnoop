@@ -93,7 +93,7 @@ $variants = foreach ($major in 10, 11) {
         $asset = [IO.FileInfo]::new((Join-Path $destination $name))
         if (!$asset.Exists -or $asset.Length -le 0) { throw "Missing or empty release asset: $name" }
         $checksums[$name] = (Get-FileHash -LiteralPath $asset.FullName).Hash.ToLowerInvariant()
-        if ($suffix -ne '.zip') {
+        if ($suffix -ne '.exe') {
             [ordered]@{ kind = 'SingleFile'; arch = 'x64'; selfContained = ($suffix -eq '-portable.zip')
                 runtimeMajor = $major; asset = $name; sha256 = $checksums[$name]; size = $asset.Length }
         }
