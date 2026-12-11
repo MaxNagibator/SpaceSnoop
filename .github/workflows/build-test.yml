@@ -76,6 +76,9 @@ jobs:
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=true
 
+      - name: Start with only .NET 10 Desktop Runtime
+        run: ./.github/verify-desktop-runtime.ps1 -Runtime 10 -Executable publish-smoke/SpaceSnoop.Wpf.exe
+
       - name: Test (.NET 11)
         run: >
           dotnet test SpaceSnoop.sln
@@ -96,6 +99,9 @@ jobs:
           -p:UseNet11=true
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=true
+
+      - name: Start with only .NET 11 Desktop Runtime
+        run: ./.github/verify-desktop-runtime.ps1 -Runtime 11 -Executable publish-smoke-net11/SpaceSnoop.Wpf.exe
 
       - name: Upload test results
         if: always()
