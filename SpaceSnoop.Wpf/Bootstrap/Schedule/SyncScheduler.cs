@@ -30,7 +30,7 @@ public static class SyncScheduler
 
         if (string.IsNullOrEmpty(exe))
         {
-            error = "Не удалось определить путь к приложению.";
+            error = Strings.Schedule_AppPathFailed;
             return false;
         }
 

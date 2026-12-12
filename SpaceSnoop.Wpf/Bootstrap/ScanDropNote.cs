@@ -2,17 +2,13 @@
 
 public static class ScanDropNote
 {
-    public const string Hint = "Чтение $MFT разбирает разметку тома напрямую, и часть записей в дерево не попадает: "
-        + "запись повреждена, её родительский каталог недоступен либо ссылка на него устарела. "
-        + "Итог скана на эти объекты занижен, поэтому они названы числом, а не пропущены молча. "
-        + "Таблица читается целиком, поэтому при скане подкаталога числа относятся ко всему тому, "
-        + "а не только к выбранной ветке.";
+    public static string Hint => Strings.ScanNote_Drop_Hint;
 
     public static string? Describe(long droppedObjects, long unknownSizeFiles, long partialRecords)
     {
         var total = droppedObjects + unknownSizeFiles + partialRecords;
 
-        return total > 0 ? Count(total, "объект", "объекта", "объектов") : null;
+        return total > 0 ? Strings.Format_ScanNote_Drop_Object(total) : null;
     }
 
     public static string Explain(long droppedObjects, long droppedBytes, long unknownSizeFiles, long partialRecords)
@@ -22,27 +18,21 @@ public static class ScanDropNote
         if (droppedObjects > 0)
         {
             parts.Add(
-                $"нет в дереве: {Count(droppedObjects, "объект", "объекта", "объектов")}"
-                + (droppedBytes > 0 ? $" на ≈{SizeFormatter.Format(droppedBytes)}" : string.Empty));
+                Strings.Format_ScanNote_Drop_MissingFromTree(Strings.Format_ScanNote_Drop_Object(droppedObjects))
+                + (droppedBytes > 0 ? Strings.Format_ScanNote_Drop_ApproxBytes(SizeFormatter.Format(droppedBytes)) : string.Empty));
         }
 
         if (partialRecords > 0)
         {
             parts.Add(
-                $"прочитаны не полностью: {Count(partialRecords, "запись", "записи", "записей")}, "
-                + "они остались в дереве без части своих данных");
+                Strings.Format_ScanNote_Drop_PartialRecords(Strings.Format_ScanNote_Drop_Record(partialRecords)));
         }
 
         if (unknownSizeFiles > 0)
         {
-            parts.Add($"размер не прочитан у {Count(unknownSizeFiles, "файла", "файлов", "файлов")}, они учтены нулём");
+            parts.Add(Strings.Format_ScanNote_Drop_UnknownSize(Strings.Format_ScanNote_Drop_FileGenitive(unknownSizeFiles)));
         }
 
         return $"{string.Join("; ", parts)}. {Hint}";
-    }
-
-    private static string Count(long value, string one, string few, string many)
-    {
-        return $"{value:N0} {Plural.Word(value, one, few, many)}";
     }
 }

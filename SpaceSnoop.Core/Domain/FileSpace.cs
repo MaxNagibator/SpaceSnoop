@@ -104,7 +104,7 @@ public class FileSpace : SpaceBase
     {
         return $"""
             {base.GetTooltipText()}
-            Размер файла: {SizeText}
+            {Strings.Format_Tooltip_FileSize(SizeText)}
             """;
     }
 

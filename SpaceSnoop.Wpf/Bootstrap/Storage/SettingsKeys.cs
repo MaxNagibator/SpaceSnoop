@@ -4,6 +4,7 @@ public static class SettingsKeys
 {
     public const string ShowPageHeader = "wpf.shell.show_page_header";
     public const string FontScale = "wpf.shell.font_scale";
+    public const string UiLanguage = "wpf.shell.language";
     public const string EnableToastNotifications = "wpf.notifications.toast";
     public const string StartupPage = "wpf.shell.startup_page";
     public const string StartupAdmin = "wpf.startup.admin";

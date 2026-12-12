@@ -1,7 +1,8 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:behaviors="clr-namespace:SpaceSnoop.Wpf.Views.Behaviors"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
+                    xmlns:icons="https://schemas.keepshell.dev/wpf">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/SpaceSnoop.Wpf;component/Views/Sync/SyncDiffRowStyles.xaml" />
@@ -18,16 +19,16 @@
                     Padding="4,3"
                     Cursor="Hand"
                     Visibility="Collapsed"
-                    ToolTip="Файлы из служебных каталогов (список в настройках) – клик разворачивает или сворачивает группу">
+                    ToolTip="{x:Static l:Strings.Sync_Diff_ServiceGroupTip}">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
-                    <iconPacks:PackIconLucide Kind="{Binding ExpandIconKind}"
+                    <icons:VectorIcon Kind="{Binding ExpandIconKind}"
                                               Width="13"
                                               Height="13"
                                               VerticalAlignment="Center"
                                               Margin="2,0,8,0"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <iconPacks:PackIconLucide Kind="{x:Static iconPacks:PackIconLucideKind.Folder}"
+                    <icons:VectorIcon Glyph="{x:Static icons:IconKind.Folder}"
                                               Width="14"
                                               Height="14"
                                               VerticalAlignment="Center"
@@ -61,11 +62,11 @@
                             Style="{StaticResource ChevronToggle}"
                             Command="{Binding ToggleExpandCommand}"
                             Visibility="{Binding LeftExpanderVisible, Converter={StaticResource BoolToVisibility}}">
-                        <iconPacks:PackIconLucide Kind="{Binding ExpandIconKind}"
+                        <icons:VectorIcon Kind="{Binding ExpandIconKind}"
                                                   Width="12"
                                                   Height="12" />
                     </Button>
-                    <iconPacks:PackIconLucide Grid.Column="1"
+                    <icons:VectorIcon Grid.Column="1"
                                               Style="{StaticResource NodeIcon}"
                                               Visibility="{Binding LeftContentVisible, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="2"
@@ -73,16 +74,16 @@
                                ToolTip="{Binding DisplayName}"
                                Style="{StaticResource NodeNameLeft}"
                                Visibility="{Binding LeftContentVisible, Converter={StaticResource BoolToVisibility}}" />
-                    <iconPacks:PackIconLucide Grid.Column="3"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                    <icons:VectorIcon Grid.Column="3"
+                                              Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                               Width="12"
                                               Height="12"
                                               VerticalAlignment="Center"
                                               Margin="4,0,4,0"
                                               Foreground="{DynamicResource State.ErrorText}"
-                                              ToolTip="Конфликт – требуется разрешение">
-                        <iconPacks:PackIconLucide.Style>
-                            <Style TargetType="iconPacks:PackIconLucide">
+                                              ToolTip="{x:Static l:Strings.Sync_Diff_ConflictTip}">
+                        <icons:VectorIcon.Style>
+                            <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Visibility"
                                         Value="Collapsed" />
                                 <Style.Triggers>
@@ -93,13 +94,13 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </iconPacks:PackIconLucide.Style>
-                    </iconPacks:PackIconLucide>
+                        </icons:VectorIcon.Style>
+                    </icons:VectorIcon>
                     <TextBlock Grid.Column="4"
                                Text="{Binding LeftModifiedText}"
                                Style="{StaticResource SideModifiedLeft}"
                                Margin="8,0,0,0"
-                               ToolTip="Последнее изменение"
+                               ToolTip="{x:Static l:Strings.Sync_Diff_ModifiedTip}"
                                Visibility="{Binding DataContext.Rows.ShowModified, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="5"
                                Text="{Binding LeftSizeText}"
@@ -117,7 +118,7 @@
                         ToolTip="{Binding ActionHint}"
                         AutomationProperties.Name="{Binding ActionHint}"
                         Visibility="{Binding ShowAction, Converter={StaticResource BoolToVisibility}}">
-                    <iconPacks:PackIconLucide Kind="{Binding ActionIconKind}"
+                    <icons:VectorIcon Kind="{Binding ActionIconKind}"
                                               Width="15"
                                               Height="15" />
                 </Button>
@@ -137,11 +138,11 @@
                             Style="{StaticResource ChevronToggle}"
                             Command="{Binding ToggleExpandCommand}"
                             Visibility="{Binding RightExpanderVisible, Converter={StaticResource BoolToVisibility}}">
-                        <iconPacks:PackIconLucide Kind="{Binding ExpandIconKind}"
+                        <icons:VectorIcon Kind="{Binding ExpandIconKind}"
                                                   Width="12"
                                                   Height="12" />
                     </Button>
-                    <iconPacks:PackIconLucide Grid.Column="1"
+                    <icons:VectorIcon Grid.Column="1"
                                               Style="{StaticResource NodeIcon}"
                                               Visibility="{Binding RightContentVisible, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="2"
@@ -149,16 +150,16 @@
                                ToolTip="{Binding DisplayName}"
                                Style="{StaticResource NodeNameRight}"
                                Visibility="{Binding RightContentVisible, Converter={StaticResource BoolToVisibility}}" />
-                    <iconPacks:PackIconLucide Grid.Column="3"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.TriangleAlert}"
+                    <icons:VectorIcon Grid.Column="3"
+                                              Glyph="{x:Static icons:IconKind.TriangleAlert}"
                                               Width="12"
                                               Height="12"
                                               VerticalAlignment="Center"
                                               Margin="4,0,4,0"
                                               Foreground="{DynamicResource State.ErrorText}"
-                                              ToolTip="Конфликт – требуется разрешение">
-                        <iconPacks:PackIconLucide.Style>
-                            <Style TargetType="iconPacks:PackIconLucide">
+                                              ToolTip="{x:Static l:Strings.Sync_Diff_ConflictTip}">
+                        <icons:VectorIcon.Style>
+                            <Style TargetType="icons:VectorIcon">
                                 <Setter Property="Visibility"
                                         Value="Collapsed" />
                                 <Style.Triggers>
@@ -169,13 +170,13 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </iconPacks:PackIconLucide.Style>
-                    </iconPacks:PackIconLucide>
+                        </icons:VectorIcon.Style>
+                    </icons:VectorIcon>
                     <TextBlock Grid.Column="4"
                                Text="{Binding RightModifiedText}"
                                Style="{StaticResource SideModifiedRight}"
                                Margin="8,0,0,0"
-                               ToolTip="Последнее изменение"
+                               ToolTip="{x:Static l:Strings.Sync_Diff_ModifiedTip}"
                                Visibility="{Binding DataContext.Rows.ShowModified, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Column="5"
                                Text="{Binding RightSizeText}"

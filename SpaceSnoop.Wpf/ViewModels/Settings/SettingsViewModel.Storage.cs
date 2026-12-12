@@ -31,23 +31,23 @@ public sealed partial class SettingsViewModel
     {
         var source = AppStorage.DataDirectory;
         var destination = AppStorage.DirectoryFor(useAppData);
-        var place = useAppData ? "в папке AppData" : "рядом с программой";
+        var place = useAppData ? Strings.Settings_Storage_PlaceAppData : Strings.Settings_Storage_PlacePortable;
 
-        var migrate = new ConfirmChoice("Перенести файлы", ConfirmChoiceKind.Primary);
+        var migrate = new ConfirmChoice(Strings.Settings_Storage_MoveFiles, ConfirmChoiceKind.Primary);
 
         var confirm = new ConfirmDialogViewModel(
-            "Расположение данных",
+            Strings.Settings_Storage_Title,
             PackIconLucideKind.HardDrive,
             [
-                new ConfirmTextLine($"Файлы приложения будут храниться {place}:"),
+                new ConfirmTextLine(Strings.Format_Settings_Storage_ConfirmLine1(place)),
                 new ConfirmTextLine(destination, ConfirmTextTone.Muted),
                 new ConfirmGapLine(),
-                new ConfirmTextLine("Текущие настройки, темы, логи и журналы можно перенести туда или оставить на старом месте."),
-                new ConfirmTextLine("После смены приложение перезапустится."),
+                new ConfirmTextLine(Strings.Settings_Storage_ConfirmLine2),
+                new ConfirmTextLine(Strings.Settings_Storage_ConfirmLine3),
             ],
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Оставить файлы на месте", ConfirmChoiceKind.Secondary),
+                new(Strings.Settings_Storage_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.Settings_Storage_KeepFiles, ConfirmChoiceKind.Secondary),
                 migrate,
             ]);
 
@@ -78,7 +78,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception)
         {
             _logger.StorageLocationChangeFailed(exception, destination);
-            _dialogs.Error("Расположение данных", $"Не удалось изменить расположение данных.{Environment.NewLine}{Environment.NewLine}{exception.Message}");
+            _dialogs.Error(Strings.Settings_Storage_Title, Strings.Format_Settings_Storage_MoveError(Environment.NewLine, exception.Message));
 
             return;
         }
@@ -92,7 +92,7 @@ public sealed partial class SettingsViewModel
 
             if (string.IsNullOrEmpty(executable) || !_shell.Start(executable))
             {
-                _dialogs.Error("Расположение данных", "Данные перенесены, но перезапустить программу не удалось – закройте и откройте её сами.");
+                _dialogs.Error(Strings.Settings_Storage_Title, Strings.Settings_Storage_RestartError);
 
                 return;
             }

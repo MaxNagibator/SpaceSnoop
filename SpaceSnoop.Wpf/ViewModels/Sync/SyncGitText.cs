@@ -4,7 +4,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Sync;
 
 internal static class SyncGitText
 {
-    internal const string NoCommits = "нет коммитов";
+    internal static string NoCommits => Strings.Sync_Git_NoCommits;
 
     internal static string FormatBranch(GitRepoState? git)
     {
@@ -38,7 +38,7 @@ internal static class SyncGitText
             return string.Empty;
         }
 
-        return git.IsDirty ? $"{git.DirtyCount} изм." : "чисто";
+        return git.IsDirty ? Strings.Format_Sync_Git_Dirty(git.DirtyCount) : Strings.Sync_Git_Clean;
     }
 
     internal static string FormatUpstream(GitRepoState? git)

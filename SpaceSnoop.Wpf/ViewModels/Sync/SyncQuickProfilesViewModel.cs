@@ -46,7 +46,7 @@ public sealed partial class SyncQuickProfilesViewModel(
         profiles.Insert(
             0,
             new(
-                capture(CurrentProfileId, "Текущие пути", null),
+                capture(CurrentProfileId, Strings.Sync_Quick_CurrentPaths, null),
                 true,
                 RequestDeleteProfile,
                 ConfirmDeleteProfile,
@@ -73,7 +73,7 @@ public sealed partial class SyncQuickProfilesViewModel(
             return;
         }
 
-        var current = capture(CurrentProfileId, "Текущие пути", null);
+        var current = capture(CurrentProfileId, Strings.Sync_Quick_CurrentPaths, null);
         var model = Items[0].Model;
         model.Left = current.Left;
         model.Right = current.Right;
@@ -152,7 +152,7 @@ public sealed partial class SyncQuickProfilesViewModel(
             profiles.Add(profile);
             SyncProfileStore.Save(settings, profiles);
             Load(profile.Id);
-            setStatus($"Профиль сохранён: {profile.Name}.");
+            setStatus(Strings.Format_Sync_Quick_Saved(profile.Name));
         });
     }
 
@@ -198,7 +198,7 @@ public sealed partial class SyncQuickProfilesViewModel(
 
             SyncProfileStore.Save(settings, profiles);
             Load(updated.Id);
-            setStatus($"Профиль обновлён: {updated.Name}.");
+            setStatus(Strings.Format_Sync_Quick_Updated(updated.Name));
         });
     }
 
@@ -237,7 +237,7 @@ public sealed partial class SyncQuickProfilesViewModel(
 
         SyncProfileStore.Save(settings, profiles);
         Load(updated.Id);
-        setStatus($"Профиль переименован: {updated.Name}.");
+        setStatus(Strings.Format_Sync_Quick_Renamed(updated.Name));
     }
 
     [RelayCommand]
@@ -261,7 +261,7 @@ public sealed partial class SyncQuickProfilesViewModel(
         SyncProfileStore.Save(settings, profiles);
         SyncScheduler.Remove(SyncScheduler.TaskNameFor(profile.Id), out _);
         Load();
-        setStatus($"Профиль удалён: {profile.Name}.");
+        setStatus(Strings.Format_Sync_Quick_Deleted(profile.Name));
     }
 
     private async Task<SyncProfile?> TryBuildProfileAsync(SyncProfile? existing, string name)
@@ -276,13 +276,13 @@ public sealed partial class SyncQuickProfilesViewModel(
 
             if (left.Length == 0 || right.Length == 0)
             {
-                uiDispatcher.Invoke(() => dialogs.Warning("Профиль синхронизации", "Укажите оба каталога."));
+                uiDispatcher.Invoke(() => dialogs.Warning(Strings.Sync_Quick_ProfileDialogTitle, Strings.Sync_Op_SpecifyBoth));
                 return null;
             }
 
             if (UncPath.IsIncompleteUnc(left) || UncPath.IsIncompleteUnc(right))
             {
-                uiDispatcher.Invoke(() => dialogs.Warning("Профиль синхронизации", "Укажите полный сетевой путь вида \\\\сервер\\шара."));
+                uiDispatcher.Invoke(() => dialogs.Warning(Strings.Sync_Quick_ProfileDialogTitle, Strings.Sync_Profile_IncompleteUnc));
                 return null;
             }
 
@@ -295,7 +295,7 @@ public sealed partial class SyncQuickProfilesViewModel(
             }
             catch (TimeoutException)
             {
-                uiDispatcher.Invoke(() => dialogs.Warning("Профиль синхронизации", "Сетевой каталог не отвечает (превышено время ожидания)."));
+                uiDispatcher.Invoke(() => dialogs.Warning(Strings.Sync_Quick_ProfileDialogTitle, Strings.Sync_Profile_NetworkTimeout));
                 return null;
             }
             var current = capture(id, name, existing);
@@ -308,7 +308,7 @@ public sealed partial class SyncQuickProfilesViewModel(
 
             if (refusal is not null)
             {
-                uiDispatcher.Invoke(() => dialogs.Warning("Профиль синхронизации", refusal));
+                uiDispatcher.Invoke(() => dialogs.Warning(Strings.Sync_Quick_ProfileDialogTitle, refusal));
                 return null;
             }
 

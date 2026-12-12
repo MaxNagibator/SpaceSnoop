@@ -33,7 +33,7 @@ internal static class McpDispatch
         }
         catch (TimeoutException)
         {
-            throw new McpException("Окно приложения занято и не ответило вовремя – повторите позже.");
+            throw new McpException("The application window is busy and did not respond in time – please try again later.");
         }
     }
 }

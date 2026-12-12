@@ -7,7 +7,7 @@ public readonly record struct OverviewPreflight(OverviewRunStatus Status, string
 
 public static class OverviewPipeline
 {
-    private const string TimeoutMessage = "Сетевой каталог не отвечает (превышено время ожидания).";
+    private static string TimeoutMessage => Strings.Overview_Timeout;
 
     internal static Func<string, bool> DirectoryEmpty { get; set; } = IsDirectoryEmpty;
 
@@ -48,7 +48,7 @@ public static class OverviewPipeline
             {
                 if (DirectoryEmpty(mirrorSource))
                 {
-                    return new(OverviewRunStatus.Error, "Зеркало отменено: источник пуст.");
+                    return new(OverviewRunStatus.Error, Strings.Overview_MirrorSourceEmpty);
                 }
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException or PathTooLongException)
@@ -132,7 +132,7 @@ public static class OverviewPipeline
 
                 if (empty)
                 {
-                    return new(OverviewRunStatus.Error, "Зеркало отменено: источник пуст.");
+                    return new(OverviewRunStatus.Error, Strings.Overview_MirrorSourceEmpty);
                 }
             }
             catch (TimeoutException)

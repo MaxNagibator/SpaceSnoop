@@ -92,7 +92,7 @@ public sealed class ArchiveService
     private const int ErrorInvalidParameter = 87;
     private const string DefaultDataStream = "::$DATA";
     private const string DataStreamSuffix = ":$DATA";
-    private const string CaseCollision = "в архиве не отличить по регистру путь";
+    private static string CaseCollision => Strings.Archive_CaseCollision;
 
     private static readonly IntPtr InvalidHandle = new(-1);
 
@@ -278,7 +278,7 @@ public sealed class ArchiveService
         var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         if (Path.GetFullPath(zipPath).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new IOException("Архив для удаления исходника должен находиться вне исходного каталога.");
+            throw new IOException(Strings.Archive_ZipInsideSource);
         }
 
         using var zip = ZipFile.OpenRead(zipPath);
@@ -349,7 +349,7 @@ public sealed class ArchiveService
     {
         if (zip.Entries.Count != expected.Count)
         {
-            return new(false, $"файлов в архиве {zip.Entries.Count}, ожидалось {expected.Count}");
+            return new(false, Strings.Format_Archive_EntryCountMismatch(zip.Entries.Count, expected.Count));
         }
 
         long bytes = 0;
@@ -361,7 +361,7 @@ public sealed class ArchiveService
 
         if (bytes != expected.Bytes)
         {
-            return new(false, $"объём {SizeFormatter.Format(bytes)} ≠ {SizeFormatter.Format(expected.Bytes)}");
+            return new(false, Strings.Format_Archive_SizeMismatch(SizeFormatter.Format(bytes), SizeFormatter.Format(expected.Bytes)));
         }
 
         return checkContent ? VerifyContent(zip, progress, token) : new(true, string.Empty);
@@ -436,7 +436,7 @@ public sealed class ArchiveService
             || !CollectAlternateStreams(path, false, streams)
             || streams.Count > 0)
         {
-            throw new IOException($"После проверки изменился тип или потоки файла «{path}».");
+            throw new IOException(Strings.Format_Archive_FileTypeOrStreamsChanged(path));
         }
 
         using var source = new FileStream(handle, FileAccess.Read);
@@ -450,7 +450,7 @@ public sealed class ArchiveService
 
         if (source.Length != stamp.Length || crc.GetCurrentHashAsUInt32() != stamp.Crc32)
         {
-            throw new IOException($"После проверки изменилось содержимое файла «{path}».");
+            throw new IOException(Strings.Format_Archive_FileContentChanged(path));
         }
 
         token.ThrowIfCancellationRequested();
@@ -465,7 +465,7 @@ public sealed class ArchiveService
             || !CollectAlternateStreams(directory, true, streams)
             || streams.Count > 0)
         {
-            throw new IOException($"После проверки изменился каталог «{directory}».");
+            throw new IOException(Strings.Format_Archive_DirectoryChanged(directory));
         }
     }
 
@@ -490,17 +490,17 @@ public sealed class ArchiveService
 
         if (content.Unreadable.Count > 0)
         {
-            return new(false, Detail("каталог не читается", content.Unreadable[0], content.Unreadable.Count));
+            return new(false, Detail(Strings.Archive_UnreadableDirectory, content.Unreadable[0], content.Unreadable.Count));
         }
 
         if (content.ReparsePoints is { Count: > 0 } reparsePoints)
         {
-            return new(false, Detail("в архив не попала точка повторного разбора", reparsePoints[0], reparsePoints.Count));
+            return new(false, Detail(Strings.Archive_ReparsePointMissing, reparsePoints[0], reparsePoints.Count));
         }
 
         if (content.AlternateStreams is { Count: > 0 } alternateStreams)
         {
-            return new(false, Detail("в архив не попал альтернативный поток NTFS", alternateStreams[0], alternateStreams.Count));
+            return new(false, Detail(Strings.Archive_AlternateStreamMissing, alternateStreams[0], alternateStreams.Count));
         }
 
         var prefix = Prefix(root);
@@ -516,17 +516,17 @@ public sealed class ArchiveService
             return new(false, ambiguousDirectory);
         }
 
-        if (Missing(content.Files, x => index.HasEntry(Relative(prefix, x)), "в архив не попал файл") is { } file)
+        if (Missing(content.Files, x => index.HasEntry(Relative(prefix, x)), Strings.Archive_FileMissing) is { } file)
         {
             return new(false, file);
         }
 
-        if (Missing(content.Files, x => Unchanged(index.Stamp(Relative(prefix, x)), x), "после упаковки изменился файл") is { } changed)
+        if (Missing(content.Files, x => Unchanged(index.Stamp(Relative(prefix, x)), x), Strings.Archive_FileChangedAfterPack) is { } changed)
         {
             return new(false, changed);
         }
 
-        if (Missing(content.EmptyDirectories, x => index.HasDirectory(Relative(prefix, x) + "/"), "в архив не попал пустой каталог") is { } empty)
+        if (Missing(content.EmptyDirectories, x => index.HasDirectory(Relative(prefix, x) + "/"), Strings.Archive_EmptyDirectoryMissing) is { } empty)
         {
             return new(false, empty);
         }
@@ -711,7 +711,7 @@ public sealed class ArchiveService
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && (File.Exists(zipPath) || Directory.Exists(zipPath)))
         {
-            throw new IOException($"Имя «{Path.GetFileName(zipPath)}» уже занято – архив не создан, существующий файл не тронут.", exception);
+            throw new IOException(Strings.Format_Archive_ZipNameTaken(Path.GetFileName(zipPath)), exception);
         }
     }
 
@@ -774,7 +774,7 @@ public sealed class ArchiveService
     private static string Detail(string reason, string first, int count)
     {
         return count > 1
-            ? $"{reason} «{first}», всего таких путей {count}"
+            ? Strings.Format_Archive_DetailMultiple(reason, first, count)
             : $"{reason} «{first}»";
     }
 
@@ -862,17 +862,17 @@ public sealed class ArchiveService
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException)
         {
-            return $"«{entry.FullName}» не читается: {exception.Message}";
+            return Strings.Format_Archive_EntryUnreadable(entry.FullName, exception.Message);
         }
 
         if (read != entry.Length)
         {
-            return $"«{entry.FullName}»: прочитано {SizeFormatter.Format(read)}, объявлено {SizeFormatter.Format(entry.Length)}";
+            return Strings.Format_Archive_EntryLengthMismatch(entry.FullName, SizeFormatter.Format(read), SizeFormatter.Format(entry.Length));
         }
 
         return crc.GetCurrentHashAsUInt32() == entry.Crc32
             ? null
-            : $"«{entry.FullName}»: контрольная сумма не сошлась";
+            : Strings.Format_Archive_EntryChecksumMismatch(entry.FullName);
     }
 
     private static string? ContentMismatch(
@@ -910,12 +910,12 @@ public sealed class ArchiveService
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
-            return $"файл не прочитан для сверки с архивом «{path}»: {exception.Message}";
+            return Strings.Format_Archive_VerifyFileReadFailed(path, exception.Message);
         }
 
         return read == stamp.Length && crc.GetCurrentHashAsUInt32() == stamp.Crc32
             ? null
-            : $"после упаковки изменилось содержимое файла «{path}»";
+            : Strings.Format_Archive_VerifyFileChanged(path);
     }
 
     [DllImport("kernel32.dll", EntryPoint = "FindFirstStreamW", CharSet = CharSet.Unicode, SetLastError = true)]

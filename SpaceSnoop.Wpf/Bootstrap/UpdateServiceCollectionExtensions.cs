@@ -21,6 +21,8 @@ public static class UpdateSetup
         services.AddSingleton(SettingsKeys);
         services.AddKeepShellUpdateSettings(SettingsKeys);
         services.AddKeepShellUpdates(environment, options, UpdateDeliveryMode.SingleFileSwap);
+        services.AddSingleton<GitHubReleaseSource>();
+        services.AddSingleton<IReleaseSource, LocalizedReleaseSource>();
         services.AddSingleton<UpdateBackgroundService>();
         services.AddSingleton<UpdateBannerViewModel>();
         services.AddSingleton<UpdateSettingsSectionViewModel>();

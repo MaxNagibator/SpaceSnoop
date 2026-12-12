@@ -30,8 +30,8 @@ public sealed partial class CleanupViewModel
 
         UpdateTotals();
         StatusText = measured.Count < Targets.Count
-            ? $"Замер {measured.Count + 1} из {Targets.Count}: {Targets[measured.Count].Name}"
-            : $"Найдено {SizeFormatter.Format(TotalBytes)}.";
+            ? Strings.Format_Cleanup_Windows_MeasureProgress(measured.Count + 1, Targets.Count, Targets[measured.Count].Name)
+            : Strings.Format_Cleanup_Windows_FoundTotal(SizeFormatter.Format(TotalBytes));
     }
 
     internal void ResetForAutomation()
@@ -45,7 +45,7 @@ public sealed partial class CleanupViewModel
     {
         if (IsBusy && !_automationBusy)
         {
-            throw new InvalidOperationException("Перед подстановкой дождитесь завершения замера или очистки.");
+            throw new InvalidOperationException(Strings.Cleanup_Auto_WaitBeforeInvoke);
         }
 
         _measureCts?.Cancel();
@@ -82,7 +82,7 @@ public sealed partial class CleanupViewModel
                     0,
                     false,
                     false,
-                    "Порог возраста файлов меняли во время подготовки – очистки не было, повторите вызов.");
+                    "File age threshold was changed during preparation – cleanup skipped, try again.");
             }
         }
 
@@ -90,12 +90,12 @@ public sealed partial class CleanupViewModel
 
         if (ready.Count == 0)
         {
-            return new(CleanupConsent.Nothing, 0, 0, 0, false, false, "Очищать нечего: названные корзины пусты или недоступны.");
+            return new(CleanupConsent.Nothing, 0, 0, 0, false, false, "Nothing to clean: the specified targets are empty or unavailable.");
         }
 
         var bytes = ready.Sum(static row => row.SizeBytes);
         var files = ready.Sum(static row => row.Files);
-        var confirm = CleanupConfirm.Build(ready, bytes, files, "Очистку запросил агент через MCP.");
+        var confirm = CleanupConfirm.Build(ready, bytes, files, Strings.Cleanup_Auto_AgentRequested);
 
         _logger.CleanupRunRequested(ready.Count, bytes);
 
@@ -114,9 +114,9 @@ public sealed partial class CleanupViewModel
                 false,
                 consent switch
                 {
-                    CleanupConsent.Declined => "Человек отказал в очистке.",
-                    CleanupConsent.Busy => "В окне приложения открыт другой диалог – подтверждение показать нельзя.",
-                    _ => "Человек не ответил на подтверждение вовремя.",
+                    CleanupConsent.Declined => "User declined cleanup.",
+                    CleanupConsent.Busy => "Another dialog is open in the application window – confirmation cannot be shown.",
+                    _ => "User did not respond to confirmation in time.",
                 });
         }
 
@@ -131,7 +131,7 @@ public sealed partial class CleanupViewModel
             dialog.Skipped,
             dialog.WasCancelled,
             dialog.HasFailure,
-            dialog.StatusText);
+            dialog.HasFailure ? "Failed to complete cleanup" : dialog.DescribeAutomationOutcome());
     }
 
     private List<CleanupTargetViewModel> SelectForAutomation(IReadOnlyList<string> targetIds)

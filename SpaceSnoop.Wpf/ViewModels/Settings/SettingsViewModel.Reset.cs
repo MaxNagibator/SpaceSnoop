@@ -12,13 +12,18 @@ public sealed partial class SettingsViewModel
             return;
         }
 
+        var oldLanguage = SavedLanguage;
         plan.Reset();
         NotifyDerivedOptions();
         RefreshResetAvailability();
 
         var title = Sections[sectionKey].Title;
-        _logger.SettingsSectionReset(title, string.Join(", ", plan.Restored));
+        _logger.SettingsSectionReset(sectionKey, string.Join(", ", plan.Fields.Select(field => field.Key)));
         _notifier.Notify(plan.Describe(title));
+        if (SavedLanguage != oldLanguage)
+        {
+            OfferLanguageRestart();
+        }
     }
 
     private bool CanResetSection(string? sectionKey)
@@ -28,12 +33,17 @@ public sealed partial class SettingsViewModel
 
     private void ResetField(SettingsResetField field)
     {
+        var oldLanguage = SavedLanguage;
         field.Apply();
         NotifyDerivedOptions();
         RefreshResetAvailability();
 
-        _logger.SettingsFieldReset(field.Label, field.DefaultText);
-        _notifier.Notify($"«{field.Label}» вернулось к заводскому значению: {field.DefaultText}.");
+        _logger.SettingsFieldReset(field.Key, _settings.GetStringValue(field.Key) ?? string.Empty);
+        _notifier.Notify(Strings.Format_Settings_Reset_FieldToast(field.Label, field.DefaultText));
+        if (SavedLanguage != oldLanguage)
+        {
+            OfferLanguageRestart();
+        }
     }
 
     private void OnPreferencesPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -43,6 +53,7 @@ public sealed partial class SettingsViewModel
 
     private void NotifyDerivedOptions()
     {
+        OnPropertyChanged(nameof(SelectedLanguage));
         OnPropertyChanged(nameof(SelectedStartupOption));
         OnPropertyChanged(nameof(SelectedStartupAdminOption));
         OnPropertyChanged(nameof(SelectedDeleteModeOption));

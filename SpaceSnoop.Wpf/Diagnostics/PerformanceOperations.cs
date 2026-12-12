@@ -1,4 +1,5 @@
 ﻿using KeepShell.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -11,6 +12,8 @@ public sealed class PerformanceOperations(PerformanceMonitor monitor)
     private readonly Dispatcher _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
     private readonly Lock _gate = new();
+
+    private readonly ConditionalWeakTable<string, string> _englishPhases = new();
 
     private PerformanceOperation? _current;
 
@@ -46,8 +49,20 @@ public sealed class PerformanceOperations(PerformanceMonitor monitor)
             }
 
             started = _current is null;
+            if (_current?.Name != operation.Name || _current?.EnglishName != operation.EnglishName)
+            {
+                var phase = operation.Name;
+                if (operation.EnglishName is { } englishName && englishName != phase)
+                {
+                    // KeepShell retains the label in each sample. Give distinct phases their own string identity.
+                    phase = new string(phase.AsSpan());
+                    _englishPhases.Add(phase, englishName);
+                }
+
+                monitor.SetPhase(phase);
+            }
+
             Volatile.Write(ref _current, operation);
-            monitor.SetPhase(operation.Name);
             _frames ??= monitor.WatchFrames();
         }
 
@@ -76,6 +91,11 @@ public sealed class PerformanceOperations(PerformanceMonitor monitor)
         }
 
         Notify();
+    }
+
+    internal string? GetEnglishPhase(string? phase)
+    {
+        return phase is not null && _englishPhases.TryGetValue(phase, out var englishName) ? englishName : phase;
     }
 
     public void ReportRun(PerformanceOperation run)

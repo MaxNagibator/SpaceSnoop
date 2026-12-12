@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:icons="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -25,12 +26,12 @@
             </StackPanel>
         </StackPanel.ToolTip>
 
-        <iconPacks:PackIconLucide Width="11"
+        <icons:VectorIcon Width="11"
                                   Height="11"
                                   VerticalAlignment="Center"
                                   Margin="0,0,6,0">
-            <iconPacks:PackIconLucide.Style>
-                <Style TargetType="iconPacks:PackIconLucide">
+            <icons:VectorIcon.Style>
+                <Style TargetType="icons:VectorIcon">
                     <Setter Property="Kind"
                             Value="{x:Static iconPacks:PackIconLucideKind.Activity}" />
                     <Setter Property="Foreground"
@@ -45,8 +46,8 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </iconPacks:PackIconLucide.Style>
-        </iconPacks:PackIconLucide>
+            </icons:VectorIcon.Style>
+        </icons:VectorIcon>
 
         <TextBlock Text="{Binding SummaryText}"
                    VerticalAlignment="Center"

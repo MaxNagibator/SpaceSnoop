@@ -47,28 +47,35 @@ internal sealed class McpStateReader(IScanAutomation scan, ISyncAutomation sync,
     {
         return McpDispatch.Run(() =>
         {
-            List<string> parts = [$"страница «{McpFormat.DescribePage(navigator.CurrentSectionKey)}»"];
+            List<string> parts =
+            [
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "page \"{0}\"", McpFormat.DescribePage(navigator.CurrentSectionKey)),
+            ];
 
             if (scan.IsScanning)
             {
-                parts.Add($"идёт сканирование {scan.SelectedDrive}");
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "scanning {0}", scan.SelectedDrive));
             }
             else if (scan.HasResult)
             {
-                parts.Add($"открыт скан {scan.ResultPath} – {scan.ResultSizeText}, файлов {scan.ResultFileCountText}");
+                parts.Add(
+                    string.Format(System.Globalization.CultureInfo.InvariantCulture, "open scan {0} – {1}, files {2}", scan.ResultPath,
+                        scan.ResultSizeText,
+                        scan.ResultFileCountText));
             }
 
             if (scan.MarkedCount > 0)
             {
-                parts.Add($"помечено на удаление {scan.MarkedCount}");
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "marked for deletion {0}", scan.MarkedCount));
             }
 
             if (sync.HasComparison)
             {
-                parts.Add($"открыто сравнение {sync.LeftPath} → {sync.RightPath}, различий {sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount}");
+                var diffCount = sync.LeftOnlyCount + sync.RightOnlyCount + sync.ModifiedCount + sync.ConflictCount;
+                parts.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "open comparison {0} → {1}, differences {2}", sync.LeftPath, sync.RightPath, diffCount));
             }
 
-            return $"[Состояние окна SpaceSnoop: {string.Join("; ", parts)}. Это служебная справка, отвечать на неё не надо.]";
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "[SpaceSnoop window state: {0}. Informational note – do not reply to it.]", string.Join("; ", parts));
         });
     }
 }

@@ -21,21 +21,21 @@ public sealed partial class ProjectArtifactViewModel : ObservableObject
     public bool HasContents => Contents.Count > 0;
     public string SizeText => SizeFormatter.Format(Bytes);
     public string ProjectSizeText => SizeFormatter.Format(ProjectBytes);
-    public string FilesText => $"Файлов: {Files:N0}";
+    public string FilesText => Strings.Format_Cleanup_Dev_FilesLine(Files.ToString("N0"));
 
     public string Name => Kind switch
     {
-        ProjectArtifactKind.Bin => "bin · результаты сборки",
-        ProjectArtifactKind.Obj => "obj · промежуточные файлы",
-        ProjectArtifactKind.TestResults => "TestResults · результаты тестов",
-        ProjectArtifactKind.Benchmarks => "BenchmarkDotNet · результаты замеров",
-        ProjectArtifactKind.Coverage => "Coverage · отчёт покрытия",
-        ProjectArtifactKind.CustomOutput => "Нестандартный output",
+        ProjectArtifactKind.Bin => Strings.Cleanup_Proj_KindBin,
+        ProjectArtifactKind.Obj => Strings.Cleanup_Proj_KindObj,
+        ProjectArtifactKind.TestResults => Strings.Cleanup_Proj_KindTestResults,
+        ProjectArtifactKind.Benchmarks => Strings.Cleanup_Proj_KindBenchmarks,
+        ProjectArtifactKind.Coverage => Strings.Cleanup_Proj_KindCoverage,
+        ProjectArtifactKind.CustomOutput => Strings.Cleanup_Proj_KindCustom,
         _ => string.Empty,
     };
 
     public string Hint => Kind is ProjectArtifactKind.TestResults or ProjectArtifactKind.Benchmarks or ProjectArtifactKind.Coverage
-        ? "Отчёты могут быть нужны для сравнения и диагностики. Выбирайте отдельно."
+        ? Strings.Cleanup_Proj_OptInHint
         : string.Empty;
 
     public ProjectArtifactViewModel(ProjectArtifactScan scan, long projectBytes = 0)

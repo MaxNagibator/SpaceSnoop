@@ -14,11 +14,11 @@ public sealed partial class OverviewViewModel : ObservableObject, IPageHeader, I
 
     public OverviewBatchViewModel Batch { get; }
 
-    public string PageTitle => "Все профили";
+    public string PageTitle => Strings.Shell_Nav_Overview;
 
-    public string PageDescription => "Все профили синхронизации разом: где папки разошлись и что куда нужно скопировать. Сравнение ничего не меняет на диске.";
+    public string PageDescription => Strings.Overview_PageDescription;
 
-    public string? RefreshTooltip => "Перечитать профили";
+    public string? RefreshTooltip => Strings.Overview_RefreshTooltip;
 
     public bool IsBusy => Batch.IsBusy;
 

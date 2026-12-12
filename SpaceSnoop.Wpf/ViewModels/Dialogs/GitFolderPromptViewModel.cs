@@ -17,9 +17,9 @@ public sealed partial class GitFolderPromptViewModel(int count) : ObservableObje
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Git-папки";
+    public string Title => Strings.Dialog_GitFolder_Title;
 
-    public string CountText => $"Найдены git-папки (.git): {count}.";
+    public string CountText => Strings.Format_Dialog_GitFolder_CountText(count);
 
     public GitFolderPromptChoice Choice { get; private set; } = GitFolderPromptChoice.Ask;
 

@@ -8,8 +8,10 @@ using KeepShell.Updates.Wpf;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
+using SpaceSnoop.Wpf.Localization;
 using SpaceSnoop.Wpf.ViewModels;
 using SpaceSnoop.Wpf.ViewModels.Settings;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -18,6 +20,47 @@ namespace SpaceSnoop.Wpf.Tests;
 [TestFixture]
 public class UpdateCheckTests
 {
+    [TestCase("2.8", "2.8.0")]
+    [TestCase("2.8.95", "2.8.95")]
+    [TestCase("2.8.95.0", "2.8.95")]
+    public void Подтверждение_установки_показывает_три_части_сохранённой_версии(string storedVersion, string expected)
+    {
+        var pending = new PendingUpdate(storedVersion, string.Empty, string.Empty, string.Empty);
+        var confirm = UpdatePresentation.ConfirmReady(pending);
+
+        Assert.That(confirm.Lines[0].PlainText, Is.EqualTo(Strings.Format_UpdateBanner_ConfirmReadyLine(expected)));
+    }
+
+    [TestCase("v2.8.94", "MaxNagibator/SpaceSnoop", false, true)]
+    [TestCase("v2.8.94", "TheVSAKeeper/SpaceSnoop", false, true)]
+    [TestCase("v2.8.85", "MaxNagibator/SpaceSnoop", false, false)]
+    [TestCase("v2.8.94", "AnotherOwner/SpaceSnoop", false, false)]
+    [TestCase("v2.8.94-preview", "MaxNagibator/SpaceSnoop", true, false)]
+    public void История_подставляет_перевод_по_версии_своего_релиза(string tag, string repository, bool prerelease, bool translated)
+    {
+        const string body = "## Изменения\n\n### Обновления\n\n- Исходные заметки";
+        var release = new ReleaseInfo(tag, $"https://github.com/{repository}/releases/tag/{tag}", body, prerelease, false, []);
+
+        var result = LocalizedReleaseSource.AddEnglishNotes(release);
+
+        Assert.That(result.Body, translated ? Does.StartWith("## Changes\n\n### Updates") : Is.EqualTo(body));
+        Assert.That(result.Body, Does.EndWith(body));
+        Assert.That(LocalizedReleaseSource.AddEnglishNotes(result), Is.SameAs(result));
+    }
+
+    [TestCase("pl-PL", "Polish notes")]
+    [TestCase("ru-RU", "Original notes")]
+    [TestCase("de-DE", "### Updates")]
+    public void История_выбирает_раздел_по_культуре_с_откатом_на_английский(string tag, string expected)
+    {
+        const string body = "## Изменения\n\nOriginal notes\n\n## Changes [pl]\n\nPolish notes";
+        var release = new ReleaseInfo("v2.8.94", "https://github.com/TheVSAKeeper/SpaceSnoop/releases/tag/v2.8.94", body, false, false, []);
+
+        var result = LocalizedReleaseSource.AddEnglishNotes(release);
+
+        Assert.That(ReleaseChangelog.ExtractChanges(result.Body, CultureInfo.GetCultureInfo(tag)), Does.StartWith(expected));
+    }
+
     [Test]
     public void Миграция_настроек_обновления_переносит_старые_ключи_и_не_перезаписывает_повторно()
     {
@@ -112,8 +155,10 @@ public class UpdateCheckTests
             false,
             false,
             [
+                new("SpaceSnoop-v2.9.0.zip", "https://example.test/10zip", 4_000_000),
                 new("SpaceSnoop-v2.9.0.exe", "https://example.test/1", 10_000_000),
                 new("SpaceSnoop-v2.9.0-portable.zip", "https://example.test/2", 60_000_000),
+                new("SpaceSnoop-Net11-v2.9.0.zip", "https://example.test/11zip", 4_000_000),
                 new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/3", 10_000_000),
                 new("SpaceSnoop-Net11-v2.9.0-portable.zip", "https://example.test/4", 60_000_000),
                 new("SHA256SUMS.txt", "https://example.test/sums", 512),
@@ -135,9 +180,9 @@ public class UpdateCheckTests
         Assert.That(variant?.AssetName, Is.EqualTo(expectedAsset));
     }
 
-    [TestCase(10, false, "SpaceSnoop-v2.9.0.exe")]
+    [TestCase(10, false, "SpaceSnoop-v2.9.0.zip")]
     [TestCase(10, true, "SpaceSnoop-v2.9.0-portable.zip")]
-    [TestCase(11, false, "SpaceSnoop-Net11-v2.9.0.exe")]
+    [TestCase(11, false, "SpaceSnoop-Net11-v2.9.0.zip")]
     [TestCase(11, true, "SpaceSnoop-Net11-v2.9.0-portable.zip")]
     public async Task Манифест_обновления_выбирает_вариант_по_мажорной_версии_dotnet(
         int runtimeMajor,
@@ -153,9 +198,9 @@ public class UpdateCheckTests
             {
               "version": "2.9.0",
               "variants": [
-                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0.exe", "sha256": "{{hash10Fd}}", "size": 1000 },
+                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0.zip", "sha256": "{{hash10Fd}}", "size": 1000 },
                 { "kind": "SingleFile", "arch": "x64", "selfContained": true, "runtimeMajor": 10, "asset": "SpaceSnoop-v2.9.0-portable.zip", "sha256": "{{hash10Sc}}", "size": 2000 },
-                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0.exe", "sha256": "{{hash11Fd}}", "size": 1000 },
+                { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0.zip", "sha256": "{{hash11Fd}}", "size": 1000 },
                 { "kind": "SingleFile", "arch": "x64", "selfContained": true, "runtimeMajor": 11, "asset": "SpaceSnoop-Net11-v2.9.0-portable.zip", "sha256": "{{hash11Sc}}", "size": 2000 }
               ]
             }
@@ -168,9 +213,11 @@ public class UpdateCheckTests
             false,
             false,
             [
-                new("SpaceSnoop-v2.9.0.exe", "https://example.test/10fd", 1000),
+                new("SpaceSnoop-v2.9.0.exe", "https://example.test/10exe", 3000),
+                new("SpaceSnoop-v2.9.0.zip", "https://example.test/10fd", 1000),
                 new("SpaceSnoop-v2.9.0-portable.zip", "https://example.test/10sc", 2000),
-                new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/11fd", 1000),
+                new("SpaceSnoop-Net11-v2.9.0.exe", "https://example.test/11exe", 3000),
+                new("SpaceSnoop-Net11-v2.9.0.zip", "https://example.test/11fd", 1000),
                 new("SpaceSnoop-Net11-v2.9.0-portable.zip", "https://example.test/11sc", 2000),
                 new(ReleaseManifest.AssetName, "https://example.test/manifest", manifestJson.Length),
             ],
@@ -187,13 +234,15 @@ public class UpdateCheckTests
         Assert.That(candidate!.Variant.AssetName, Is.EqualTo(expectedAsset));
     }
 
-    [Test]
-    public async Task Пилюля_обновления_показывает_статус_и_завершает_приложение_после_загрузки()
+    [TestCase("SpaceSnoop-v9.9.0.exe")]
+    [TestCase("SpaceSnoop-v9.9.0.zip")]
+    public async Task Пилюля_обновления_показывает_статус_и_завершает_приложение_после_загрузки(string asset)
     {
         var tempDir = CreateTempDir();
         try
         {
-            var payload = new byte[] { 1, 2, 3, 4, 5 };
+            byte[] executable = [1, 2, 3, 4, 5];
+            var payload = Path.GetExtension(asset) == ".zip" ? ZipExecutable(executable) : executable;
             var sha256 = Convert.ToHexStringLower(SHA256.HashData(payload));
             var exePath = Path.Combine(tempDir, "SpaceSnoop.Wpf.exe");
             await File.WriteAllBytesAsync(exePath, [9, 9]);
@@ -202,7 +251,7 @@ public class UpdateCheckTests
                 {
                   "version": "9.9.0",
                   "variants": [
-                    { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "SpaceSnoop-v9.9.0.exe", "sha256": "{{sha256}}", "size": {{payload.Length}} }
+                    { "kind": "SingleFile", "arch": "x64", "selfContained": false, "runtimeMajor": 10, "asset": "{{asset}}", "sha256": "{{sha256}}", "size": {{payload.Length}} }
                   ]
                 }
                 """;
@@ -214,7 +263,7 @@ public class UpdateCheckTests
                 false,
                 false,
                 [
-                    new("SpaceSnoop-v9.9.0.exe", "https://example.test/990", payload.Length),
+                    new(asset, "https://example.test/990", payload.Length),
                     new(ReleaseManifest.AssetName, "https://example.test/manifest", manifestJson.Length),
                 ],
                 "SpaceSnoop 9.9.0",
@@ -258,7 +307,7 @@ public class UpdateCheckTests
             {
                 Assert.That(found, Is.True);
                 Assert.That(banner.IsPillVisible, Is.True);
-                Assert.That(banner.PillText, Is.EqualTo("Доступна версия 9.9.0.0"));
+                Assert.That(banner.PillText, Is.EqualTo(Strings.Format_UpdateBanner_Available("9.9.0")));
             }
 
             await banner.PrimaryActionCommand.ExecuteAsync(null);
@@ -267,8 +316,9 @@ public class UpdateCheckTests
             {
                 Assert.That(openedDetails, Is.True);
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
-                Assert.That(coordinator.Pending, Is.Not.Null);
-                Assert.That(banner.PillText, Is.EqualTo("Готово к установке"));
+                Assert.That(coordinator.Pending?.Sha256, Is.EqualTo(Convert.ToHexStringLower(SHA256.HashData(executable))).IgnoreCase);
+                Assert.That(Path.GetFileName(coordinator.Pending?.StagedPath), Is.EqualTo("SpaceSnoop-v9.9.0.exe"));
+                Assert.That(banner.PillText, Is.EqualTo(Strings.UpdateBanner_ReadyToApply));
                 Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             }
 
@@ -325,7 +375,7 @@ public class UpdateCheckTests
                 WaitOnDownload = true,
             };
 
-            var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, exePath, "x64");
+            var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93, 0), 10, exePath, "x64");
             ISettingsStore store = new MemorySettings();
             var options = UpdateSetup.CreateOptions();
             var keys = UpdateSetup.SettingsKeys;
@@ -336,6 +386,15 @@ public class UpdateCheckTests
                 updateSettings,
                 env);
 
+            var dialogs = new NoopDialogs(show: vm =>
+            {
+                if (vm is UpdateDetailsDialogViewModel details)
+                {
+                    details.ChoosePrimaryCommand.Execute(null);
+                }
+
+                return true;
+            });
             using var section = new UpdateSettingsSectionViewModel(
                 updateSettings,
                 coordinator,
@@ -343,15 +402,7 @@ public class UpdateCheckTests
                 env,
                 store,
                 keys,
-                new NoopDialogs(show: vm =>
-                {
-                    if (vm is UpdateDetailsDialogViewModel details)
-                    {
-                        details.ChoosePrimaryCommand.Execute(null);
-                    }
-
-                    return true;
-                }),
+                dialogs,
                 new FakeUiDispatcher(),
                 new FakeShellLauncher(),
                 new FakeApplicationLifetime(),
@@ -378,13 +429,16 @@ public class UpdateCheckTests
             updateSettings.Save();
 
             await coordinator.CheckAsync(manual: true, CancellationToken.None);
+            Assert.That(section.CurrentVersionText, Is.EqualTo(Strings.Format_Settings_Update_CurrentVersion("2.8.93", 10)));
+            Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusAvailable("9.9.0")));
             var installTask = section.InstallUpdateCommand.ExecuteAsync(null);
             await source.DownloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-            await section.CancelInstallAsync();
+            await section.CancelDownloadCommand.ExecuteAsync(null);
             await installTask;
 
-            Assert.That(coordinator.Stage, Is.Not.EqualTo(UpdateStage.Downloading));
+            Assert.That(dialogs.LastErrorMessage, Is.Null);
+            Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.Available));
             Assert.That(coordinator.Pending, Is.Null);
         }
         finally
@@ -393,8 +447,9 @@ public class UpdateCheckTests
         }
     }
 
-    [Test]
-    public async Task Фоновый_сервис_восстанавливает_подготовленное_обновление_и_отменяет_загрузку_при_остановке()
+    [TestCase("9.9.0")]
+    [TestCase("9.9.0.0")]
+    public async Task Восстановленный_выпуск_готов_к_установке_после_повторной_проверки(string storedVersion)
     {
         var tempDir = CreateTempDir();
         try
@@ -407,14 +462,22 @@ public class UpdateCheckTests
             await File.WriteAllBytesAsync(stagedPath, [3, 4]);
             PendingUpdateStore.Save(
                 stagingDir,
-                new PendingUpdate("9.9.0", stagedPath, exePath, Convert.ToHexStringLower(SHA256.HashData([3, 4]))),
+                new PendingUpdate(storedVersion, stagedPath, exePath, Convert.ToHexStringLower(SHA256.HashData([3, 4]))),
                 NullLogger.Instance);
 
             ISettingsStore store = new MemorySettings();
             var options = UpdateSetup.CreateOptions();
             var updateSettings = new SettingsStoreUpdateSettings(store, options, UpdateSetup.SettingsKeys);
             var env = new UpdateEnvironment(UpdateKind.SingleFile, false, new Version(2, 8, 93), 10, exePath, "x64");
-            var source = new FakeReleaseSource([], "{}");
+            var manifest = new
+            {
+                version = "9.9.0",
+                variants = new[] { new { kind = "SingleFile", arch = "x64", selfContained = false, runtimeMajor = 10,
+                    asset = "SpaceSnoop-v9.9.0.exe", sha256 = Convert.ToHexStringLower(SHA256.HashData([3, 4])), size = 2 } },
+            };
+            var release = new ReleaseInfo("v9.9.0", "https://example.test/release", "", false, false,
+                [new("SpaceSnoop-v9.9.0.exe", "https://example.test/file", 2), new(ReleaseManifest.AssetName, "https://example.test/manifest", 1)]);
+            var source = new FakeReleaseSource([release], System.Text.Json.JsonSerializer.Serialize(manifest));
             var coordinator = new UpdateCoordinator(
                 new UpdateChecker(source, env, options.Check),
                 new SingleFileSwapInstaller(new UpdateDownloader(source), env),
@@ -435,9 +498,28 @@ public class UpdateCheckTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
-                Assert.That(coordinator.Pending?.Version, Is.EqualTo("9.9.0"));
+                Assert.That(coordinator.Pending?.Version, Is.EqualTo(storedVersion));
             }
 
+            string? action = null;
+            var lifetime = new FakeApplicationLifetime();
+            var dialogs = new NoopDialogs(show: vm =>
+            {
+                var details = (UpdateDetailsDialogViewModel)vm;
+                action = details.PrimaryActionText;
+                details.ChoosePrimaryCommand.Execute(null);
+                return true;
+            });
+            using var section = new UpdateSettingsSectionViewModel(updateSettings, coordinator, options, env, store,
+                UpdateSetup.SettingsKeys, dialogs, new FakeUiDispatcher(), new FakeShellLauncher(), lifetime,
+                NullLogger<UpdateSettingsSectionViewModel>.Instance);
+            Assert.That(await coordinator.CheckAsync(true, CancellationToken.None), Is.True);
+            Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusPendingExit("9.9.0")));
+            await section.InstallUpdateCommand.ExecuteAsync(null);
+            Assert.That(action, Is.EqualTo(UpdateDetailsDialogViewModel.ForCandidate(coordinator.Candidate!, env.CurrentVersion,
+                UpdateDeliveryMode.SingleFileSwap, true).PrimaryActionText));
+            Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
+            Assert.That(source.DownloadEntered.Task.IsCompleted, Is.False);
             await service.StopAsync();
         }
         finally
@@ -537,6 +619,7 @@ public class UpdateCheckTests
             {
                 Assert.That(coordinator.Pending, Is.Not.Null);
                 Assert.That(coordinator.Stage, Is.EqualTo(UpdateStage.ReadyToApply));
+                Assert.That(section.StatusText, Is.EqualTo(Strings.Format_Settings_Update_StatusPendingExit("9.9.0")));
                 Assert.That(lifetime.ShutdownCalls, Is.EqualTo(1));
             }
         }
@@ -605,6 +688,18 @@ public class UpdateCheckTests
         await service.StopAsync();
 
         Assert.That(source.CheckCalls, Is.EqualTo(1));
+    }
+
+    private static byte[] ZipExecutable(byte[] executable)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var entry = zip.CreateEntry("SpaceSnoop-v9.9.0.exe").Open();
+            entry.Write(executable);
+        }
+
+        return buffer.ToArray();
     }
 
     private static string CreateTempDir()

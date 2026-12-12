@@ -1,7 +1,6 @@
 ﻿using KeepShell.Services;
 using KeepShell.Updates;
 using KeepShell.Updates.Wpf;
-using MahApps.Metro.IconPacks;
 using System.ComponentModel;
 
 namespace SpaceSnoop.Wpf.ViewModels;
@@ -43,17 +42,17 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
 
     public string PillText => Stage switch
     {
-        UpdateStage.Downloading => $"Загрузка {Progress}%",
-        UpdateStage.ReadyToApply => "Готово к установке",
-        UpdateStage.Available when Coordinator.Candidate is { } candidate => $"Доступна версия {candidate.Version}",
+        UpdateStage.Downloading => Strings.Format_UpdateBanner_Downloading(Progress),
+        UpdateStage.ReadyToApply => Strings.UpdateBanner_ReadyToApply,
+        UpdateStage.Available when Coordinator.Candidate is { } candidate => Strings.Format_UpdateBanner_Available(UpdateVersioning.FormatForDisplay(candidate.Version)),
         _ => string.Empty,
     };
 
     public string PillTooltip => Stage switch
     {
-        UpdateStage.Downloading => "Загружается обновление приложения",
-        UpdateStage.ReadyToApply => "Нажмите, чтобы установить обновление и перезапустить программу",
-        _ => "Открыть окно установки обновления",
+        UpdateStage.Downloading => Strings.UpdateBanner_Tooltip_Downloading,
+        UpdateStage.ReadyToApply => Strings.UpdateBanner_Tooltip_ReadyToApply,
+        _ => Strings.UpdateBanner_Tooltip_Default,
     };
 
     protected override bool SupportsApplyNow => true;
@@ -83,12 +82,9 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
 
     protected override async Task ShowNotesAsync(UpdateCandidate candidate, CancellationToken cancellationToken)
     {
-        var isReady = Stage == UpdateStage.ReadyToApply && Coordinator.Pending is not null;
-        var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-            candidate,
-            _environment.CurrentVersion,
-            UpdateDeliveryMode.SingleFileSwap,
-            isReady);
+        var prepared = Coordinator.PreparedUpdate;
+        var isReady = prepared is not null;
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, _environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap, isReady);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
@@ -101,7 +97,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return;
         }
 
-        if (dialog.ChosenAction != UpdateDetailsAction.Install)
+        if (dialog.ChosenAction != UpdateDetailsAction.Install || candidate != Coordinator.Candidate || prepared != Coordinator.PreparedUpdate)
         {
             return;
         }
@@ -121,8 +117,8 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
                 if (Coordinator.Stage == UpdateStage.Failed)
                 {
                     _dialogs.Error(
-                        "Ошибка обновления",
-                        Coordinator.Error ?? "Не удалось скачать обновление.");
+                        Strings.UpdateBanner_ErrorTitle,
+                        Coordinator.Error ?? Strings.UpdateBanner_DownloadFailed);
                 }
             }
         }
@@ -139,10 +135,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return true;
         }
 
-        var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-            candidate,
-            _environment.CurrentVersion,
-            UpdateDeliveryMode.SingleFileSwap);
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, _environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap);
 
         if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
         {
@@ -165,19 +158,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
             return true;
         }
 
-        var confirm = new ConfirmDialogViewModel(
-            "Установка обновления",
-            PackIconLucideKind.Download,
-            [
-                new ConfirmTextLine($"Версия {pending.Version} уже загружена и готова к установке."),
-                new ConfirmTextLine("Приложение закроется, обновит файл и запустится заново."),
-            ],
-            [
-                new("Не сейчас", ConfirmChoiceKind.Dismissive),
-                new("Установить сейчас", ConfirmChoiceKind.Primary),
-            ]);
-
-        return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
+        return await _dialogs.ShowAsync(UpdatePresentation.ConfirmReady(pending)).ConfigureAwait(true);
     }
 
     protected override void OnDownloadReady(PendingUpdate pending)
@@ -202,7 +183,7 @@ public sealed partial class UpdateBannerViewModel : UpdateBannerViewModelBase
                 return;
             }
 
-            if (Coordinator.Pending is not null)
+            if (Coordinator.PreparedUpdate is not null)
             {
                 await ApplyCommand.ExecuteAsync(null).ConfigureAwait(true);
             }

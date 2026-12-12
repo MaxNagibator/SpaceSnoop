@@ -14,6 +14,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Verify release manifest
+        run: ./.github/test-release-manifest.ps1
+
       - name: Setup .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
@@ -76,6 +79,9 @@ jobs:
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=true
 
+      - name: Start with only .NET 10 Desktop Runtime
+        run: ./.github/verify-desktop-runtime.ps1 -Runtime 10 -Executable publish-smoke/SpaceSnoop.Wpf.exe
+
       - name: Test (.NET 11)
         run: >
           dotnet test SpaceSnoop.sln
@@ -96,6 +102,9 @@ jobs:
           -p:UseNet11=true
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=true
+
+      - name: Start with only .NET 11 Desktop Runtime
+        run: ./.github/verify-desktop-runtime.ps1 -Runtime 11 -Executable publish-smoke-net11/SpaceSnoop.Wpf.exe
 
       - name: Upload test results
         if: always()

@@ -3,7 +3,6 @@ using KeepShell.Services;
 using KeepShell.Testing;
 using KeepShell.ViewModels;
 using KeepShell.Views.Controls;
-using MahApps.Metro.IconPacks;
 using Microsoft.Extensions.DependencyInjection;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Platform;
@@ -60,7 +59,7 @@ public partial class BindingSmokeTests
             foreach (var option in options)
             {
                 var button = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(option);
-                var icon = Descendants<PackIconLucide>(button).Single();
+                var icon = Descendants<VectorIcon>(button).Single();
                 var right = button.TransformToAncestor(title).Transform(new Point(button.ActualWidth, 0)).X;
 
                 Assert.That(button.IsVisible, Is.True);

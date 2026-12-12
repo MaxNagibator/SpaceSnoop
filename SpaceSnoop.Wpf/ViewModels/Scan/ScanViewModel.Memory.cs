@@ -80,13 +80,13 @@ public sealed partial class ScanViewModel
 
             if (probe.Status == PathProbeStatus.TimedOut)
             {
-                _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", ScanTargetProbe.FormatTimeoutMessage(path)));
+                _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, ScanTargetProbe.FormatTimeoutMessage(path)));
                 return;
             }
 
             if (probe.Status != PathProbeStatus.Exists)
             {
-                _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", missingMessage ?? $"Каталог не найден: {path}"));
+                _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, missingMessage ?? Strings.Format_Scan_Probe_NotFound(path)));
                 return;
             }
 
@@ -374,7 +374,7 @@ public sealed partial class ScanViewModel
 
         if (action == ScanMemoryAction.Compact)
         {
-            reportPhase?.Invoke("Ожидание возврата памяти");
+            reportPhase?.Invoke(Strings.Scan_Presentation_MemoryWait);
         }
 
         try
@@ -407,7 +407,7 @@ public sealed partial class ScanViewModel
                     }
                 }
 
-                reportPhase?.Invoke("Возврат памяти после сканирования");
+                reportPhase?.Invoke(Strings.Scan_Presentation_MemoryReclaim);
 
                 collected = await Task.Run(
                         () =>

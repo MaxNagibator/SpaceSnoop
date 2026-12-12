@@ -37,3 +37,4 @@ global using SpaceSnoop.Wpf.ViewModels.Settings;
 global using SpaceSnoop.Wpf.ViewModels.Sync;
 global using System.Windows;
 global using System.Windows.Controls;
+global using Strings = SpaceSnoop.Wpf.Localization.Strings;

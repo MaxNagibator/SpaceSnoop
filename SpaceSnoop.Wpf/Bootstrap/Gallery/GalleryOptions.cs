@@ -1,5 +1,7 @@
 ﻿namespace SpaceSnoop.Wpf.Bootstrap.Gallery;
 
+using System.Globalization;
+
 public sealed record GalleryOptions(
     GalleryArguments Arguments,
     IReadOnlyList<string> Dialogs,
@@ -10,6 +12,7 @@ public sealed record GalleryOptions(
     public const string DialogsKey = "--dialogs";
     public const string TipsKey = "--tips";
     public const string StateKey = "--state";
+    public const string LanguageKey = "--language";
 
     public static IReadOnlyList<string> AllPages { get; } = [.. SectionKey.All];
 
@@ -20,6 +23,23 @@ public sealed record GalleryOptions(
     public IReadOnlyList<string> Themes => Arguments.Themes;
 
     public static IReadOnlyList<string> DefaultThemes { get; } = [AppThemes.LightKey, AppThemes.DarkKey];
+
+    internal static CultureInfo ReadCulture(IEnumerable<string> args)
+    {
+        // Разбор темы обращается к строкам каркаса. Язык нужен до поиска темы.
+        const string deferredThemesKey = "--gallery-themes";
+        var cultureArgs = NormalizeArguments(args).Select(static arg =>
+            arg.Trim().Equals(GalleryArguments.ThemesKey, StringComparison.OrdinalIgnoreCase) ? deferredThemesKey : arg);
+        var defaults = new GalleryDefaults
+        {
+            Directory = string.Empty,
+            Themes = [],
+            Culture = CultureInfo.CurrentUICulture.Name,
+        };
+        var parsed = GalleryArguments.Parse(cultureArgs, defaults, static (_, _) => [],
+            [DialogsKey, TipsKey, StateKey, deferredThemesKey]);
+        return CultureInfo.GetCultureInfo(parsed.Culture);
+    }
 
     public static GalleryOptions Parse(IEnumerable<string> args, string defaultDirectory)
     {
@@ -35,13 +55,12 @@ public sealed record GalleryOptions(
             FrameDelayMs = AppDefaults.GalleryFrameDelayMs,
         };
 
-        var arguments = GalleryArguments.Parse(args, defaults, ResolvePages, [DialogsKey, TipsKey, StateKey]);
+        var arguments = GalleryArguments.Parse(NormalizeArguments(args), defaults, ResolvePages, [DialogsKey, TipsKey, StateKey]);
 
         var unknown = new List<string>();
         var dialogs = ParseSet(arguments.Extra(DialogsKey), GalleryDialogs.All, unknown);
         var tips = ParseSet(arguments.Extra(TipsKey), GalleryTips.All, unknown);
         var state = ParseState(arguments.Extra(StateKey), unknown);
-
         if (unknown.Count > 0)
         {
             arguments = arguments with
@@ -52,6 +71,11 @@ public sealed record GalleryOptions(
 
         return new(arguments, dialogs, tips, state);
     }
+
+    private static IEnumerable<string> NormalizeArguments(IEnumerable<string> args) =>
+        args.Select(static arg => arg.Trim().Equals(LanguageKey, StringComparison.OrdinalIgnoreCase)
+            ? GalleryArguments.CultureKey
+            : arg);
 
     private static IReadOnlyList<string> ResolvePages(IReadOnlyList<string> requested, ICollection<string> unknown)
     {

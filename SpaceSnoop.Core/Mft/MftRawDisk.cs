@@ -74,7 +74,7 @@ internal sealed class MftRawDiskVolume : IMftVolume
         if (offset < 0 || offset > _extentLength || length > _extentLength - offset)
         {
             throw new InvalidDataException(
-                $"Чтение раздела через PhysicalDrive вышло за границы: смещение {offset:N0}, длина {length:N0}, размер раздела {_extentLength:N0}");
+                Strings.Format_Mft_Error_RawOutOfBounds(offset, length, _extentLength));
         }
 
         try
@@ -83,7 +83,7 @@ internal sealed class MftRawDiskVolume : IMftVolume
         }
         catch (OverflowException exception)
         {
-            throw new InvalidDataException($"Переполнение смещения на PhysicalDrive: {_baseOffset:N0} + {offset:N0}", exception);
+            throw new InvalidDataException(Strings.Format_Mft_Error_RawOffsetOverflow(_baseOffset, offset), exception);
         }
     }
 
@@ -110,7 +110,7 @@ internal static class MftRawDiskGuard
 
         if (bytesReturned < MinDiskExtentsBufferBytes || buffer.Length < MinDiskExtentsBufferBytes)
         {
-            reason = "буфер экстентов тома короче ожидаемого";
+            reason = Strings.Mft_Error_ExtentsBufferShort;
             return false;
         }
 
@@ -118,7 +118,7 @@ internal static class MftRawDiskGuard
 
         if (extentCount != 1)
         {
-            reason = $"том занимает экстентов: {extentCount} вместо одного";
+            reason = Strings.Format_Mft_Error_VolumeMultipleExtentsCount(extentCount);
             return false;
         }
 
@@ -128,13 +128,13 @@ internal static class MftRawDiskGuard
 
         if (startingOffset < 0 || extentLength <= 0)
         {
-            reason = $"недопустимые границы экстента диска ({startingOffset:N0}, {extentLength:N0})";
+            reason = Strings.Format_Mft_Error_InvalidDiskExtentBounds(startingOffset, extentLength);
             return false;
         }
 
         if (bytesPerSector <= 0 || startingOffset % bytesPerSector != 0 || extentLength % bytesPerSector != 0)
         {
-            reason = $"границы экстента не выровнены по сектору {bytesPerSector} Б";
+            reason = Strings.Format_Mft_Error_ExtentNotSectorAligned(bytesPerSector);
             return false;
         }
 
@@ -154,7 +154,7 @@ internal static class MftRawDiskGuard
 
         if (bytesReturned < MinNtfsVolumeDataBytes || buffer.Length < MinNtfsVolumeDataBytes)
         {
-            reason = "ответ NTFS_VOLUME_DATA короче ожидаемого";
+            reason = Strings.Mft_Error_NtfsVolumeDataShort;
             return false;
         }
 
@@ -169,13 +169,13 @@ internal static class MftRawDiskGuard
             || recordSize != (uint)boot.RecordSize
             || mftStartLcn != boot.MftCluster)
         {
-            reason = "параметры NTFS не совпадают с загрузочным сектором тома";
+            reason = Strings.Mft_Error_NtfsParamsMismatchBoot;
             return false;
         }
 
         if (validDataLength <= 0)
         {
-            reason = $"недопустимая длина $MFT ({validDataLength:N0})";
+            reason = Strings.Format_Mft_Error_InvalidMftValidDataLength(validDataLength);
             return false;
         }
 
@@ -216,7 +216,7 @@ internal static class MftRawDiskGuard
             || mftStartLcn <= 0
             || mftStartLcn > extentLength / boot.BytesPerCluster)
         {
-            reason = "начало $MFT выходит за размер раздела";
+            reason = Strings.Mft_Error_MftStartOutOfPartition;
             return false;
         }
 
@@ -224,7 +224,7 @@ internal static class MftRawDiskGuard
 
         if (selfOffset > extentLength || boot.RecordSize > extentLength - selfOffset)
         {
-            reason = "собственная запись $MFT выходит за пределы раздела";
+            reason = Strings.Mft_Error_SelfRecordOutOfBounds;
             return false;
         }
 
@@ -242,7 +242,7 @@ internal static class MftRawDiskGuard
             || volumeBoot.Length != BootSectorBytes
             || !rawBoot.SequenceEqual(volumeBoot))
         {
-            reason = "загрузочный сектор на физическом диске отличается от тома (вероятно, шифрование или смещённый раздел)";
+            reason = Strings.Mft_Error_BootMismatch;
             return false;
         }
 
@@ -258,7 +258,7 @@ internal static class MftRawDiskGuard
     {
         if (bytesPerCluster <= 0 || partitionExtentLength <= 0)
         {
-            reason = "недопустимые параметры раздела для проверки runlist";
+            reason = Strings.Mft_Error_InvalidRunlistParams;
             return false;
         }
 
@@ -273,7 +273,7 @@ internal static class MftRawDiskGuard
                 || run.Cluster > maxClusters
                 || run.Count > maxClusters - run.Cluster)
             {
-                reason = $"экстент $MFT ({run.Cluster:N0}..+{run.Count:N0}) выходит за границы раздела";
+                reason = Strings.Format_Mft_Error_ExtentOutOfBounds(run.Cluster, run.Count);
                 return false;
             }
         }
@@ -420,7 +420,7 @@ internal static class MftRawDiskProbe
         if (metadataHandle.IsInvalid)
         {
             var error = Marshal.GetLastWin32Error();
-            return MftRawDiskAttempt.Fail($"не удалось открыть том {letter}: для проверки параметров NTFS (код {error})");
+            return MftRawDiskAttempt.Fail(Strings.Format_Mft_Error_OpenForNtfsParams(letter, error));
         }
 
         var ntfsBuffer = new byte[96];
@@ -436,7 +436,7 @@ internal static class MftRawDiskProbe
                 IntPtr.Zero))
         {
             var error = Marshal.GetLastWin32Error();
-            return MftRawDiskAttempt.Fail($"не удалось получить параметры NTFS тома {letter}: (код {error})");
+            return MftRawDiskAttempt.Fail(Strings.Format_Mft_Error_QueryNtfsParams(letter, error));
         }
 
         if (!MftRawDiskGuard.ValidateNtfsVolumeHeader(ntfsBuffer, (int)ntfsBytes, boot, out var mftValidDataLength, out var headerReason))
@@ -459,8 +459,8 @@ internal static class MftRawDiskProbe
             var error = Marshal.GetLastWin32Error();
             return MftRawDiskAttempt.Fail(
                 error == ErrorMoreData
-                    ? $"том {letter}: занимает больше одного экстента диска"
-                    : $"не удалось получить экстенты тома {letter}: (код {error})");
+                    ? Strings.Format_Mft_Error_MultiExtentVolume(letter)
+                    : Strings.Format_Mft_Error_QueryExtents(letter, error));
         }
 
         if (!MftRawDiskGuard.ValidateExtents(extentBuffer, (int)extentBytes, boot.BytesPerSector, out var extent, out var extentReason))

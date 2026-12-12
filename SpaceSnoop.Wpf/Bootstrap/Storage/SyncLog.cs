@@ -1,6 +1,7 @@
 ﻿using Serilog;
 using System.IO;
-using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace SpaceSnoop.Wpf.Bootstrap.Storage;
@@ -16,24 +17,24 @@ public enum SyncLogOrigin
 
 public static class SyncLog
 {
-    public const string FileGlob = "sync-log*.txt";
-
-    private const string NoErrors = ", 0 ошибок";
-
-    private const string NoMismatches = $"{NoErrors}, расхождений: 0";
+    private const int SchemaVersion = 1;
+    private const string FileGlob = "sync-log*.jsonl";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
 
     public static string FilePath => Path.Combine(AppStorage.DataDirectory, AppInfo.SyncLogFileName);
 
-    public static IReadOnlyList<string> ReadTail(Func<string, bool> match, int count, ILogger? logger = null)
-    {
-        return ReadTail(AppStorage.DataDirectory, match, count, logger);
-    }
+    internal static IEnumerable<string> EnumerateFiles(string directory) =>
+        Directory.EnumerateFiles(directory, LegacySyncLog.FileGlob)
+            .Concat(Directory.EnumerateFiles(directory, FileGlob));
 
     internal static void AppendSafe(SyncLogOrigin origin, string? name, SyncReport report, SyncVerifyState verify, ILogger logger)
     {
         try
         {
-            Append(FilePath, FormatHeader(origin, name, report, verify, DateTime.Now), report);
+            Append(FilePath, origin, name, report, verify, DateTimeOffset.Now);
         }
         catch (Exception exception)
         {
@@ -41,49 +42,28 @@ public static class SyncLog
         }
     }
 
-    internal static string FormatHeader(SyncLogOrigin origin, string? name, SyncReport report, SyncVerifyState verify, DateTime timestamp)
+    internal static void Append(
+        string filePath,
+        SyncLogOrigin origin,
+        string? name,
+        SyncReport report,
+        SyncVerifyState verify,
+        DateTimeOffset timestamp)
     {
-        var scope = string.IsNullOrEmpty(name) ? string.Empty : $" [{name}]";
-        var outcome = SyncPlanNarrative.DescribeVerify(verify, report.Mismatches.Count);
-        var cancelled = report.Cancelled ? ", отменено" : string.Empty;
-        return $"[{timestamp:yyyy-MM-dd HH:mm:ss}] {Marker(origin)}{scope}: {report.SuccessCount} успешно, {report.Errors.Count} ошибок{outcome}{cancelled}";
-    }
-
-    internal static bool MatchesOrigin(string line, SyncLogOrigin origin)
-    {
-        if (Marker(origin) is not { Length: > 0 } marker || !line.StartsWith('['))
+        var run = new SyncLogRun(timestamp, origin, name, report.SuccessCount, report.Errors.Count,
+            report.Mismatches.Count, verify, report.Cancelled);
+        var entry = new
         {
-            return false;
-        }
-
-        var start = line.IndexOf("] ", StringComparison.Ordinal);
-
-        if (start < 0)
-        {
-            return false;
-        }
-
-        var head = line.AsSpan(start + 2);
-
-        return head.StartsWith(marker, StringComparison.Ordinal)
-            && (origin != SyncLogOrigin.Manual || !head.StartsWith(Marker(SyncLogOrigin.Mcp), StringComparison.Ordinal));
-    }
-
-    internal static bool LineHasErrors(string line)
-    {
-        return !line.EndsWith(NoErrors, StringComparison.Ordinal)
-            && !line.EndsWith(NoMismatches, StringComparison.Ordinal);
-    }
-
-    internal static void Append(string filePath, string header, SyncReport report)
-    {
-        var builder = new StringBuilder();
-        builder.AppendLine(header);
-
-        using (var writer = new StringWriter(builder))
-        {
-            report.WriteDetails(writer);
-        }
+            Version = SchemaVersion,
+            Run = run,
+            report.CopiedCount,
+            report.DeletedCount,
+            report.CopiedBytes,
+            report.DeletedBytes,
+            report.Applied,
+            report.Errors,
+            report.Mismatches,
+        };
 
         using var logger = new LoggerConfiguration()
             .WriteTo.File(
@@ -91,33 +71,35 @@ public static class SyncLog
                 outputTemplate: "{Message:l}{NewLine}",
                 fileSizeLimitBytes: AppDefaults.SyncLogFileSizeLimitBytes,
                 rollOnFileSizeLimit: true,
-                retainedFileCountLimit: AppDefaults.SyncLogRetainedFileCount)
+                retainedFileCountLimit: AppDefaults.SyncLogRetainedFileCount,
+                shared: true)
             .CreateLogger();
 
-        logger.Information("{Entry}", builder.ToString().TrimEnd());
+        logger.Information("{Entry}", JsonSerializer.Serialize(entry, JsonOptions));
     }
 
-    internal static IReadOnlyList<string> ReadTail(string directory, Func<string, bool> match, int count, ILogger? logger = null)
+    internal static IReadOnlyList<SyncLogRun> ReadTail(string directory, SyncLogOrigin origin, int count, ILogger? logger = null)
     {
-        var files = Directory
-            .EnumerateFiles(directory, FileGlob)
-            .OrderBy(Path.GetFileName, StringComparer.Ordinal);
-
-        var tail = new Queue<string>(count);
+        var files = EnumerateFiles(directory)
+            .OrderBy(static file => Path.GetExtension(file) == ".jsonl")
+            .ThenBy(Path.GetFileName, StringComparer.Ordinal);
+        var tail = new Queue<SyncLogRun>(count);
 
         foreach (var file in files)
         {
+            var legacy = Path.GetExtension(file).Equals(".txt", StringComparison.OrdinalIgnoreCase);
+
             try
             {
                 foreach (var line in File.ReadLines(file))
                 {
-                    if (!match(line))
+                    var run = legacy ? LegacySyncLog.Parse(line) : Parse(line);
+                    if (run is null || run.Origin != origin)
                     {
                         continue;
                     }
 
-                    tail.Enqueue(line);
-
+                    tail.Enqueue(run);
                     if (tail.Count > count)
                     {
                         tail.Dequeue();
@@ -133,15 +115,33 @@ public static class SyncLog
         return tail.Reverse().ToList();
     }
 
-    private static string Marker(SyncLogOrigin origin)
+    private static SyncLogRun? Parse(string line)
     {
-        return origin switch
+        try
         {
-            SyncLogOrigin.Scheduled => "Автосинхронизация",
-            SyncLogOrigin.Overview => "Обзор",
-            SyncLogOrigin.Mcp => "Синхронизация (запуск агентом через MCP)",
-            SyncLogOrigin.Manual => "Синхронизация",
-            _ => string.Empty,
-        };
+            return JsonSerializer.Deserialize<JournalEntry>(line, JsonOptions) is { Version: SchemaVersion } entry
+                ? entry.Run
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
+
+    private sealed record JournalEntry(int Version, SyncLogRun Run);
+}
+
+internal sealed record SyncLogRun(
+    DateTimeOffset Timestamp,
+    SyncLogOrigin Origin,
+    string? Name,
+    int SuccessCount,
+    int ErrorCount,
+    int MismatchCount,
+    SyncVerifyState Verify,
+    bool Cancelled)
+{
+    [JsonIgnore]
+    public bool HasErrors => ErrorCount > 0 || MismatchCount > 0 || Verify == SyncVerifyState.Interrupted || Cancelled;
 }

@@ -89,7 +89,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             report.CopiedBytes,
             elapsed);
 
-        return PerformanceText.Rate(finished) is { } rate ? $" Скорость: {rate}." : string.Empty;
+        return PerformanceText.Rate(finished) is { } rate ? Strings.Format_Sync_Session_Rate(rate) : string.Empty;
     }
 
     internal void ShowBusyForAutomation(string caption, OperationProgress update, TimeSpan elapsed, int total = 0, long totalBytes = 0)
@@ -125,6 +125,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
     internal async Task<T?> RunAsync<T>(
         string caption,
+        string englishCaption,
         Func<CancellationToken, IProgress<OperationProgress>, T> work,
         int total = 0,
         CancellationToken external = default,
@@ -144,7 +145,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
         IsBusy = true;
 
-        _shape = new(caption, caption.TrimEnd(' ', ':'), total, totalBytes);
+        _shape = new(caption, caption.TrimEnd(' ', ':'), total, totalBytes, englishCaption.TrimEnd(' ', ':'));
         var operation = _shape.Operation;
 
         if (_shape.Determinate)
@@ -200,7 +201,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
         {
             LastOperationCancelled = true;
             _logger.SyncOperationCancelled(operation);
-            Report("Операция отменена.");
+            Report(Strings.Sync_Session_Cancelled);
             return null;
         }
         catch (Exception exception)
@@ -208,17 +209,17 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             var cause = exception.Unwrap();
             var message = formatError?.Invoke(cause) ?? cause.Message;
             _logger.SyncOperationFailed(cause, operation);
-            _notifier.Notify($"Ошибка: {operation}", StatusSeverity.Error);
+            _notifier.Notify(Strings.Format_Settings_Update_StatusFailed(operation), StatusSeverity.Error);
             if (onError is null)
             {
-                _dialogs.Error("Ошибка", message);
+                _dialogs.Error(Strings.Sync_Session_ErrorTitle, message);
             }
             else
             {
                 onError(message);
             }
 
-            Report($"Ошибка: {message}");
+            Report(Strings.Format_Settings_Update_StatusFailed(message));
             return null;
         }
         finally
@@ -267,7 +268,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
 
         if (shape.HasBytes)
         {
-            head += $" · {SizeFormatter.Format(update.Bytes)} из {SizeFormatter.Format(shape.TotalBytes)}";
+            head += Strings.Format_Sync_Session_BytesProgress(SizeFormatter.Format(update.Bytes), SizeFormatter.Format(shape.TotalBytes));
         }
 
         StatusCaption = head;
@@ -280,7 +281,10 @@ public sealed partial class SyncSessionViewModel : ObservableObject
             elapsed,
             shape.Determinate ? shape.Total : null,
             shape.HasBytes ? shape.TotalBytes : null,
-            shape.HasBytes ? EtaBasis.Bytes : EtaBasis.Items);
+            shape.HasBytes ? EtaBasis.Bytes : EtaBasis.Items)
+        {
+            EnglishName = shape.EnglishName,
+        };
 
         ProgressRateText = PerformanceText.Rate(current) ?? string.Empty;
         ProgressRemainingText = PerformanceText.Remaining(current) ?? string.Empty;
@@ -314,7 +318,7 @@ public sealed partial class SyncSessionViewModel : ObservableObject
         StatusCaption = summary;
     }
 
-    private readonly record struct RunShape(string Caption, string Operation, int Total, long TotalBytes)
+    private readonly record struct RunShape(string Caption, string Operation, int Total, long TotalBytes, string? EnglishName = null)
     {
         public bool Determinate => Total > 0;
 

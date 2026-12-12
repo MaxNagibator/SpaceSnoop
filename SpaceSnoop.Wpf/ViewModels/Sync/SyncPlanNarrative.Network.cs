@@ -5,7 +5,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Sync;
 
 internal static partial class SyncPlanNarrative
 {
-    internal const string NetworkDeleteWarning = "На сетевом хранилище нет корзины Windows – удаляемые и заменяемые файлы нельзя вернуть из корзины";
+    internal static string NetworkDeleteWarning => Strings.Sync_Plan_NetworkDeleteWarning;
 
     private static readonly Func<string, bool> DefaultSupportsRecycleBin = RecycleBin.SupportsRecycleBin;
 

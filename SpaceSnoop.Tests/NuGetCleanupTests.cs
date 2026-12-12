@@ -17,14 +17,7 @@ public class NuGetCleanupTests
     [SetUp]
     public void SetUp()
     {
-        var repository = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "SpaceSnoop.sln")))
-        {
-            repository = repository.Parent;
-        }
-
-        Assert.That(repository, Is.Not.Null);
-        _root = Path.Combine(repository!.FullName, ".kc", "scratch", "developer-cleanup-tests", Guid.NewGuid().ToString("N"));
+        _root = Directory.CreateTempSubdirectory("spacesnoop-nuget-cleanup-").FullName;
         _paths = Enum.GetValues<NuGetCacheKind>()
             .Where(x => x != NuGetCacheKind.None)
             .ToDictionary(x => x, x => Path.Combine(_root, x.ToString()));

@@ -89,7 +89,7 @@ public static class AppStorage
             }
         }
 
-        foreach (var from in Directory.EnumerateFiles(source, SyncLog.FileGlob))
+        foreach (var from in SyncLog.EnumerateFiles(source))
         {
             File.Copy(from, Path.Combine(destination, Path.GetFileName(from)), true);
             copied.Add(from);
@@ -479,7 +479,7 @@ public static class AppStorage
         table[AppDataDirectoriesKey] = array;
     }
 
-    private static TomlTable? TryParseToml(string path)
+    internal static TomlTable? TryParseToml(string path)
     {
         try
         {

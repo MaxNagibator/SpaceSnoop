@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Cleanup.WorkloadCleanupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Cleanup"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -14,33 +15,33 @@
                     Margin="0,0,0,10"
                     Padding="18">
                 <StackPanel>
-                    <TextBlock Text=".NET workloads"
+                    <TextBlock Text="{x:Static l:Strings.Cleanup_Workload_Heading}"
                                Style="{StaticResource SectionTitle}" />
                     <TextBlock
-                        Text="Команда workload clean обслуживает только установленное SDK workload-хранилище. Точного предварительного просмотра нет, объём освобождённого места не измеряется."
+                        Text="{x:Static l:Strings.Cleanup_Workload_Desc}"
                         TextWrapping="Wrap"
                         Style="{StaticResource TextBlock.Subtle}"
                         Margin="0,6,0,12" />
                     <WrapPanel>
-                        <Button Content="Проверить SDK и workloads"
+                        <Button Content="{x:Static l:Strings.Cleanup_Workload_CheckBtn}"
                                 Style="{StaticResource Button.Secondary}"
                                 Command="{Binding InspectCommand}"
                                 Padding="12,6"
                                 Margin="0,0,8,8" />
-                        <Button Content="Выполнить dotnet workload clean"
+                        <Button Content="{x:Static l:Strings.Cleanup_Workload_RunBtn}"
                                 Style="{StaticResource Button.Base}"
                                 Command="{Binding CleanCommand}"
                                 Padding="12,6"
                                 Margin="0,0,8,8" />
-                        <Button Content="Открыть журнал"
+                        <Button Content="{x:Static l:Strings.Cleanup_DotNet_OpenLog}"
                                 Style="{StaticResource Button.Ghost}"
                                 Command="{Binding OpenLogCommand}"
                                 Padding="12,6"
                                 Margin="0,0,8,8" />
-                        <Button Content="Остановить"
+                        <Button Content="{x:Static l:Strings.Overview_Stop}"
                                 Style="{StaticResource Button.Ghost}"
                                 Command="{Binding CancelCommand}"
-                                AutomationProperties.Name="Остановить операцию"
+                                AutomationProperties.Name="{x:Static l:Strings.Overview_StopName}"
                                 Padding="12,6"
                                 Margin="0,0,8,8"
                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -53,19 +54,19 @@
                             Padding="12"
                             Visibility="{Binding HasPlan, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
-                            <TextBlock Text="План проверки"
+                            <TextBlock Text="{x:Static l:Strings.Cleanup_Workload_PlanHeading}"
                                        FontWeight="Medium" />
                             <TextBlock Text="{Binding DisplayPlan.Executable}"
                                        TextWrapping="Wrap"
                                        Style="{StaticResource TextBlock.Mono}"
                                        Margin="0,6,0,0" />
-                            <TextBlock Text="{Binding DisplayPlan.WorkingDirectory, StringFormat=Рабочий каталог: {0}}"
+                            <TextBlock Text="{Binding DisplayPlan.WorkingDirectory, StringFormat={x:Static l:Strings.Cleanup_DotNet_WorkDirLine}}"
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding DisplayPlan.SdkVersion, StringFormat=Активный SDK: {0}}"
+                            <TextBlock Text="{Binding DisplayPlan.SdkVersion, StringFormat={x:Static l:Strings.Cleanup_DotNet_SdkLine}}"
                                        Margin="0,4,0,0" />
                             <Expander Style="{StaticResource Expander.Section}"
-                                      Header="Вывод CLI об установленных workloads"
+                                      Header="{x:Static l:Strings.Cleanup_Workload_CliOutput}"
                                       Margin="-6,4,0,0">
                                 <TextBox Text="{Binding DisplayPlan.InstalledWorkloads, Mode=OneWay}"
                                          IsReadOnly="True"
@@ -75,7 +76,7 @@
                                          MaxHeight="180"
                                          VerticalScrollBarVisibility="Auto" />
                             </Expander>
-                            <TextBlock Text="{Binding DisplayPlan.Command, StringFormat=Команда: {0}}"
+                            <TextBlock Text="{Binding DisplayPlan.Command, StringFormat={x:Static l:Strings.Cleanup_Workload_CommandFormat}}"
                                        Style="{StaticResource TextBlock.Mono}"
                                        Margin="0,8,0,0" />
                         </StackPanel>

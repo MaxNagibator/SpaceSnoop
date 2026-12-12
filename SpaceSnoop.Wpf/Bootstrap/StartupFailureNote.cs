@@ -11,14 +11,13 @@ public static class StartupFailureNote
             : [exception.GetBaseException()];
 
         var cause = roots.Any(static root => root is IOException or UnauthorizedAccessException)
-            ? "Похоже, программе не удалось открыть свои файлы: их держит другая программа или не хватает прав на папку."
-            : "Что-то пошло не так при запуске.";
+            ? Strings.App_StartupFailureIo
+            : Strings.App_StartupFailureGeneric;
 
         var report = logsDirectory is null
-            ? "Журнал ошибок записать не удалось. Если ошибка повторится, сообщите разработчику, что программа не запускается."
-            : $"Если ошибка повторится, отправьте разработчику журнал из папки:{Environment.NewLine}{logsDirectory}";
+            ? Strings.App_StartupFailureNoLogs
+            : Strings.Format_App_StartupFailureLogsDir(Environment.NewLine, logsDirectory);
 
-        return $"{AppInfo.Name} не удалось запустить. {cause}"
-            + $"{Environment.NewLine}{Environment.NewLine}Попробуйте закрыть программу и открыть её снова. {report}";
+        return Strings.Format_App_StartupFailureSummary(AppInfo.Name, cause, Environment.NewLine, report);
     }
 }

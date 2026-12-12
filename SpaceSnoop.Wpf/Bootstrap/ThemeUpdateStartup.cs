@@ -85,8 +85,8 @@ public sealed class ThemeUpdateStartup : IDisposable
         if (string.IsNullOrEmpty(executable) || !shell.Start(executable))
         {
             dialogs.Error(
-                "Перезапуск",
-                "Не удалось перезапустить программу – закройте и откройте её сами.");
+                Strings.ThemeUpdate_RestartTitle,
+                Strings.ThemeUpdate_RestartFailed);
             return false;
         }
 
@@ -133,12 +133,12 @@ public sealed class ThemeUpdateStartup : IDisposable
         if (result.AutoUpdated.Count > 0 && result.RestartRequired)
         {
             var message = result.AutoUpdated.Count == 1
-                ? $"Обновлена тема «{result.AutoUpdated[0].Name}» – применится после перезапуска"
-                : $"Обновлены темы ({result.AutoUpdated.Count}) – применятся после перезапуска";
+                ? Strings.Format_ThemeUpdate_SingleUpdated(result.AutoUpdated[0].Name)
+                : Strings.Format_ThemeUpdate_ManyUpdated(result.AutoUpdated.Count);
 
             _notifier.Notify(
                 message,
-                "Перезапустить",
+                Strings.ThemeUpdate_RestartButton,
                 () => _ = TriggerRestartAsync(),
                 StatusSeverity.Info,
                 ToastDuration);
@@ -148,8 +148,8 @@ public sealed class ThemeUpdateStartup : IDisposable
         if (result.AvailableUpdates.Count > 0)
         {
             _notifier.Notify(
-                $"Доступно обновление тем ({result.AvailableUpdates.Count})",
-                "Открыть каталог",
+                Strings.Format_ThemeUpdate_Available(result.AvailableUpdates.Count),
+                Strings.ThemeUpdate_OpenCatalogButton,
                 _openCatalog,
                 StatusSeverity.Info,
                 ToastDuration);

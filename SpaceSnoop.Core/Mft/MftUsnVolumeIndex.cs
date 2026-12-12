@@ -126,25 +126,25 @@ internal sealed class MftUsnVolumeIndex
 
         if (!source.TryQueryJournal(out var journal, out var queryErr, out var queryWin32))
         {
-            summary = FailSummary(startTick, queryErr, queryWin32, "ошибка запроса состояния USN-журнала");
+            summary = FailSummary(startTick, queryErr, queryWin32, Strings.Mft_Usn_QueryFailed);
             return false;
         }
 
         if (journal.VolumeSerialNumber != VolumeSerialNumber)
         {
-            summary = FailSummary(startTick, MftUsnErrorKind.InvalidParameter, 0, "изменился серийный номер тома");
+            summary = FailSummary(startTick, MftUsnErrorKind.InvalidParameter, 0, Strings.Mft_Usn_VolumeSerialChanged);
             return false;
         }
 
         if (journal.JournalId != JournalId)
         {
-            summary = FailSummary(startTick, MftUsnErrorKind.InvalidParameter, 0, "изменился идентификатор USN-журнала");
+            summary = FailSummary(startTick, MftUsnErrorKind.InvalidParameter, 0, Strings.Mft_Usn_JournalIdChanged);
             return false;
         }
 
         if (CursorUsn < journal.FirstUsn)
         {
-            summary = FailSummary(startTick, MftUsnErrorKind.JournalEntryDeleted, 1181, "курсор USN вышел за нижнюю границу журнала");
+            summary = FailSummary(startTick, MftUsnErrorKind.JournalEntryDeleted, 1181, Strings.Mft_Usn_CursorOutOfRange);
             return false;
         }
 
@@ -153,7 +153,7 @@ internal sealed class MftUsnVolumeIndex
 
         if (!source.TryReadDelta(JournalId, CursorUsn, maxEvents, _eventsBuffer, out var nextUsn, out var readErr, out var readWin32, cancel))
         {
-            summary = FailSummary(startTick, readErr, readWin32, "ошибка чтения дельты USN-журнала");
+            summary = FailSummary(startTick, readErr, readWin32, Strings.Mft_Usn_ReadDeltaFailed);
             return false;
         }
 
@@ -209,7 +209,7 @@ internal sealed class MftUsnVolumeIndex
                 Stopwatch.GetElapsedTime(startTick).TotalMilliseconds,
                 MftUsnErrorKind.DeltaLimitExceeded,
                 0,
-                $"превышен порог дельты USN ({uniqueRecs.Count:N0} > {_maxDeltaRecords:N0})");
+                Strings.Format_Mft_Usn_DeltaLimitExceeded(uniqueRecs.Count, _maxDeltaRecords));
             return false;
         }
 
@@ -230,7 +230,7 @@ internal sealed class MftUsnVolumeIndex
                     out var fetchErr,
                     out var fetchWin32))
             {
-                summary = FailSummary(startTick, fetchErr, fetchWin32, "ошибка чтения записи $MFT по USN-дельте");
+                summary = FailSummary(startTick, fetchErr, fetchWin32, Strings.Mft_Usn_FetchRecordFailed);
                 return false;
             }
 

@@ -20,10 +20,10 @@ public sealed record SettingsResetPlan(
 
     public string Describe(string sectionTitle)
     {
-        var restored = $"«{sectionTitle}» вернулся к умолчанию: {string.Join(", ", Restored)}.";
+        var restored = Strings.Format_Settings_Reset_PlanRestored(sectionTitle, string.Join(", ", Restored));
 
         return Untouched.Count == 0
             ? restored
-            : $"{restored} Не тронуты: {string.Join(", ", Untouched)}.";
+            : Strings.Format_Settings_Reset_PlanUntouched(restored, string.Join(", ", Untouched));
     }
 }

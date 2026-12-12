@@ -1,5 +1,6 @@
 ﻿using SpaceSnoop.Core;
 using SpaceSnoop.Core.Domain;
+using SyncPlanFreshnessText = SpaceSnoop.Core.Localization.SyncPlanFreshnessText;
 
 namespace SpaceSnoop.Tests;
 
@@ -15,7 +16,7 @@ public class SyncPlanFreshnessStateTests
         {
             Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.Fresh));
             Assert.That(state.IsExecutable, Is.True);
-            Assert.That(state.RefusalMessage, Is.Null);
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Is.Null);
         }
     }
 
@@ -43,7 +44,7 @@ public class SyncPlanFreshnessStateTests
         {
             Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.Applied));
             Assert.That(state.IsExecutable, Is.False);
-            Assert.That(state.RefusalMessage, Does.Contain("уже исполнен"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("уже исполнен"));
         }
     }
 
@@ -72,13 +73,13 @@ public class SyncPlanFreshnessStateTests
             Assert.That(state.IsExecutable, Is.False);
             Assert.That(state.ErrorCount, Is.EqualTo(errors));
             Assert.That(state.MismatchCount, Is.EqualTo(mismatches));
-            Assert.That(state.RefusalMessage, Does.Contain("исполнен частично"));
-            Assert.That(state.RefusalMessage, Does.Contain($"ошибок: {errors}, расхождений проверки: {mismatches}"));
-            Assert.That(state.RefusalMessage, Does.Contain("выполните сравнение заново"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("исполнен частично"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain($"ошибок: {errors}, расхождений проверки: {mismatches}"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("выполните сравнение заново"));
 
             if (cancelled)
             {
-                Assert.That(state.RefusalMessage, Does.Contain("отменён"));
+                Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("отменён"));
             }
         }
     }
@@ -96,7 +97,7 @@ public class SyncPlanFreshnessStateTests
             Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.PartiallyApplied));
             Assert.That(state.Cancelled, Is.True);
             Assert.That(state.IsExecutable, Is.False);
-            Assert.That(state.RefusalMessage, Does.Contain("отменён"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("отменён"));
         }
     }
 
@@ -110,9 +111,9 @@ public class SyncPlanFreshnessStateTests
         {
             Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.Interrupted));
             Assert.That(state.IsExecutable, Is.False);
-            Assert.That(state.RefusalMessage, Does.Contain(expected));
-            Assert.That(state.RefusalMessage, Does.Not.Contain("ошибок:"));
-            Assert.That(state.RefusalMessage, Does.Contain("выполните сравнение заново"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain(expected));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Not.Contain("ошибок:"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("выполните сравнение заново"));
         }
     }
 
@@ -125,7 +126,7 @@ public class SyncPlanFreshnessStateTests
         {
             Assert.That(state.Freshness, Is.EqualTo(SyncPlanFreshness.None));
             Assert.That(state.IsExecutable, Is.False);
-            Assert.That(state.RefusalMessage, Does.Contain("Сравнение ещё не выполнялось"));
+            Assert.That(SyncPlanFreshnessText.Refusal(state), Does.Contain("Сравнение ещё не выполнялось"));
         }
     }
 }

@@ -9,7 +9,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:ShellViewModel}"
-        Title="SpaceSnoop"
         Icon="pack://application:,,,/SpaceSnoop.Wpf;component/icon.ico"
         Height="720"
         Width="1100"

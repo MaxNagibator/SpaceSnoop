@@ -1,7 +1,5 @@
-﻿using KeepShell.Services;
-using KeepShell.Updates;
+﻿using KeepShell.Updates;
 using KeepShell.Updates.Wpf;
-using MahApps.Metro.IconPacks;
 
 namespace SpaceSnoop.Wpf.ViewModels.Settings;
 
@@ -29,7 +27,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён");
+                _logger.UpdateDownloadTokenDisposed(exception);
             }
         }
 
@@ -63,7 +61,7 @@ public sealed partial class UpdateSettingsSectionViewModel
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён перед отменой");
+                _logger.UpdateDownloadCancelTokenDisposed(exception);
             }
         }
 
@@ -103,7 +101,7 @@ public sealed partial class UpdateSettingsSectionViewModel
                 }
                 catch (ObjectDisposedException exception)
                 {
-                    _logger.LogDebug(exception, "Токен отмены загрузки обновлений уже освобождён при освобождении модели");
+                    _logger.UpdateDownloadClosingTokenDisposed(exception);
                 }
             }
         }
@@ -112,27 +110,17 @@ public sealed partial class UpdateSettingsSectionViewModel
     }
 
     [RelayCommand]
-    private async Task CancelDownloadAsync(CancellationToken cancellationToken)
-    {
-        await Coordinator.CancelPendingDownloadsAsync(cancellationToken).ConfigureAwait(true);
-    }
+    private Task CancelDownloadAsync(CancellationToken cancellationToken) => CancelInstallAsync(cancellationToken);
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private async Task InstallUpdateAsync()
     {
-        var candidate = Candidate;
-        var pending = Pending;
+        var candidate = Coordinator.Candidate;
+        var pending = Coordinator.PreparedUpdate;
+        var isPrepared = pending is not null;
 
-        if (candidate is null && pending is null)
-        {
-            return;
-        }
-
-        var versionText = pending?.Version ?? candidate!.Version.ToString();
-        var isPrepared = pending is not null
-            && (candidate is null || string.Equals(pending.Version, candidate.Version.ToString(), StringComparison.Ordinal));
-
-        if (!await ConfirmInstallAsync(candidate, versionText, isPrepared).ConfigureAwait(true))
+        if (!await ConfirmInstallAsync(candidate, pending, isPrepared).ConfigureAwait(true)
+            || candidate != Coordinator.Candidate || pending != Coordinator.PreparedUpdate)
         {
             return;
         }
@@ -148,43 +136,26 @@ public sealed partial class UpdateSettingsSectionViewModel
         await DownloadAndApplyAsync().ConfigureAwait(true);
     }
 
-    private async Task<bool> ConfirmInstallAsync(UpdateCandidate? candidate, string versionText, bool isPrepared)
+    private async Task<bool> ConfirmInstallAsync(UpdateCandidate? candidate, PendingUpdate? pending, bool isPrepared)
     {
-        if (candidate is not null)
+        if (candidate is null)
         {
-            var dialog = UpdateDetailsDialogViewModel.ForCandidate(
-                candidate,
-                Environment.CurrentVersion,
-                UpdateDeliveryMode.SingleFileSwap,
-                isPrepared);
-
-            if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
-            {
-                return false;
-            }
-
-            if (dialog.ChosenAction == UpdateDetailsAction.OpenReleasePage)
-            {
-                _launcher.Open(candidate.NotesUrl);
-                return false;
-            }
-
-            return dialog.ChosenAction == UpdateDetailsAction.Install;
+            return pending is not null && await _dialogs.ShowAsync(UpdatePresentation.ConfirmReady(pending)).ConfigureAwait(true);
         }
 
-        var confirm = new ConfirmDialogViewModel(
-            "Установка обновления",
-            PackIconLucideKind.Download,
-            [
-                new ConfirmTextLine($"Версия {versionText} уже загружена и готова к установке."),
-                new ConfirmTextLine("Приложение закроется, обновит файл и запустится заново."),
-            ],
-            [
-                new("Не сейчас", ConfirmChoiceKind.Dismissive),
-                new("Установить сейчас", ConfirmChoiceKind.Primary),
-            ]);
+        var dialog = UpdateDetailsDialogViewModel.ForCandidate(candidate, Environment.CurrentVersion, UpdateDeliveryMode.SingleFileSwap, isPrepared);
+        if (!await _dialogs.ShowAsync(dialog).ConfigureAwait(true))
+        {
+            return false;
+        }
 
-        return await _dialogs.ShowAsync(confirm).ConfigureAwait(true);
+        if (dialog.ChosenAction == UpdateDetailsAction.OpenReleasePage)
+        {
+            _launcher.Open(candidate.NotesUrl);
+            return false;
+        }
+
+        return dialog.ChosenAction == UpdateDetailsAction.Install;
     }
 
     private async Task DownloadAndApplyAsync()
@@ -228,11 +199,11 @@ public sealed partial class UpdateSettingsSectionViewModel
 
             if (!succeeded)
             {
-                var error = Coordinator.Error ?? "Не удалось скачать обновление.";
+                var error = Coordinator.Error ?? Strings.UpdateBanner_DownloadFailed;
                 _isInstalling = false;
                 UpdateBusyState();
-                (StatusText, StatusSeverity) = ($"Ошибка загрузки: {error}", StatusSeverity.Error);
-                _dialogs.Error("Ошибка обновления", error);
+                (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_DownloadErrorStatus(error), StatusSeverity.Error);
+                _dialogs.Error(Strings.UpdateBanner_ErrorTitle, error);
                 return;
             }
 
@@ -256,8 +227,8 @@ public sealed partial class UpdateSettingsSectionViewModel
         {
             _isInstalling = false;
             UpdateBusyState();
-            (StatusText, StatusSeverity) = ($"Ошибка загрузки: {exception.Message}", StatusSeverity.Error);
-            _dialogs.Error("Ошибка обновления", exception.Message);
+            (StatusText, StatusSeverity) = (Strings.Format_Settings_Update_DownloadErrorStatus(exception.Message), StatusSeverity.Error);
+            _dialogs.Error(Strings.UpdateBanner_ErrorTitle, exception.Message);
         }
         finally
         {

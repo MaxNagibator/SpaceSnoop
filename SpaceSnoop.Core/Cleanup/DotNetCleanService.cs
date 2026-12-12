@@ -69,7 +69,7 @@ public sealed class DotNetCleanService
         using var current = await Task.Run(() => new SourceLease(project), token).ConfigureAwait(false);
         if (!SameInput(current.Input, source.Input))
         {
-            throw new IOException("Проект или global.json изменился во время проверки. Повторите проверку.");
+            throw new IOException(Strings.Cleanup_DotNet_ChangedDuringCheck);
         }
 
         var arguments = new List<string>
@@ -109,14 +109,14 @@ public sealed class DotNetCleanService
         ArgumentNullException.ThrowIfNull(plan);
         if (!trusted)
         {
-            return Failed("Доверие проекту отозвано. Команда не запущена.");
+            return Failed(Strings.Cleanup_DotNet_TrustRevoked);
         }
 
         if (plan.Owner != _owner
             || Interlocked.Exchange(ref plan.Used, 1) != 0
             || (_utcNow() - plan.CreatedUtc) > CleanupDefaults.PlanLifetime)
         {
-            return Failed("План устарел, использован или принадлежит другому сеансу. Повторите проверку.");
+            return Failed(Strings.Cleanup_DotNet_PlanStale);
         }
 
         try
@@ -129,7 +129,7 @@ public sealed class DotNetCleanService
                 || executableLease.Input != plan.ExecutableInput
                 || !string.Equals(_resolveExecutable(), plan.Executable, StringComparison.OrdinalIgnoreCase))
             {
-                return Failed("Проект, global.json или dotnet изменился после проверки. Повторите проверку.");
+                return Failed(Strings.Cleanup_DotNet_InputsChanged);
             }
 
             var version = await VersionAsync(plan.Executable, plan.WorkingDirectory, token).ConfigureAwait(false);
@@ -142,7 +142,7 @@ public sealed class DotNetCleanService
                     version.OutputTail,
                     version.LogPath,
                     false,
-                    "SDK, проект или global.json изменился после проверки. Повторите проверку.");
+                    Strings.Cleanup_DotNet_SdkChanged);
             }
 
             token.ThrowIfCancellationRequested();
@@ -200,7 +200,8 @@ public sealed class DotNetCleanService
                 RegexOptions.CultureInvariant,
                 TimeSpan.FromSeconds(1)))
         {
-            throw new DotNetCleanInspectionException($"Не удалось определить SDK. {result.Error} {result.OutputTail}".Trim(), result);
+            throw new DotNetCleanInspectionException(
+                $"{Strings.Cleanup_DotNet_SdkDetectFailed} {result.Error} {result.OutputTail}".Trim(), result);
         }
 
         return result;
@@ -228,7 +229,7 @@ public sealed class DotNetCleanService
     {
         if (!trusted)
         {
-            throw new InvalidOperationException("Подтвердите доверие проекту и его импортам до запуска dotnet.");
+            throw new InvalidOperationException(Strings.Cleanup_DotNet_TrustRequired);
         }
     }
 
@@ -237,7 +238,7 @@ public sealed class DotNetCleanService
         ArgumentNullException.ThrowIfNull(options);
         if (string.IsNullOrEmpty(options.Configuration))
         {
-            throw new IOException("Укажите configuration.");
+            throw new IOException(Strings.Cleanup_DotNet_MissingConfiguration);
         }
 
         foreach (var value in new[]
@@ -257,7 +258,7 @@ public sealed class DotNetCleanService
                     RegexOptions.CultureInvariant,
                     TimeSpan.FromSeconds(1)))
             {
-                throw new IOException("Configuration, framework и runtime должны быть отдельными именами без параметров и выражений MSBuild.");
+                throw new IOException(Strings.Cleanup_DotNet_InvalidOptionValue);
             }
         }
 
@@ -268,13 +269,13 @@ public sealed class DotNetCleanService
             || projectPath.AsSpan(2).Contains(':')
             || projectPath.Split('\\').Any(x => x.EndsWith(' ') || x.EndsWith('.')))
         {
-            throw new IOException("Выберите локальный проект с однозначным абсолютным путём.");
+            throw new IOException(Strings.Cleanup_DotNet_LocalProjectPath);
         }
 
         var project = Path.GetFullPath(projectPath);
         if (Path.GetExtension(project).ToLowerInvariant() is not (".csproj" or ".fsproj" or ".vbproj"))
         {
-            throw new IOException("Выберите файл csproj, fsproj или vbproj.");
+            throw new IOException(Strings.Cleanup_DotNet_InvalidProjectFile);
         }
 
         return project;

@@ -35,11 +35,11 @@ public sealed class AgentBackends : IDisposable
         var directory = Directory.CreateDirectory(Workspace(kind));
         if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException("Рабочий каталог агента не может быть ссылкой.");
+            throw new IOException(Strings.Agent_Error_WorkdirLink);
         }
 
         using var identity = WindowsIdentity.GetCurrent();
-        var owner = identity.User ?? throw new InvalidOperationException("Не определён пользователь агента.");
+        var owner = identity.User ?? throw new InvalidOperationException(Strings.Agent_Error_UnknownUser);
         var security = new DirectorySecurity();
         security.SetOwner(owner);
         security.SetAccessRuleProtection(true, false);
@@ -55,7 +55,7 @@ public sealed class AgentBackends : IDisposable
             {
                 if ((File.GetAttributes(configDirectory) & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException("Каталог MCP агента не может быть ссылкой.");
+                    throw new IOException(Strings.Agent_Error_McpDirLink);
                 }
 
                 File.Delete(Path.Combine(configDirectory, "mcp_config.json"));
@@ -105,7 +105,7 @@ public sealed class AgentBackends : IDisposable
                 AgentBackendKind.Codex => new CodexAgentBackend(options, _loggerFactory.CreateLogger<CodexAgentBackend>()),
                 AgentBackendKind.OpenCode => new OpenCodeAgentBackend(options, _loggerFactory.CreateLogger<OpenCodeAgentBackend>()),
                 AgentBackendKind.Antigravity => new AntigravityAgentBackend(options),
-                _ => throw new InvalidOperationException("Неизвестный агент."),
+                _ => throw new InvalidOperationException(Strings.Agent_Error_UnknownBackend),
             };
             _entries[kind] = new(path, backend);
             return backend;

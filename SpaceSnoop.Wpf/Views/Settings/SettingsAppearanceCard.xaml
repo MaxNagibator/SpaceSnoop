@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsAppearanceCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -25,7 +26,131 @@
                             keepshell:Form.ResetCommandParameter="appearance"
                             keepshell:Form.ResetHint="{Binding ResetPlans[appearance].Hint}">
         <StackPanel>
-            <Grid>
+            <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Label}"
+                       Style="{StaticResource Form.Label}"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static l:Strings.Settings_Appearance_Language_Hint}"
+                       Style="{StaticResource Form.Hint}"
+                       Margin="0,2,0,0" />
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ListBox Style="{StaticResource ListBox.Segmented}"
+                         ItemsSource="{Binding LanguageOptions}"
+                         SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Appearance_Language_Label}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.shell.language]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <keepshell:SettingRowPanel Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_FontScaleLabel}"
+                               Style="{StaticResource Form.Label}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_FontScaleHint}"
+                               Style="{StaticResource Form.Hint}"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center">
+                    <Slider Minimum="{x:Static keepshell:FontScaleManager.MinScale}"
+                            Maximum="{x:Static keepshell:FontScaleManager.MaxScale}"
+                            Value="{Binding Shell.FontScale, Mode=TwoWay}"
+                            TickFrequency="0.1"
+                            IsSnapToTickEnabled="True"
+                            Width="{StaticResource Setting.SliderWidth}"
+                            VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Shell.FontScale, StringFormat={}{0:P0}}"
+                               Style="{StaticResource Form.Label}"
+                               TextAlignment="Right"
+                               MinWidth="44"
+                               Margin="8,0,0,0" />
+                </StackPanel>
+                <Button Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.shell.font_scale]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </keepshell:SettingRowPanel>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowHeader}"
+                          IsChecked="{Binding Shell.ShowPageHeader, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.shell.show_page_header]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Form.CheckHint}"
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowHeaderHint}" />
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowToasts}"
+                          IsChecked="{Binding Shell.EnableToastNotifications, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.notifications.toast]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Form.CheckHint}"
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowToastsHint}" />
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="{x:Static l:Strings.Settings_Appearance_ShowPerfHud}"
+                          IsChecked="{Binding Shell.ShowPerformanceHud, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource Form.RowReset}"
+                        DataContext="{Binding ResetFields[wpf.perf.hud]}"
+                        Command="{Binding ResetCommand}"
+                        ToolTip="{Binding Hint}"
+                        AutomationProperties.Name="{Binding AutomationName}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Form.CheckHint}"
+                       Text="{x:Static l:Strings.Settings_Appearance_ShowPerfHudHint}" />
+
+            <Border BorderBrush="{DynamicResource Border.Subtle}"
+                    BorderThickness="0,1,0,0"
+                    Margin="0,12,0,0" />
+
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -35,10 +160,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Тема оформления"
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeLabel}"
                                Style="{StaticResource Form.Label}"
                                TextWrapping="Wrap" />
-                    <TextBlock Text="Выберите палитру или используйте тему Windows."
+                    <TextBlock Text="{x:Static l:Strings.Settings_Appearance_ThemeHint}"
                                Style="{StaticResource Form.Hint}"
                                Margin="0,2,0,0" />
                 </StackPanel>
@@ -58,93 +183,6 @@
 
             <keepshell:ThemePacksView Margin="0,2,0,0"
                                       DataContext="{Binding ThemePacks}" />
-
-            <Border BorderBrush="{DynamicResource Border.Subtle}"
-                    BorderThickness="0,1,0,0"
-                    Margin="0,12,0,0" />
-
-            <keepshell:SettingRowPanel Margin="0,16,0,0">
-                <StackPanel>
-                    <TextBlock Text="Масштаб шрифта"
-                               Style="{StaticResource Form.Label}"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="Размер текста по всему приложению. 100% – стандартный."
-                               Style="{StaticResource Form.Hint}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal"
-                            Margin="16,0,0,0"
-                            VerticalAlignment="Center">
-                    <Slider Minimum="{x:Static keepshell:FontScaleManager.MinScale}"
-                            Maximum="{x:Static keepshell:FontScaleManager.MaxScale}"
-                            Value="{Binding Shell.FontScale, Mode=TwoWay}"
-                            TickFrequency="0.1"
-                            IsSnapToTickEnabled="True"
-                            Width="{StaticResource Setting.SliderWidth}"
-                            VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Shell.FontScale, StringFormat={}{0:P0}}"
-                               Style="{StaticResource Form.Value}" />
-                </StackPanel>
-                <Button Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.shell.font_scale]}"
-                        Command="{Binding ResetCommand}"
-                        ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-            </keepshell:SettingRowPanel>
-
-            <Grid Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать заголовок страницы"
-                          IsChecked="{Binding Shell.ShowPageHeader, Mode=TwoWay}"
-                          VerticalAlignment="Center" />
-                <Button Grid.Column="1"
-                        Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.shell.show_page_header]}"
-                        Command="{Binding ResetCommand}"
-                        ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-            </Grid>
-            <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Плашка с названием раздела и описанием над содержимым страницы." />
-
-            <Grid Margin="0,14,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать всплывающие уведомления"
-                          IsChecked="{Binding Shell.EnableToastNotifications, Mode=TwoWay}"
-                          VerticalAlignment="Center" />
-                <Button Grid.Column="1"
-                        Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.notifications.toast]}"
-                        Command="{Binding ResetCommand}"
-                        ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-            </Grid>
-            <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Итоги операций (сканирование, синхронизация, действия агента) в углу окна." />
-
-            <Grid Margin="0,14,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <CheckBox Content="Показывать производительность в строке состояния"
-                          IsChecked="{Binding Shell.ShowPerformanceHud, Mode=TwoWay}"
-                          VerticalAlignment="Center" />
-                <Button Grid.Column="1"
-                        Style="{StaticResource Form.RowReset}"
-                        DataContext="{Binding ResetFields[wpf.perf.hud]}"
-                        Command="{Binding ResetCommand}"
-                        ToolTip="{Binding Hint}"
-                        AutomationProperties.Name="{Binding AutomationName}" />
-            </Grid>
-            <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Отклик интерфейса, память и скорость текущей операции в строке состояния внизу окна." />
         </StackPanel>
     </HeaderedContentControl>
 </UserControl>

@@ -21,15 +21,7 @@ public sealed class WorkloadCleanupViewModelTests
     [SetUp]
     public void SetUp()
     {
-        var repository = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "SpaceSnoop.sln")))
-        {
-            repository = repository.Parent;
-        }
-
-        Assert.That(repository, Is.Not.Null);
-        _root = Path.Combine(repository!.FullName, ".kc", "scratch", "workload-cleanup-viewmodel-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_root);
+        _root = Directory.CreateTempSubdirectory("spacesnoop-workload-cleanup-viewmodel-").FullName;
         _calls = [];
         _installed = "sdk-manifest-1";
         _runOverride = null;

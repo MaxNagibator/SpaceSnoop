@@ -11,7 +11,7 @@ public static class AppThemes
     public const string LightKey = "light";
     public const string DarkKey = "dark";
     public const string SystemKey = "system";
-    public const string SystemDisplayName = "Как в системе";
+    public static string SystemDisplayName => Strings.Themes_SystemDisplayName;
 
     private static readonly Lazy<ThemePackLoader> PackLoader = new(() =>
         new ThemePackLoader(Path.Combine(AppStorage.DataDirectory, AppStorage.ThemesFolderName), LogThemeLoadFailure));
@@ -51,7 +51,7 @@ public static class AppThemes
     }
 
     private static void LogThemeLoadFailure(string path, Exception error) =>
-        Log.Warning(error, "Пакет темы пропущен: {ThemePackPath}", path);
+        Log.Warning(error, "Theme pack skipped: {ThemePackPath}", path);
 
     public static string StartupKey(ISettingsStore settings, bool freshProfile) =>
         StartupKey(settings, freshProfile, Packages);

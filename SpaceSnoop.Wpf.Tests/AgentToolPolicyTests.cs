@@ -105,7 +105,7 @@ public class AgentToolPolicyTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(prompt, Does.Contain("Переносить и удалять файлы ты не можешь"));
+            Assert.That(prompt, Does.Contain("You cannot move or delete files"));
 
             foreach (var tool in MutatingTools)
             {
@@ -121,8 +121,8 @@ public class AgentToolPolicyTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(prompt, Does.Contain("команд не запускаешь"));
-            Assert.That(prompt, Does.Not.Contain("оболочка операционной системы"));
+            Assert.That(prompt, Does.Contain("or run commands"));
+            Assert.That(prompt, Does.Not.Contain("OS shell"));
         }
     }
 
@@ -135,7 +135,7 @@ public class AgentToolPolicyTests
         {
             Assert.That(prompt, Does.Contain("dryRun=true"));
             Assert.That(prompt, Does.Contain("dryRun=false"));
-            Assert.That(prompt, Does.Contain("явно на него"));
+            Assert.That(prompt, Does.Contain("explicitly agreed to it"));
 
             foreach (var tool in MutatingTools)
             {
@@ -151,9 +151,9 @@ public class AgentToolPolicyTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(prompt, Does.Contain("оболочка операционной системы"));
-            Assert.That(prompt, Does.Contain("запрещены"));
-            Assert.That(prompt, Does.Not.Contain("команд не запускаешь"));
+            Assert.That(prompt, Does.Contain("OS shell"));
+            Assert.That(prompt, Does.Contain("Commands that change anything"));
+            Assert.That(prompt, Does.Not.Contain("or run commands"));
         }
     }
 

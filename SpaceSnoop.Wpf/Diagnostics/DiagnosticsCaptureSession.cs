@@ -12,7 +12,7 @@ public sealed class DiagnosticsCaptureSession(DiagnosticsCollector collector, IL
 
     internal DiagnosticsCapturePreview Prepare(bool rawPaths)
     {
-        logger.McpToolInvoked("prepare_diagnostics", rawPaths ? "пути как есть" : "пути обезличены");
+        logger.McpToolInvoked("prepare_diagnostics", rawPaths ? Strings.Diag_Capture_RawPaths : Strings.Diag_Capture_RedactedPaths);
         var bundle = collector.Build(rawPaths);
         var preview = new DiagnosticsCapturePreview(Guid.NewGuid().ToString("N"), DateTime.UtcNow, rawPaths, bundle.Describe());
 
@@ -32,7 +32,7 @@ public sealed class DiagnosticsCaptureSession(DiagnosticsCollector collector, IL
         {
             if (_pending is null || _preview is null || !string.Equals(captureId, _preview.CaptureId, StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("Подготовленный пакет не найден: он уже сохранён или заменён. Вызовите prepare_diagnostics и проверьте состав заново.");
+                throw new InvalidOperationException(Strings.Diag_Capture_Expired);
             }
 
             var path = collector.Save(_pending);

@@ -2,6 +2,8 @@
 using KeepShell.Services;
 using KeepShell.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.Bootstrap.Schedule;
 using SpaceSnoop.Wpf.Bootstrap.Storage;
@@ -13,7 +15,9 @@ using SpaceSnoop.Wpf.ViewModels.Settings;
 using SpaceSnoop.Wpf.ViewModels.Sync;
 using System.ComponentModel;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
+using System.Text.Json;
 
 namespace SpaceSnoop.Wpf.Tests;
 
@@ -101,11 +105,7 @@ public class DeferredNavigationTests
         var settings = _services.GetRequiredService<SettingsViewModel>();
         var chat = _services.GetRequiredService<ChatViewModel>();
         var preferences = _services.GetRequiredService<McpPreferences>();
-        using (var listener = new TcpListener(IPAddress.Loopback, 0))
-        {
-            listener.Start();
-            preferences.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        }
+        preferences.Port = McpHttpTests.FreePort();
 
         preferences.RegenerateToken();
         Assert.That(settings.McpServer, Is.SameAs(chat.Gates.McpServer));
@@ -124,28 +124,138 @@ public class DeferredNavigationTests
             await ApplyAndWaitAsync(() => preferences.Enabled = false, () => server.Endpoint is null);
             Assert.That(server.CreatedHost, Is.SameAs(host));
         });
+    }
 
-        async Task ApplyAndWaitAsync(Action change, Func<bool> reached)
+    [TestCase("2025-03-26", false)]
+    [TestCase("2025-06-18", true)]
+    [TestCase("2025-11-25", false)]
+    [TestCase("2026-07-28", true)]
+    public void Клиент_MCP_получает_инструменты_и_состояние_приложения(string version, bool duplicates)
+    {
+        _settings.SetBool(SettingsKeys.ScanDuplicatesEnabled, duplicates);
+        RunClient(version, async client =>
         {
-            var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnChanged(object? sender, PropertyChangedEventArgs args)
-            {
-                if (reached())
-                {
-                    completed.TrySetResult();
-                }
-            }
+            var tools = await client.ListToolsAsync();
+            var state = await client.CallToolAsync("get_app_state");
 
-            server.PropertyChanged += OnChanged;
-            try
+            using (Assert.EnterMultipleScope())
             {
-                change();
-                await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.That(client.NegotiatedProtocolVersion, Is.EqualTo(version));
+                Assert.That(tools.Any(tool => tool.Name == "find_duplicates"), Is.EqualTo(duplicates));
+                Assert.That(state.IsError, Is.Not.True);
+                Assert.That(((TextContentBlock)state.Content.Single()).Text, Does.Contain(AppInfo.Version));
             }
-            finally
+        });
+    }
+
+    [Test]
+    public void MCP_готовит_обезличенный_снимок_и_отклоняет_чужой_идентификатор()
+    {
+        RunClient("2026-07-28", async client =>
+        {
+            var prepared = await client.CallToolAsync("prepare_diagnostics");
+            Assert.That(prepared.IsError, Is.Not.True);
+            using var preview = JsonDocument.Parse(((TextContentBlock)prepared.Content.Single()).Text);
+            Assert.That(preview.RootElement.GetProperty("rawPaths").GetBoolean(), Is.False);
+            Assert.That(preview.RootElement.GetProperty("captureId").GetString(), Is.Not.Empty);
+            var rejected = await client.CallToolAsync("save_diagnostics", new Dictionary<string, object?> { ["captureId"] = "unknown" });
+            Assert.That(rejected.IsError, Is.True);
+        });
+    }
+
+    [Test]
+    public void Токен_MCP_не_даёт_разрешения_на_изменения()
+    {
+        RunClient("2025-11-25", async client =>
+        {
+            var result = await client.CallToolAsync("mark_for_deletion", new Dictionary<string, object?> { ["paths"] = new[] { _root.FullName } });
+            Assert.That(result.IsError, Is.True);
+            Assert.That(((TextContentBlock)result.Content.Single()).Text, Does.Contain("Mutating operations are disabled"));
+        });
+    }
+
+    [Test]
+    public void Занятый_порт_показан_в_настройках_и_смена_порта_запускает_сервер()
+    {
+        using var busy = new TcpListener(IPAddress.Loopback, 0);
+        busy.Start();
+        var port = ((IPEndPoint)busy.LocalEndpoint).Port;
+        var preferences = _services.GetRequiredService<McpPreferences>();
+        preferences.Port = port;
+        var server = _services.GetRequiredService<McpServerController>();
+
+        VisualTestHost.Run(async () =>
+        {
+            await ApplyAndWaitAsync(() => preferences.Enabled = true, () => server.LastError is not null || server.IsRunning);
+            Assert.That(server.LastError, Does.Contain(port.ToString()));
+            Assert.That(server.IsRunning, Is.False);
+            Assert.That(preferences.Port, Is.EqualTo(port));
+
+            var next = McpHttpTests.FreePort();
+            await ApplyAndWaitAsync(() => preferences.Port = next, () => server.IsRunning);
+            Assert.That(server.LastError, Is.Null);
+            var oldToken = preferences.Token;
+            var stopped = false;
+            await ApplyAndWaitAsync(preferences.RegenerateToken, () =>
             {
-                server.PropertyChanged -= OnChanged;
+                stopped |= !server.IsRunning;
+                return stopped && server.IsRunning;
+            });
+
+            using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
+            using var rejected = await McpHttpTests.PostAsync(http, server.Endpoint!, oldToken);
+            using var accepted = await McpHttpTests.PostAsync(http, server.Endpoint!, preferences.Token);
+            Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(accepted.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+            await ApplyAndWaitAsync(() => preferences.Enabled = false, () => server.Endpoint is null);
+            using var released = new TcpListener(IPAddress.Loopback, next);
+            released.Start();
+        });
+    }
+
+    private void RunClient(string version, Func<McpClient, Task> check)
+    {
+        var preferences = _services.GetRequiredService<McpPreferences>();
+        preferences.Port = McpHttpTests.FreePort();
+        var server = _services.GetRequiredService<McpServerController>();
+        VisualTestHost.Run(async () =>
+        {
+            await ApplyAndWaitAsync(() => preferences.Enabled = true, () => server.IsRunning || server.LastError is not null);
+            Assert.That(server.LastError, Is.Null);
+            using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
+            await using var transport = new HttpClientTransport(new()
+            {
+                Endpoint = new Uri(server.Endpoint!),
+                TransportMode = HttpTransportMode.StreamableHttp,
+                AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + preferences.Token },
+            }, http);
+            await using var client = await McpClient.CreateAsync(transport, new McpClientOptions { ProtocolVersion = version });
+            await check(client);
+        });
+    }
+
+    private async Task ApplyAndWaitAsync(Action change, Func<bool> reached)
+    {
+        var server = _services.GetRequiredService<McpServerController>();
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (reached())
+            {
+                completed.TrySetResult();
             }
+        }
+
+        server.PropertyChanged += OnChanged;
+        try
+        {
+            change();
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            server.PropertyChanged -= OnChanged;
         }
     }
 

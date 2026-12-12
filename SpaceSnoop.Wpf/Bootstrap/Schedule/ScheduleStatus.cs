@@ -52,16 +52,16 @@ public sealed record ScheduleStatus
     {
         return code switch
         {
-            0 => "Успех",
-            1 => "Завершилась с ошибками",
-            2 => "Каталоги не настроены",
-            3 => "Каталог недоступен",
-            4 => "Зеркало отменено: источник пуст",
-            5 => "Каталоги пересекаются",
-            6 => "Проверка нашла расхождения",
-            NeverRun => "Ещё не запускалась",
-            Running => "Выполняется",
-            _ => $"Код {code}",
+            0 => Strings.Schedule_Status_Success,
+            1 => Strings.Schedule_Status_Errors,
+            2 => Strings.Schedule_Status_NotConfigured,
+            3 => Strings.Schedule_Status_Unavailable,
+            4 => Strings.Schedule_Status_MirrorEmpty,
+            5 => Strings.Schedule_Status_Overlap,
+            6 => Strings.Schedule_Status_Mismatches,
+            NeverRun => Strings.Schedule_Status_NeverRun,
+            Running => Strings.Schedule_Status_Running,
+            _ => Strings.Format_Schedule_Status_Code(code),
         };
     }
 

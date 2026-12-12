@@ -15,9 +15,9 @@ public sealed class SettingsResetField
 
     public bool IsDefault => _isDefault();
 
-    public string Hint => $"Вернуть к заводскому значению: {DefaultText}";
+    public string Hint => Strings.Format_Settings_Reset_FieldHint(DefaultText);
 
-    public string AutomationName => $"Сбросить: {Label}";
+    public string AutomationName => Strings.Format_Settings_Reset_FieldAutomation(Label);
 
     public SettingsResetField(
         string key,

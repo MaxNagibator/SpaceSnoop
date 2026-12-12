@@ -57,7 +57,7 @@ public sealed class ProjectCleanupService
             || Interlocked.Exchange(ref plan.Used, 1) != 0
             || (DateTime.UtcNow - plan.CreatedUtc) > CleanupDefaults.PlanLifetime)
         {
-            return Task.FromResult(new CleanupReport(0, 0, 0, ["План устарел, уже использован или принадлежит другому сеансу. Повторите поиск."]));
+            return Task.FromResult(new CleanupReport(0, 0, 0, [Strings.Cleanup_Project_PlanStale]));
         }
 
         var targets = plan.Artifacts.Where(x => selected.Contains(x.Id, StringComparer.Ordinal)
@@ -69,7 +69,7 @@ public sealed class ProjectCleanupService
             || targets.Length != selected.Distinct(StringComparer.Ordinal).Count()
             || targets.Any(x => !x.CanClean))
         {
-            return Task.FromResult(new CleanupReport(0, 0, 0, ["Выберите доступные непустые каталоги из просмотренного плана."]));
+            return Task.FromResult(new CleanupReport(0, 0, 0, [Strings.Cleanup_Project_SelectAvailable]));
         }
 
         var completion = new TaskCompletionSource<CleanupReport>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -107,7 +107,7 @@ public sealed class ProjectCleanupService
         var outputs = CollapseRoots(outputSnapshot);
         if (roots.Count == 0 && outputs.Count == 0)
         {
-            throw new IOException("Добавьте хотя бы один корень проектов или output-каталог.");
+            throw new IOException(Strings.Cleanup_Project_AddRootOrOutput);
         }
 
         var artifacts = new List<ProjectArtifactScan>();
@@ -124,7 +124,7 @@ public sealed class ProjectCleanupService
             var scanOutputs = outputs.Where(output => !roots.Any(root => Inside(root, output))).ToArray();
             foreach (var output in outputs.Except(scanOutputs, StringComparer.OrdinalIgnoreCase))
             {
-                AddError(errors, $"«{output}»: output-каталог содержит корень поиска. Выберите отдельный каталог результатов.");
+                AddError(errors, Strings.Format_Cleanup_Project_OutputContainsRoot(output));
             }
 
             foreach (var root in roots)
@@ -137,7 +137,7 @@ public sealed class ProjectCleanupService
                 token.ThrowIfCancellationRequested();
                 if (Inside(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), output))
                 {
-                    AddError(errors, $"«{output}»: output-каталог содержит запущенное приложение.");
+                    AddError(errors, Strings.Format_Cleanup_Project_OutputContainsApp(output));
                     continue;
                 }
 
@@ -146,7 +146,7 @@ public sealed class ProjectCleanupService
                         .Any(segment => segment.ToLowerInvariant() is ".git" or ".hg" or ".svn"
                             || segment.StartsWith(".SpaceSnoop-", StringComparison.OrdinalIgnoreCase)))
                 {
-                    AddError(errors, $"«{output}»: служебный каталог не является output-каталогом.");
+                    AddError(errors, Strings.Format_Cleanup_Project_ServiceDirectoryNotOutput(output));
                     continue;
                 }
 
@@ -154,7 +154,7 @@ public sealed class ProjectCleanupService
                     ? x.Entries.Any(file => Inside(file.Path, output))
                     : Inside(output, x.Path) || Inside(x.Path, output)))
                 {
-                    AddError(errors, $"«{output}»: output-каталог пересекается с уже найденной целью. Используйте отдельные строки найденных артефактов.");
+                    AddError(errors, Strings.Format_Cleanup_Project_OutputOverlapsTarget(output));
                     continue;
                 }
 
@@ -217,7 +217,7 @@ public sealed class ProjectCleanupService
                     token.ThrowIfCancellationRequested();
                     if (entry.Name.StartsWith(".SpaceSnoop-", StringComparison.OrdinalIgnoreCase))
                     {
-                        AddError(errors, $"Обнаружен каталог незавершённой очистки «{entry.FullName}». Проверьте files и SpaceSnoop-restore.json для восстановления.");
+                        AddError(errors, Strings.Format_Cleanup_Project_IncompleteStagingFound(entry.FullName));
                         continue;
                     }
 
@@ -270,7 +270,7 @@ public sealed class ProjectCleanupService
                 leases.Add(lease);
                 if (!SameDirectory(lease.Stamp, stamp))
                 {
-                    throw new IOException("Выбранный корень заменён после поиска. Повторите поиск.");
+                    throw new IOException(Strings.Cleanup_Project_RootReplaced);
                 }
             }
 
@@ -319,13 +319,13 @@ public sealed class ProjectCleanupService
                 || target.Entries.Any(x => Protected(x.Path))
                 || ContainsApplicationFiles(target, Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)))
             {
-                throw new IOException("Каталог находится за границами выбранной области или защищён.");
+                throw new IOException(Strings.Cleanup_Project_OutOfScopeOrProtected);
             }
 
             using var targetLease = CacheFileAccess.LockDirectory(target.Path);
             if (!SameDirectory(targetLease.Stamp, target.Root))
             {
-                throw new IOException($"«{target.Path}»: каталог заменён после поиска.");
+                throw new IOException(Strings.Format_Cleanup_Project_TargetReplaced(target.Path));
             }
 
             var stagingParent = plan.RootStamps.Any(x => string.Equals(x.Path, target.Path, StringComparison.OrdinalIgnoreCase))
@@ -396,7 +396,7 @@ public sealed class ProjectCleanupService
                 using var handle = CacheFileAccess.OpenFile(file.Path, true);
                 if (CacheFileAccess.Read(handle, file.Path) != file)
                 {
-                    throw new IOException($"«{file.Path}»: файл изменился после поиска и оставлен на месте.");
+                    throw new IOException(Strings.Format_Cleanup_Project_FileChangedKept(file.Path));
                 }
 
                 var destination = Path.Combine(batch.Path!, "files", Path.GetRelativePath(target.Path, file.Path));
@@ -440,7 +440,7 @@ public sealed class ProjectCleanupService
                         Path = file.Destination,
                     })
                 {
-                    throw new IOException("Файл в каталоге восстановления изменился.");
+                    throw new IOException(Strings.Cleanup_Project_StagingFileChanged);
                 }
 
                 CacheFileAccess.Move(handle, file.Stamp.Path);
@@ -452,7 +452,7 @@ public sealed class ProjectCleanupService
                     _logger.ProjectCleanupRestoreFailed(exception, file.Stamp.Path, file.Destination);
                 }
 
-                AddError(errors, $"Восстановите «{file.Stamp.Path}» из «{file.Destination}»: {exception.Message}");
+                AddError(errors, Strings.Format_Cleanup_Project_RestoreInstruction(file.Stamp.Path, file.Destination, exception.Message));
             }
         }
     }
@@ -468,7 +468,7 @@ public sealed class ProjectCleanupService
         {
             if (batch.Files.Any(x => File.Exists(x.Destination)))
             {
-                errors.Add($"Файлы сохранены для восстановления: «{batch.Path}».");
+                errors.Add(Strings.Format_Cleanup_Project_FilesKeptForRestore(batch.Path));
                 return;
             }
 
@@ -492,7 +492,7 @@ public sealed class ProjectCleanupService
         catch (Exception exception) when (FileError(exception))
         {
             _logger.ProjectCleanupStagingKept(exception, batch.Path);
-            errors.Add($"Проверьте каталог восстановления «{batch.Path}»: {exception.Message}");
+            errors.Add(Strings.Format_Cleanup_Project_CheckStagingDir(batch.Path, exception.Message));
         }
     }
 
@@ -527,7 +527,7 @@ public sealed class ProjectCleanupService
                         || entry.Extension.Equals(".sln", StringComparison.OrdinalIgnoreCase)
                         || entry.Extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new IOException($"«{entry.FullName}»: ссылка, защищённый путь или вложенный проект; каталог недоступен для очистки.");
+                        throw new IOException(Strings.Format_Cleanup_Project_ProtectedOrNested(entry.FullName));
                     }
 
                     if ((entry.Attributes & FileAttributes.Directory) != 0)
@@ -634,7 +634,7 @@ public sealed class ProjectCleanupService
             || path.AsSpan(2).Contains(':')
             || path.Split('\\').Any(x => x.EndsWith(' ') || x.EndsWith('.')))
         {
-            throw new IOException("Выберите локальный каталог с однозначным абсолютным путём.");
+            throw new IOException(Strings.Cleanup_Project_LocalDirPath);
         }
 
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -646,7 +646,7 @@ public sealed class ProjectCleanupService
             || Protected(root)
             || string.Equals(root, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StringComparison.OrdinalIgnoreCase))
         {
-            throw new IOException("Выберите отдельный каталог проектов, а не диск, домашний или системный каталог.");
+            throw new IOException(Strings.Cleanup_Project_SeparateProjectsDir);
         }
     }
 

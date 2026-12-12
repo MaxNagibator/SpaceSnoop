@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsScanCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:bootstrap="clr-namespace:SpaceSnoop.Wpf.Bootstrap"
              xmlns:settings="clr-namespace:SpaceSnoop.Wpf.Views.Settings"
@@ -32,7 +33,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Многопоточный обход"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_Multithread}"
                           IsChecked="{Binding Scan.UseMultithreading, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -43,19 +44,19 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Параллельный обход каталогов – быстрее, но выше расход памяти." />
+                       Text="{x:Static l:Strings.Settings_Scan_MultithreadHint}" />
 
             <keepshell:SettingRowPanel Margin="0,16,0,0"
                                       IsEnabled="{Binding Scan.UseMultithreading}">
                 <StackPanel>
-                    <TextBlock Text="Число параллельных потоков"
+                    <TextBlock Text="{x:Static l:Strings.Settings_Scan_ParallelLabel}"
                                Style="{StaticResource Form.Label}"
                                TextWrapping="Wrap" />
                     <TextBlock Style="{StaticResource Form.Hint}"
                                Margin="0,2,0,0"
                                Text="{Binding Scan.ParallelismHint}" />
                     <Expander Style="{StaticResource Setting.Details}"
-                              Header="Сколько ставить">
+                              Header="{x:Static l:Strings.Settings_Scan_ParallelHeader}">
                         <TextBlock Style="{StaticResource Setting.DetailsBody}"
                                    Text="{Binding Scan.ParallelismDetails}" />
                     </Expander>
@@ -87,7 +88,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Учитывать тип носителя"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_MediaAware}"
                           IsChecked="{Binding Scan.MediaAware, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -98,11 +99,11 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="На жёстком диске с вращающимися пластинами (HDD) обход идёт в один поток – так он быстрее." />
+                       Text="{x:Static l:Strings.Settings_Scan_MediaAwareHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Когда обход идёт в один поток">
+                      Header="{x:Static l:Strings.Settings_Scan_MediaHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="У вращающегося диска параллельный обход заставляет головку метаться между каталогами и отнимает больше, чем даёт. Тип носителя спрашивается у драйвера один раз на том, поэтому внешний диск, подменённый под той же буквой, до перезапуска отвечает прежним типом. Сетевые пути и носители, о которых драйвер молчит, считаются неизвестными, и для них настройка ничего не меняет." />
+                           Text="{x:Static l:Strings.Settings_Scan_MediaBody}" />
             </Expander>
 
             <Grid Margin="0,16,0,0"
@@ -111,7 +112,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Читать таблицу NTFS вместо обхода каталогов"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_Mft}"
                           IsChecked="{Binding Scan.MftEnabled, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -122,15 +123,15 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Вдвое быстрее, и жёсткая ссылка считается один раз, а не под каждым именем." />
+                       Text="{x:Static l:Strings.Settings_Scan_MftHint}" />
             <TextBlock Style="{StaticResource Form.CheckHint}"
                        Foreground="{DynamicResource State.WarningText}"
-                       Text="Сейчас прав администратора нет, поэтому скан пойдёт обходом каталогов."
+                       Text="{x:Static l:Strings.Settings_Scan_MftNoAdmin}"
                        Visibility="{Binding Scan.MftNeedsElevation, Converter={StaticResource BoolToVisibility}}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что нужно движку NTFS">
+                      Header="{x:Static l:Strings.Settings_Scan_MftHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Движок читает служебную таблицу тома напрямую, поэтому ему нужны права администратора и локальный том NTFS. Сетевой диск, флешка с exFAT, отсутствие прав или сбой разбора дают тихий откат на обычный обход – итог получится прежним, о причине скажет журнал. Таблица читается целиком независимо от того, что сканируют, поэтому на одном подкаталоге движок проигрывает обходу, а на диске целиком выигрывает вдвое. Часть записей в дерево не попадает по устройству формата (оторванные, повреждённые, без имени) – их число показывает полоса итогов, а не умалчивает." />
+                           Text="{x:Static l:Strings.Settings_Scan_MftBody}" />
             </Expander>
 
             <Grid Margin="26,12,0,0"
@@ -139,7 +140,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Только при сканировании диска целиком"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_MftRootOnly}"
                           IsChecked="{Binding Scan.MftRootOnly, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -151,12 +152,12 @@
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
                        Margin="52,6,0,0"
-                       Text="Выбран каталог – скан пойдёт обходом, потому что таблица читается вся, сколько бы ни было в цели." />
+                       Text="{x:Static l:Strings.Settings_Scan_MftRootOnlyHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Когда галку стоит снять"
+                      Header="{x:Static l:Strings.Settings_Scan_MftRootOnlyHeader}"
                       Margin="26,2,0,0">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="На подкаталоге чтение тома целиком стоит дороже обхода, а числа неполноты в полосе итогов всё равно считаются по всему тому, а не по выбранной ветке. Выключите, если счёт жёстких ссылок один раз нужен и внутри каталога – например, в папке Windows, которая почти целиком из них состоит." />
+                           Text="{x:Static l:Strings.Settings_Scan_MftRootOnlyBody}" />
             </Expander>
 
             <Grid Margin="26,12,0,0"
@@ -165,7 +166,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Читать физический диск напрямую"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_MftRawDisk}"
                           IsChecked="{Binding Scan.MftRawDisk, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -177,12 +178,12 @@
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
                        Margin="52,6,0,0"
-                       Text="Убирает стартовую паузу сброса кэша NTFS, но файлы, изменённые в последние секунды, могут не попасть в снимок. При шифровании или составном томе режим сам откатывается к обычному чтению." />
+                       Text="{x:Static l:Strings.Settings_Scan_MftRawDiskHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Когда стоит включать и как работает защита"
+                      Header="{x:Static l:Strings.Settings_Scan_MftRawDiskHeader}"
                       Margin="26,2,0,0">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Обычное чтение таблицы NTFS просит систему сбросить накопленные изменения на диск, что добавляет до секунды на старте. Прямое чтение физического диска обходит эту паузу, но видит только уже записанные сектора. Перед запуском программа сверяет загрузочный сектор и границы раздела – для зашифрованных (например, BitLocker) и составных томов из нескольких разделов автоматически включается обычное чтение тома." />
+                           Text="{x:Static l:Strings.Settings_Scan_MftRawDiskBody}" />
             </Expander>
 
             <Grid Margin="0,16,0,0"
@@ -191,7 +192,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Освобождать прежний результат перед повторным сканом"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_ReleaseRescan}"
                           IsChecked="{Binding Scan.ReleaseBeforeRescan, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -202,11 +203,11 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Два дерева одной папки в памяти не держатся, но на время скана результат пропадает с экрана." />
+                       Text="{x:Static l:Strings.Settings_Scan_ReleaseRescanHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что будет при отмене и с пометками">
+                      Header="{x:Static l:Strings.Settings_Scan_ReleaseHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Прежнее дерево той же папки снимается в начале скана, а не в конце, поэтому пик памяти меньше на целое дерево – на диске целиком это сотни мегабайт. Отменили скан или он упал – результата у папки не будет, пока не просканируете её снова. Дерево с пометками на удаление не снимается никогда: оно остаётся на экране до конца скана, как при выключенной настройке." />
+                           Text="{x:Static l:Strings.Settings_Scan_ReleaseBody}" />
             </Expander>
 
             <Grid Margin="26,12,0,0"
@@ -215,7 +216,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Предупреждать перед повторным сканом"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_ConfirmRescan}"
                           IsChecked="{Binding Scan.ConfirmRescan, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -227,14 +228,14 @@
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
                        Margin="52,6,0,0"
-                       Text="Пока прежний результат освобождается перед сканом, программа спросит, заменить ли его, если у папки уже есть результат." />
+                       Text="{x:Static l:Strings.Settings_Scan_ConfirmRescanHint}" />
 
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Возвращать память системе после скана"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_ReturnMemory}"
                           IsChecked="{Binding Scan.ReturnMemoryAfterScan, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -245,22 +246,22 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="При нехватке памяти приложение отдаст системе память обхода. Если памяти достаточно, принудительная сборка не запускается." />
+                       Text="{x:Static l:Strings.Settings_Scan_ReturnMemoryHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Когда галку стоит включить">
+                      Header="{x:Static l:Strings.Settings_Scan_ReturnMemoryHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="После большого скана приложение проверяет нагрузку памяти. Когда достигнут порог, установленный средой .NET, выполняется уплотняющая сборка: другим программам достанется больше памяти, но окно может ненадолго замереть. При достаточном запасе памяти сборка пропускается, чтобы избежать этой паузы. Результат скана не меняется; небольшие папки настройка не затрагивает." />
+                           Text="{x:Static l:Strings.Settings_Scan_ReturnMemoryBody}" />
             </Expander>
 
             <keepshell:SettingRowPanel Margin="0,16,0,0"
                                       settings:SettingsBlock.Key="view">
                 <StackPanel>
-                    <TextBlock Text="Интенсивность тепловой подсветки"
+                    <TextBlock Text="{x:Static l:Strings.Settings_Scan_IntensityLabel}"
                                Style="{StaticResource Form.Label}"
                                TextWrapping="Wrap" />
                     <TextBlock Style="{StaticResource Form.Hint}"
                                Margin="0,2,0,0"
-                               Text="Насколько ярко строка дерева окрашена по доле размера." />
+                               Text="{x:Static l:Strings.Settings_Scan_IntensityHint}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal"
                             Margin="16,0,0,0"
@@ -287,7 +288,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="Выделять файлы в проводнике, не запускать"
+                <CheckBox Content="{x:Static l:Strings.Settings_Scan_RevealFiles}"
                           IsChecked="{Binding Scan.RevealFiles, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -298,11 +299,11 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Выключите, чтобы файл из дерева открывался программой по умолчанию." />
+                       Text="{x:Static l:Strings.Settings_Scan_RevealFilesHint}" />
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Что будет, если выключить">
+                      Header="{x:Static l:Strings.Settings_Scan_RevealFilesHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="При включённой настройке проводник подсвечивает файл в папке и ничего не выполняет. При выключенной исполняемые файлы запускаются." />
+                           Text="{x:Static l:Strings.Settings_Scan_RevealFilesBody}" />
             </Expander>
         </StackPanel>
     </HeaderedContentControl>

@@ -7,46 +7,46 @@ public static class SettingsOptions
 {
     public static IReadOnlyList<EnumOption<StartupPage>> StartupPages { get; } =
     [
-        new(StartupPage.LastUsed, "Последняя активная", PackIconLucideKind.Clock, "Последняя", "Открывать последнюю активную страницу перед закрытием"),
-        new(StartupPage.Scan, "Сканирование", PackIconLucideKind.HardDrive, Tooltip: "Открывать страницу сканирования дисков"),
-        new(StartupPage.Sync, "Синхронизация", PackIconLucideKind.FolderSync, Tooltip: "Открывать страницу сравнения и синхронизации"),
-        new(StartupPage.Logs, "Логи", PackIconLucideKind.FileText, Tooltip: "Открывать журнал событий приложения"),
+        new(StartupPage.LastUsed, Strings.Settings_Option_Startup_LastUsed, PackIconLucideKind.Clock, Strings.Settings_Option_Startup_LastUsedShort, Strings.Settings_Option_Startup_LastUsedTip),
+        new(StartupPage.Scan, Strings.Shell_Nav_Scan, PackIconLucideKind.HardDrive, Tooltip: Strings.Settings_Option_Startup_ScanTip),
+        new(StartupPage.Sync, Strings.Settings_Section_Sync, PackIconLucideKind.FolderSync, Tooltip: Strings.Settings_Option_Startup_SyncTip),
+        new(StartupPage.Logs, Strings.Settings_Option_Startup_Logs, PackIconLucideKind.FileText, Tooltip: Strings.Settings_Option_Startup_LogsTip),
     ];
 
     public static IReadOnlyList<EnumOption<StartupAdminMode>> StartupAdminModes { get; } =
     [
-        new(StartupAdminMode.Ask, "Спрашивать", PackIconLucideKind.ShieldAlert, Tooltip: "Спрашивать при запуске без прав администратора"),
-        new(StartupAdminMode.WithoutAdmin, "Продолжать без прав", PackIconLucideKind.Shield, "Без прав", "Всегда запускать без прав администратора и не спрашивать"),
-        new(StartupAdminMode.AlwaysAdmin, "Всегда с правами", PackIconLucideKind.ShieldCheck, Tooltip: "Автоматически перезапускать от имени администратора"),
+        new(StartupAdminMode.Ask, Strings.Settings_Option_Admin_Ask, PackIconLucideKind.ShieldAlert, Tooltip: Strings.Settings_Option_Admin_AskTip),
+        new(StartupAdminMode.WithoutAdmin, Strings.Settings_Option_Admin_WithoutAdmin, PackIconLucideKind.Shield, Strings.Settings_Option_Admin_WithoutAdminShort, Strings.Settings_Option_Admin_WithoutAdminTip),
+        new(StartupAdminMode.AlwaysAdmin, Strings.Settings_Option_Admin_AlwaysAdmin, PackIconLucideKind.ShieldCheck, Tooltip: Strings.Settings_Option_Admin_AlwaysAdminTip),
     ];
 
     public static IReadOnlyList<EnumOption<DeleteMode>> DeleteModes { get; } =
     [
-        new(DeleteMode.RecycleBin, "В корзину", PackIconLucideKind.Trash2, Tooltip: "Перемещать в корзину Windows – файлы можно восстановить"),
-        new(DeleteMode.Permanent, "Безвозвратно", PackIconLucideKind.TriangleAlert, Tooltip: "Удалять сразу мимо корзины – быстрее, но отменить нельзя"),
+        new(DeleteMode.RecycleBin, Strings.Settings_Option_Delete_RecycleBin, PackIconLucideKind.Trash2, Tooltip: Strings.Settings_Option_Delete_RecycleBinTip),
+        new(DeleteMode.Permanent, Strings.Settings_Option_Delete_Permanent, PackIconLucideKind.TriangleAlert, Tooltip: Strings.Settings_Option_Delete_PermanentTip),
     ];
 
     public static IReadOnlyList<EnumOption<CompressionLevel>> CompressionLevels { get; } =
     [
-        new(CompressionLevel.NoCompression, "Без сжатия (только упаковка)", PackIconLucideKind.Package, "Без сжатия", "Только упаковка в .zip без сжатия – максимально быстро"),
-        new(CompressionLevel.Fastest, "Быстрое", PackIconLucideKind.Zap, Tooltip: "Быстрое сжатие с умеренным уменьшением размера"),
-        new(CompressionLevel.Optimal, "Оптимальное", PackIconLucideKind.Sparkles, Tooltip: "Сбалансированное соотношение скорости и размера архива"),
-        new(CompressionLevel.SmallestSize, "Максимальное (медленно)", PackIconLucideKind.Shrink, "Максимальное", "Минимальный размер архива – упаковка идёт медленнее"),
+        new(CompressionLevel.NoCompression, Strings.Settings_Option_Compression_None, PackIconLucideKind.Package, Strings.Settings_Option_Compression_NoneShort, Strings.Settings_Option_Compression_NoneTip),
+        new(CompressionLevel.Fastest, Strings.Settings_Option_Compression_Fastest, PackIconLucideKind.Zap, Tooltip: Strings.Settings_Option_Compression_FastestTip),
+        new(CompressionLevel.Optimal, Strings.Settings_Option_Compression_Optimal, PackIconLucideKind.Sparkles, Tooltip: Strings.Settings_Option_Compression_OptimalTip),
+        new(CompressionLevel.SmallestSize, Strings.Settings_Option_Compression_Smallest, PackIconLucideKind.Shrink, Strings.Settings_Option_Compression_SmallestShort, Strings.Settings_Option_Compression_SmallestTip),
     ];
 
     public static IReadOnlyList<EnumOption<GitFolderPromptChoice>> GitFolders { get; } =
     [
-        new(GitFolderPromptChoice.Ask, "Спрашивать", PackIconLucideKind.MessageCircle, Tooltip: "Спрашивать перед синхронизацией при обнаружении папок .git"),
-        new(GitFolderPromptChoice.Skip, "Всегда пропускать", PackIconLucideKind.Ban, "Пропускать", "Всегда исключать папки .git из синхронизации"),
-        new(GitFolderPromptChoice.Keep, "Синхронизировать", PackIconLucideKind.FolderGit2, Tooltip: "Синхронизировать папки .git без предупреждения"),
+        new(GitFolderPromptChoice.Ask, Strings.Settings_Option_Admin_Ask, PackIconLucideKind.MessageCircle, Tooltip: Strings.Settings_Option_Git_AskTip),
+        new(GitFolderPromptChoice.Skip, Strings.Settings_Option_Git_Skip, PackIconLucideKind.Ban, Strings.Settings_Option_Git_SkipShort, Strings.Settings_Option_Git_SkipTip),
+        new(GitFolderPromptChoice.Keep, Strings.Settings_Option_Git_Keep, PackIconLucideKind.FolderGit2, Tooltip: Strings.Settings_Option_Git_KeepTip),
     ];
 
     public static IReadOnlyList<SegmentOption> AgentBackends { get; } =
     [
-        new(PackIconLucideKind.Bot, "Claude Code", "CLI claude – встроенные инструменты отключаются целиком, у агента только инструменты приложения"),
-        new(PackIconLucideKind.SquareTerminal, "Codex", "CLI codex – встроенная оболочка отключена, у агента только инструменты приложения"),
-        new(PackIconLucideKind.SquareCode, "OpenCode", "CLI opencode – работает по локально настроенной авторизации, встроенные инструменты отключены, у агента только инструменты приложения"),
-        new(PackIconLucideKind.Bot, "Antigravity", "CLI agy – доступ к инструментам приложения задаёт SpaceSnoop; встроенные инструменты и другие MCP-серверы зависят от настроек CLI"),
+        new(PackIconLucideKind.Bot, "Claude Code", Strings.Settings_Option_Backend_ClaudeTip),
+        new(PackIconLucideKind.SquareTerminal, "Codex", Strings.Settings_Option_Backend_CodexTip),
+        new(PackIconLucideKind.SquareCode, "OpenCode", Strings.Settings_Option_Backend_OpenCodeTip),
+        new(PackIconLucideKind.Bot, "Antigravity", Strings.Settings_Option_Backend_AntigravityTip),
     ];
 
     public static string LabelOf<T>(IReadOnlyList<EnumOption<T>> options, T value)

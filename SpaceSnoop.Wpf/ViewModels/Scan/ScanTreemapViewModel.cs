@@ -84,7 +84,7 @@ public sealed partial class ScanTreemapViewModel : ObservableObject
         var hidden = visibleCount - shown.Length;
         TreemapTruncated = hidden > 0;
         TreemapTruncatedText = hidden > 0
-            ? $"Показаны крупнейшие {shown.Length} из {visibleCount}"
+            ? Strings.Format_Scan_Treemap_Truncated(shown.Length, visibleCount)
             : string.Empty;
     }
 

@@ -80,7 +80,7 @@ public sealed partial class ScanNodeViewModel : ObservableObject
         : 0;
 
     public string DriveHint => ShowsDriveShare
-        ? $"Диск {Drive!.Value.Name} – занято {SizeFormatter.Format(Drive.Value.UsedBytes)} из {SizeFormatter.Format(Drive.Value.TotalBytes)}"
+        ? Strings.Format_Scan_Node_DriveHint(Drive!.Value.Name, SizeFormatter.Format(Drive.Value.UsedBytes), SizeFormatter.Format(Drive.Value.TotalBytes))
         : string.Empty;
 
     public double Weight => Space is null || IsIgnored ? 0 : VisibleSize(Space);
@@ -104,26 +104,26 @@ public sealed partial class ScanNodeViewModel : ObservableObject
 
             if (_factory?.Visibility.Count > 0)
             {
-                return $"{Name}{Environment.NewLine}{AbsolutePath}{Environment.NewLine}Размер в отображении: {SizeText}";
+                return $"{Name}{Environment.NewLine}{AbsolutePath}{Environment.NewLine}{Strings.Format_Scan_Node_DisplayedSize(SizeText)}";
             }
 
             return ShowsDriveShare
-                ? $"{Space!.GetTooltipText()}{Environment.NewLine}Доля диска: {ShareFormatter.Format(DriveShare)} – {DriveHint}"
+                ? $"{Space!.GetTooltipText()}{Environment.NewLine}{Strings.Format_Scan_Node_DriveShareTooltip(ShareFormatter.Format(DriveShare), DriveHint)}"
                 : Space?.GetTooltipText() ?? string.Empty;
         }
     }
 
     public string ShareHint => ShowsDriveShare
-        ? $"Доля диска: {ShareText} ({DriveHint})"
-        : $"Доля от родителя: {ShareText}";
+        ? Strings.Format_Scan_Node_ShareDriveHint(ShareText, DriveHint)
+        : Strings.Format_Scan_Node_ShareParentHint(ShareText);
 
-    public string FileCountHint => $"Файлов: {FileCountText} – вместе с вложенными папками";
+    public string FileCountHint => Strings.Format_Scan_Node_FileCountHint(FileCountText);
 
     public string SizeHint => IsDirectory
-        ? $"Размер: {SizeText} – вместе с вложенными папками"
-        : $"Размер: {SizeText}";
+        ? Strings.Format_Scan_Node_DirSizeHint(SizeText)
+        : Strings.Format_Scan_Node_FileSizeHint(SizeText);
 
-    public string KindText => IsDirectory ? "Каталог" : "Файл";
+    public string KindText => IsDirectory ? Strings.Scan_Drive_KindDirectory : Strings.Scan_Node_KindFile;
 
     public bool HasOwnSize => OwnSize > 0;
 

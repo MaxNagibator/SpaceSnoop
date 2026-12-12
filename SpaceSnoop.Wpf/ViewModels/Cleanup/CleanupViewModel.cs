@@ -7,7 +7,7 @@ namespace SpaceSnoop.Wpf.ViewModels.Cleanup;
 
 public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IPageRefresh, IPageStatus, ICleanupAutomation
 {
-    internal const string MeasuringStatus = "Замеряю…";
+    internal static string MeasuringStatus => Strings.Cleanup_Windows_Measuring;
 
     private readonly CleanupProgressDialogFactory _dialogFactory;
     private readonly IDialogService _dialogs;
@@ -69,9 +69,9 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
 
     public string PageTitle => "Windows";
 
-    public string PageDescription => "Временные файлы, кэши и корзина. Удаление безвозвратно, мимо корзины.";
+    public string PageDescription => Strings.Cleanup_Windows_PageDescription;
 
-    public string? RefreshTooltip => "Замерить корзины заново";
+    public string? RefreshTooltip => Strings.Cleanup_Windows_RefreshTooltip;
 
     public string? StatusCaption => StatusText;
 
@@ -291,11 +291,11 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
             }
 
             _loadedOnce = true;
-            StatusText = $"Найдено {SizeFormatter.Format(TotalBytes)}.";
+            StatusText = Strings.Format_Cleanup_Windows_FoundTotal(SizeFormatter.Format(TotalBytes));
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён.";
+            StatusText = Strings.Cleanup_Windows_MeasureCancelled;
         }
         finally
         {
@@ -321,7 +321,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
                 return;
             }
 
-            StatusText = $"Замер {ProgressValue + 1} из {ProgressMax}: {row.Name}";
+            StatusText = Strings.Format_Cleanup_Windows_MeasureProgress(ProgressValue + 1, ProgressMax, row.Name);
             await MeasureRowAsync(row, token);
             ProgressValue++;
         }
@@ -367,7 +367,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
             while (true)
             {
                 ProgressValue = 0;
-                StatusText = $"Замер: {current.Name}";
+                StatusText = Strings.Format_Cleanup_Windows_MeasureTarget(current.Name);
                 await MeasureRowAsync(current, cancellation.Token);
                 ProgressValue = 1;
 
@@ -388,7 +388,7 @@ public sealed partial class CleanupViewModel : ObservableObject, IPageHeader, IP
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Замер отменён.";
+            StatusText = Strings.Cleanup_Windows_MeasureCancelled;
         }
         finally
         {

@@ -14,7 +14,7 @@ internal static class SyncContentDiff
 
         if (!leftInfo.Exists && !rightInfo.Exists)
         {
-            throw new InvalidOperationException($"Файл не найден ни с одной стороны: {leftPath}");
+            throw new InvalidOperationException(Strings.Format_Sync_Diff_FileNotFoundEither(leftPath));
         }
 
         if (DiffUnavailable(leftInfo, out var reason) || DiffUnavailable(rightInfo, out reason))
@@ -44,13 +44,13 @@ internal static class SyncContentDiff
 
         if (info.Length > MaxDiffBytes)
         {
-            reason = "Файл велик для построчного сравнения (> 5 МБ) – показано только сводное различие.";
+            reason = Strings.Sync_Diff_TooLarge;
             return true;
         }
 
         if (Array.IndexOf(File.ReadAllBytes(info.FullName), (byte)0) >= 0)
         {
-            reason = "Файл выглядит двоичным – построчное сравнение недоступно, показано сводное различие.";
+            reason = Strings.Sync_Diff_Binary;
             return true;
         }
 

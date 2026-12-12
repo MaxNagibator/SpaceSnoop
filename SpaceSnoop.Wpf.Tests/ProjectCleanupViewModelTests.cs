@@ -21,15 +21,7 @@ public sealed class ProjectCleanupViewModelTests
     [SetUp]
     public void SetUp()
     {
-        var repository = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (repository is not null && !Directory.Exists(Path.Combine(repository.FullName, ".git")))
-        {
-            repository = repository.Parent;
-        }
-
-        Assert.That(repository, Is.Not.Null);
-        _root = Path.Combine(repository!.FullName, ".kc", "scratch", "project-cleanup-vm-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_root);
+        _root = Directory.CreateTempSubdirectory("spacesnoop-project-cleanup-viewmodel-").FullName;
         File.WriteAllText(Path.Combine(_root, "app.csproj"), "<Project />");
         foreach (var name in new[]
         {

@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization">
 
     <Style x:Key="NodeName"
            TargetType="TextBlock">
@@ -81,7 +82,7 @@
         <Setter Property="FocusVisualStyle"
                 Value="{x:Null}" />
         <Setter Property="AutomationProperties.Name"
-                Value="Развернуть или свернуть каталог" />
+                Value="{x:Static l:Strings.Sync_Diff_ExpandFolderName}" />
         <Setter Property="Foreground"
                 Value="{DynamicResource Fg.Muted}" />
         <Setter Property="Template">

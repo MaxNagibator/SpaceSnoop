@@ -9,13 +9,13 @@ internal sealed class CleanupOperation
     private bool _confirming;
 
     public bool CanCancel => _cancellation is not null && !_confirming;
-    public CancellationToken Token => _cancellation?.Token ?? throw new InvalidOperationException("Операция не запущена.");
+    public CancellationToken Token => _cancellation?.Token ?? throw new InvalidOperationException("The cleanup operation has not started.");
 
     public void Begin(Action<bool> setBusy)
     {
         if (_cancellation is not null)
         {
-            throw new InvalidOperationException("Операция уже выполняется.");
+            throw new InvalidOperationException("The cleanup operation is already running.");
         }
 
         _cancellation = new();
@@ -27,7 +27,7 @@ internal sealed class CleanupOperation
     {
         if (_cancellation is null)
         {
-            throw new InvalidOperationException("Операция не запущена.");
+            throw new InvalidOperationException("The cleanup operation has not started.");
         }
 
         _cancellation.Dispose();

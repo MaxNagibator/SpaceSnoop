@@ -81,7 +81,7 @@ public sealed partial class WorkloadCleanupViewModel : ObservableObject
         DisplayPlan = null;
         LogPath = null;
         ResultText = null;
-        StatusText = "Определяю SDK и установленные workloads…";
+        StatusText = Strings.Cleanup_Workload_Checking;
         try
         {
             var plan = await _service.InspectAsync(_operation.Token);
@@ -96,18 +96,18 @@ public sealed partial class WorkloadCleanupViewModel : ObservableObject
                     plan.Command);
 
                 LogPath = plan.WorkloadListLogPath;
-                StatusText = "Проверка завершена.";
+                StatusText = Strings.Cleanup_DotNet_CheckDone;
             });
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Проверка отменена.";
+            StatusText = Strings.Cleanup_DotNet_CheckCancelled;
         }
         catch (WorkloadInspectionException exception) when (exception.Outcome == DotNetCliOutcome.Cancelled)
         {
             LogPath = exception.LogPath;
             ResultText = exception.OutputTail.Length == 0 ? null : exception.OutputTail;
-            StatusText = "Проверка отменена.";
+            StatusText = Strings.Cleanup_DotNet_CheckCancelled;
         }
         catch (Exception exception)
         {
@@ -136,22 +136,22 @@ public sealed partial class WorkloadCleanupViewModel : ObservableObject
 
         var plan = _plan;
         var confirmation = new ConfirmDialogViewModel(
-            "Очистка workloads .NET",
+            Strings.Cleanup_Workload_DialogTitle,
             PackIconLucideKind.Trash2,
             [
-                new ConfirmTextLine("Будет выполнена команда: " + plan.Command, ConfirmTextTone.Strong),
-                new ConfirmTextLine("Исполняемый файл: " + plan.Executable),
-                new ConfirmTextLine("Рабочий каталог: " + plan.WorkingDirectory),
-                new ConfirmTextLine("Активный SDK: " + plan.SdkVersion),
-                new ConfirmTextLine("Установленные workloads:" + Environment.NewLine + plan.InstalledWorkloads),
+                new ConfirmTextLine(Strings.Format_Cleanup_DotNet_CommandLine(plan.Command), ConfirmTextTone.Strong),
+                new ConfirmTextLine(Strings.Format_Cleanup_DotNet_ExeLine(plan.Executable)),
+                new ConfirmTextLine(Strings.Format_Cleanup_DotNet_WorkDirLine(plan.WorkingDirectory)),
+                new ConfirmTextLine(Strings.Format_Cleanup_DotNet_SdkLine(plan.SdkVersion)),
+                new ConfirmTextLine(Strings.Format_Cleanup_Workload_InstalledLine(Environment.NewLine, plan.InstalledWorkloads)),
                 new ConfirmTextLine(
-                    "Удаление необратимо. Точного предварительного просмотра нет, отмена не вернёт уже удалённые данные, откат недоступен; размер освобождённого места не измеряется.",
+                    Strings.Cleanup_Workload_IrreversibleLine,
                     ConfirmTextTone.Strong),
-                new ConfirmTextLine("SDK, Runtime, инструменты и проекты не являются выбираемыми целями этой команды."),
+                new ConfirmTextLine(Strings.Cleanup_Workload_ScopeNote),
             ],
-            [new("Отмена", ConfirmChoiceKind.Dismissive), new("Очистить", ConfirmChoiceKind.Destructive)])
+            [new(Strings.Cleanup_Confirm_Cancel, ConfirmChoiceKind.Dismissive), new(Strings.Cleanup_Confirm_Clean, ConfirmChoiceKind.Destructive)])
         {
-            Warning = "Проверьте SDK и список workloads. Не запускайте параллельно установку или обновление SDK и workloads.",
+            Warning = Strings.Cleanup_Workload_Warning,
         };
 
         _operation.Begin(value => IsBusy = value);
@@ -166,21 +166,21 @@ public sealed partial class WorkloadCleanupViewModel : ObservableObject
             {
                 _plan = null;
                 DisplayPlan = null;
-                StatusText = "План изменился или устарел. Повторите проверку.";
+                StatusText = Strings.Cleanup_DotNet_PlanStale;
                 return;
             }
 
             _plan = null;
-            StatusText = "Выполняю dotnet workload clean…";
+            StatusText = Strings.Cleanup_Workload_Running;
             var report = await _service.CleanAsync(plan, _operation.Token);
             var outcome = CleanupOutcomeText.For(report.Outcome);
 
             ResultText = outcome
-                + (report.ExitCode is { } code ? $". Код завершения: {code}." : ".")
+                + (report.ExitCode is { } code ? Strings.Format_Cleanup_DotNet_ExitCodeSuffix(code) : ".")
                 + (report.Error is null ? string.Empty : Environment.NewLine + report.Error)
                 + (report.OutputTail.Length == 0 ? string.Empty : Environment.NewLine + report.OutputTail)
-                + (report.OutputTruncated ? Environment.NewLine + "В окне показан только конец вывода." : string.Empty)
-                + (report.Cancelled || !report.Succeeded ? Environment.NewLine + "Выполненные изменения не отменены; очистка могла завершиться частично." : string.Empty);
+                + (report.OutputTruncated ? Environment.NewLine + Strings.Cleanup_DotNet_TruncatedOutput : string.Empty)
+                + (report.Cancelled || !report.Succeeded ? Environment.NewLine + Strings.Cleanup_Workload_PartialResult : string.Empty);
 
             StatusText = outcome + ".";
             if (!string.IsNullOrEmpty(report.LogPath))

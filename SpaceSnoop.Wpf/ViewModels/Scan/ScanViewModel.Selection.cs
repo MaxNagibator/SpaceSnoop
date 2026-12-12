@@ -298,7 +298,7 @@ public sealed partial class ScanViewModel
         }
 
         Inspector.Show(_selectedNodes, active);
-        SelectionSummaryText = $"Выбрано: {Inspector.Title} · {Inspector.TotalSizeText}";
+        SelectionSummaryText = Strings.Format_Scan_Presentation_SelectionSummary(Inspector.Title, Inspector.TotalSizeText);
         OnPropertyChanged(nameof(SelectionSummaryText));
         RefreshSelectedNodesState();
     }

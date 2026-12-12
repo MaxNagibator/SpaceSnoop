@@ -35,15 +35,24 @@ internal static class McpFormat
 
     public static string DescribeWindow(PerformanceSnapshot snapshot)
     {
-        return snapshot.SampleCount == 0
-            ? "замеров ещё нет"
-            : $"последние {snapshot.ObservedSpanSeconds:N1} с ({Plural.Format(snapshot.SampleCount, "замер", "замера", "замеров")}), история – отдельно по historySeconds";
+        if (snapshot.SampleCount == 0)
+        {
+            return "no samples yet";
+        }
+
+        var sampleCount = $"{snapshot.SampleCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(snapshot.SampleCount == 1 ? "sample" : "samples")}";
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, "last {0} s ({1}), full history is available via historySeconds", snapshot.ObservedSpanSeconds.ToString("N1", System.Globalization.CultureInfo.InvariantCulture),
+            sampleCount);
     }
 
-    public static McpPerformanceHistory DescribeHistory(PerformanceHistory history, int requestedSeconds, int requestedPoints)
+    public static McpPerformanceHistory DescribeHistory(
+        PerformanceHistory history,
+        int requestedSeconds,
+        int requestedPoints,
+        PerformanceOperations operations)
     {
         var timeline = history.Points
-            .Select(static point => new McpPerformancePoint(
+            .Select(point => new McpPerformancePoint(
                 Math.Round(point.AgeMs, 1),
                 Math.Round(point.UiDelayMs, 1),
                 point.ManagedBytes,
@@ -51,7 +60,7 @@ internal static class McpFormat
                 point.Gen0Collections,
                 point.Gen1Collections,
                 point.Gen2Collections,
-                point.Phase))
+                operations.GetEnglishPhase(point.Phase)))
             .ToList();
 
         return new(
@@ -74,16 +83,45 @@ internal static class McpFormat
             return null;
         }
 
+        var name = operation.EnglishName ?? operation.Name;
+        var remaining = operation.Remaining();
+        var summary = new List<string>(3) { name };
+        if (DescribeRate(operation) is { } rate)
+        {
+            summary.Add(rate);
+        }
+
+        if (remaining is { } timeLeft)
+        {
+            summary.Add($"remaining {PerformanceText.Duration(timeLeft)}");
+        }
+
         return new(
-            operation.Name,
+            name,
             operation.Items,
             operation.Bytes,
-            SizeFormatter.Format(operation.Bytes),
+            SizeFormatter.FormatEnglish(operation.Bytes),
             Math.Round(operation.Elapsed.TotalSeconds, 1),
             operation.ItemsPerSecond is { } items ? Math.Round(items, 1) : null,
             !operation.LogicalBytes && operation.BytesPerSecond is { } bytes ? Math.Round(bytes, 1) : null,
-            operation.Remaining() is { } remaining ? Math.Round(remaining.TotalSeconds, 1) : null,
-            PerformanceText.Operation(operation) ?? operation.Name);
+            remaining is { } duration ? Math.Round(duration.TotalSeconds, 1) : null,
+            string.Join(" · ", summary));
+    }
+
+    public static string? DescribeRate(PerformanceOperation operation)
+    {
+        var parts = new List<string>(2);
+        if (operation.ItemsPerSecond is { } items)
+        {
+            parts.Add(FormattableString.Invariant($"{items:N0} {((long)items == 1 ? "file" : "files")}/s"));
+        }
+
+        if (!operation.LogicalBytes && operation.BytesPerSecond is { } bytes)
+        {
+            parts.Add($"{SizeFormatter.FormatEnglish((long)bytes)}/s");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     public static McpDrive DescribeDrive(DriveInfo drive)
@@ -104,7 +142,7 @@ internal static class McpFormat
                     "–",
                     "–",
                     "–",
-                    "диск не готов");
+                    "drive not ready");
             }
 
             var total = drive.TotalSize;
@@ -120,9 +158,9 @@ internal static class McpFormat
                 total,
                 free,
                 used,
-                SizeFormatter.Format(total),
-                SizeFormatter.Format(free),
-                SizeFormatter.Format(used),
+                SizeFormatter.FormatEnglish(total),
+                SizeFormatter.FormatEnglish(free),
+                SizeFormatter.FormatEnglish(used),
                 null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
@@ -148,10 +186,10 @@ internal static class McpFormat
         return state switch
         {
             SyncVerifyState.Completed when errorCount > 0 =>
-                "проверка прошла до конца, но идёт она только по применённым действиям: пути из errors не проверялись, там расхождение осталось",
-            SyncVerifyState.Completed => "проверка прошла до конца: пустой mismatches означает, что каталоги сошлись",
-            SyncVerifyState.Interrupted => "проверка прервана: часть путей не проверена, пустой mismatches ничего не доказывает",
-            _ => "проверка выключена настройкой: сходимость не проверялась",
+                "verification completed, but it only checks applied actions: paths in errors were skipped and discrepancies remain there",
+            SyncVerifyState.Completed => "verification completed: an empty mismatches list means both folders match",
+            SyncVerifyState.Interrupted => "verification was interrupted: some paths were not checked, so an empty mismatches list proves nothing",
+            _ => "verification is disabled in settings: convergence was not checked",
         };
     }
 
@@ -159,18 +197,18 @@ internal static class McpFormat
     {
         return sectionKey switch
         {
-            SectionKey.Scan => "Сканирование",
-            SectionKey.Sync => "Синхронизация",
-            SectionKey.Overview => "Все профили",
-            SectionKey.Schedule => "Расписание",
-            SectionKey.Cleanup => "Очистка",
-            SectionKey.Docker => "Очистка (Docker)",
-            SectionKey.Chat => "Чат",
-            SectionKey.Logs => "Логи",
-            SectionKey.Performance => "Диагностика",
-            SectionKey.About => "О программе",
-            SectionKey.Settings => "Настройки",
-            _ => "неизвестно",
+            SectionKey.Scan => "Scan",
+            SectionKey.Sync => "Sync",
+            SectionKey.Overview => "All Profiles",
+            SectionKey.Schedule => "Schedule",
+            SectionKey.Cleanup => "Cleanup",
+            SectionKey.Docker => "Docker Cleanup",
+            SectionKey.Chat => "Chat",
+            SectionKey.Logs => "Logs",
+            SectionKey.Performance => "Diagnostics",
+            SectionKey.About => "About",
+            SectionKey.Settings => "Settings",
+            _ => "unknown",
         };
     }
 
@@ -178,16 +216,16 @@ internal static class McpFormat
     {
         return await OverviewPipeline.ClassifyAsync(profile, cancellationToken).ConfigureAwait(false) switch
         {
-            { Status: OverviewRunStatus.Unavailable, Reason: var reason } => reason ?? "каталог недоступен или не задан",
-            { Status: OverviewRunStatus.Overlap, Reason: var reason } => reason ?? "каталоги совпадают или вложены",
+            { Status: OverviewRunStatus.Unavailable, Reason: var reason } =>
+                reason ?? "folder is unavailable or not specified",
+            { Status: OverviewRunStatus.Overlap, Reason: var reason } =>
+                reason ?? "folders are identical or nested",
             _ => null,
         };
     }
 
     public static string? DescribeDeferredNavigation(bool deferred)
     {
-        return deferred
-            ? "Страница подготовлена, но не открыта: идёт разговор в чате. Переход человек сделает кнопкой в ленте – пересказывать путь словами всё равно нужно."
-            : null;
+        return deferred ? "The page is prepared but not yet shown while a chat turn is active. The user can switch via the ribbon button – still describe the path in text." : null;
     }
 }

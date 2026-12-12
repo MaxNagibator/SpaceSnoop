@@ -24,7 +24,7 @@ public sealed partial class ScanNodeViewModel
 
     public bool CanShowAskAgent => !IsMultiSelected && CanAskAgent;
 
-    public string CopyPathCaption => IsMultiSelected ? "Копировать пути" : "Копировать путь";
+    public string CopyPathCaption => IsMultiSelected ? Strings.Scan_Node_CopyPaths : Strings.Scan_Node_CopyPath;
 
     internal bool HasMarkedSelfOrContents => IsMarkedDeleted || HasMarkedContents;
 

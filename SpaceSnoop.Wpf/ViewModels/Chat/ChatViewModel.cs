@@ -34,10 +34,10 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
     public static IReadOnlyList<ChatExample> Examples { get; } =
     [
-        new("Куда делось место на диске C?", PackIconLucideKind.HardDrive),
-        new("Что тут можно снести без последствий?", PackIconLucideKind.Trash2),
-        new("Сколько места занял Docker и сколько из него вернётся?", PackIconLucideKind.Container),
-        new("Почему эти папки опять расходятся после синхронизации?", PackIconLucideKind.FolderSync),
+        new(Strings.Chat_Example1, PackIconLucideKind.HardDrive),
+        new(Strings.Chat_Example2, PackIconLucideKind.Trash2),
+        new(Strings.Chat_Example3, PackIconLucideKind.Container),
+        new(Strings.Chat_Example4, PackIconLucideKind.FolderSync),
     ];
 
     public ChatGatesViewModel Gates { get; }
@@ -46,9 +46,9 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
     public ObservableCollection<ChatMessageViewModel> Messages { get; } = [];
 
-    public string PageTitle => "Чат";
+    public string PageTitle => Strings.Shell_Nav_Chat;
 
-    public string? PageDescription => $"{AgentPersona.Name} – агент внутри программы: смотрит на неё теми же инструментами, что и внешние агенты.";
+    public string? PageDescription => Strings.Format_Chat_PageDescription(AgentPersona.Name);
 
     public string AgentName => AgentPersona.Name;
 
@@ -232,9 +232,9 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
 
         var removed = Messages.Count - index;
         var question =
-            $"Всё, что после этого вопроса, пропадёт из разговора: сообщений – {removed}. Текст вопроса вернётся в поле ввода, а разговор с CLI начнётся заново – прежних ответов {AgentPersona.NameGenitive} он уже не вспомнит.";
+            Strings.Format_Chat_RewindConfirmBody(removed, AgentPersona.NameGenitive);
 
-        if (!_dialogs.Confirm("Вернуться к вопросу", question))
+        if (!_dialogs.Confirm(Strings.Chat_RewindConfirmTitle, question))
         {
             return;
         }
@@ -334,7 +334,7 @@ public sealed partial class ChatViewModel : ObservableObject, IPageHeader
         catch (OperationCanceledException)
         {
             turn.Assistant.IsError = true;
-            turn.Assistant.Append("CLI не ответил вовремя. Повторите запрос.");
+            turn.Assistant.Append(Strings.Chat_CliNoResponse);
             _logger.AgentTurnFailed(null, turn.Assistant.Text);
         }
         catch (Exception exception)

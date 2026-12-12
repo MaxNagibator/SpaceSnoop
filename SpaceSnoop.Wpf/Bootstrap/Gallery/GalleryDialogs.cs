@@ -13,7 +13,7 @@ public static class GalleryDialogs
     public const string Batch = "batch";
 
     private const int GitFolderSample = 3;
-    private const string TextSample = "заметки.md";
+    private const string TextSample = "notes.md";
 
     public static IReadOnlyList<string> All { get; } = [Confirm, Diff, Delete, Archive, Git, Batch];
 
@@ -32,7 +32,7 @@ public static class GalleryDialogs
         switch (key)
         {
             case Confirm:
-                Run(services.GetRequiredService<SyncViewModel>().Operations.SyncCommand, "«Синхронизировать» недоступна – сравнение не дало плана.");
+                Run(services.GetRequiredService<SyncViewModel>().Operations.SyncCommand, "Sync is unavailable because the comparison produced no plan.");
                 break;
 
             case Diff:
@@ -56,7 +56,7 @@ public static class GalleryDialogs
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(key), key, "Неизвестный диалог галереи.");
+                throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown gallery dialog.");
         }
     }
 
@@ -91,10 +91,10 @@ public static class GalleryDialogs
 
         if (row is null)
         {
-            throw new InvalidOperationException("В сравнении фикстуры нет изменённого файла – нечего показать в diff.");
+            throw new InvalidOperationException("The fixture comparison contains no modified file to show in the diff.");
         }
 
-        Run(row.CompareContentCommand, "Сравнение содержимого недоступно для выбранной строки.");
+        Run(row.CompareContentCommand, "Content comparison is unavailable for the selected row.");
     }
 
     private static void OpenDelete(IServiceProvider services)
@@ -103,7 +103,7 @@ public static class GalleryDialogs
         var root = Root(scan);
 
         root.MarkContentsDeletedCommand.Execute(null);
-        Run(scan.Marks.DeleteMarkedCommand, "«Удалить помеченное» недоступна – пометки не встали.");
+        Run(scan.Marks.DeleteMarkedCommand, "Delete marked is unavailable because no items were marked.");
     }
 
     private static void OpenArchive(IServiceProvider services)
@@ -111,15 +111,15 @@ public static class GalleryDialogs
         var root = Root(services.GetRequiredService<ScanViewModel>());
 
         var dir = root.Children.FirstOrDefault(static child => child.IsDirectory)
-            ?? throw new InvalidOperationException("В дереве фикстуры нет подкаталога – нечего архивировать.");
+            ?? throw new InvalidOperationException("The fixture tree contains no subfolder to archive.");
 
-        Run(dir.ArchiveToZipCommand, "Архивация недоступна для выбранного узла.");
+        Run(dir.ArchiveToZipCommand, "Archiving is unavailable for the selected node.");
     }
 
     private static ScanNodeViewModel Root(ScanViewModel scan)
     {
         var root = scan.Roots.FirstOrDefault()
-            ?? throw new InvalidOperationException("Дерево сканирования пусто – фикстура не отсканирована.");
+            ?? throw new InvalidOperationException("The scan tree is empty because the fixture was not scanned.");
 
         root.EnsureLoaded();
 

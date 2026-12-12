@@ -7,7 +7,6 @@ using SpaceSnoop.Wpf.Bootstrap;
 using SpaceSnoop.Wpf.ViewModels.Docker;
 using SpaceSnoop.Wpf.Views;
 using SpaceSnoop.Wpf.Views.Docker;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -117,20 +116,14 @@ public partial class BindingSmokeTests
         }
     }
 
-    private static string ColdDockerDirectory([CallerFilePath] string caller = "")
-    {
-        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(caller)!, ".."));
-        return Path.Combine(root, ".kc", "scratch", "cleanup-second-review", "cold-docker");
-    }
-
-    private static void SaveDockerFrame(FrameworkElement element, string name, [CallerFilePath] string caller = "")
+    private static void SaveDockerFrame(FrameworkElement element, string name)
     {
         if (!TestContext.Parameters.Get("CaptureColdDocker", false))
         {
             return;
         }
 
-        var directory = ColdDockerDirectory(caller);
+        var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestResults", "cold-docker");
         Directory.CreateDirectory(directory);
         ViewCapture.Save(element, Path.Combine(directory, name + ".png"));
     }

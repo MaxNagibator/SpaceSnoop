@@ -13,9 +13,9 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
     private readonly OperationProgressState _progress = new();
     private readonly UiProgressPoller _progressPoller;
 
-    public override string Title => "Поиск дубликатов";
+    public override string Title => Strings.Dialog_Duplicate_Title;
 
-    public string ActionText => "Искать";
+    public string ActionText => Strings.Dialog_Duplicate_Action;
 
     public string RootPath { get; }
 
@@ -23,13 +23,13 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
 
     public string PlanText { get; }
 
-    public string FateText => "Файлы только читаются: поиск ничего не удаляет и ничего не помечает.";
+    public string FateText => Strings.Dialog_Duplicate_Fate;
 
     public DuplicateReport? Report { get; private set; }
 
     public bool IsIndeterminate => true;
 
-    protected override string RunningStatus => "Сличение файлов…";
+    protected override string RunningStatus => Strings.Dialog_Duplicate_Running;
 
     protected override bool CloseResult => Report is { Groups.Count: > 0 };
 
@@ -43,7 +43,7 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
         _progressPoller = new(uiDispatcher, OnProgressTick);
 
         RootPath = request.Root.AbsolutePath;
-        ThresholdText = $"от {SizeFormatter.Format(request.Options.MinSize)}";
+        ThresholdText = Strings.Format_Dialog_Duplicate_Threshold(SizeFormatter.Format(request.Options.MinSize));
         PlanText = $"{RootPath} · {ThresholdText}";
     }
 
@@ -88,29 +88,29 @@ public sealed class DuplicateProgressDialogViewModel : OperationDialogViewModelB
     {
         if (Failure is { } failure)
         {
-            return $"Ошибка: {failure.Message}";
+            return Strings.Format_Settings_Update_StatusFailed(failure.Message);
         }
 
         if (Cancelled)
         {
-            return "Отменено: результат неполон.";
+            return Strings.Dialog_Duplicate_Cancelled;
         }
 
         if (Report is not { } report)
         {
-            return "Готово.";
+            return Strings.Dialog_Delete_ResultDone;
         }
 
         if (report.Groups.Count == 0)
         {
-            return $"Дубликатов не найдено, проверено файлов: {report.Examined:N0}.";
+            return Strings.Format_Dialog_Duplicate_NoneFound(report.Examined.ToString("N0"));
         }
 
-        var summary = $"Групп: {report.Groups.Count:N0}, вернёт {SizeFormatter.Format(report.ReclaimableBytes)}";
+        var summary = Strings.Format_Dialog_Duplicate_Summary(report.Groups.Count.ToString("N0"), SizeFormatter.Format(report.ReclaimableBytes));
 
         return report.Errors.Count > 0
-            ? $"Готово: {summary}. Не прочитано файлов: {report.Errors.Count:N0}."
-            : $"Готово: {summary}.";
+            ? Strings.Format_Dialog_Duplicate_DoneWithErrors(summary, report.Errors.Count.ToString("N0"))
+            : Strings.Format_Dialog_Duplicate_DoneOk(summary);
     }
 
     private void OnProgressTick()

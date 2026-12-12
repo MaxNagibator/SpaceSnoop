@@ -1,5 +1,6 @@
 ﻿using SpaceSnoop.Services;
 using System.Diagnostics;
+using SyncPlanFreshnessText = SpaceSnoop.Core.Localization.SyncPlanFreshnessText;
 
 namespace SpaceSnoop;
 
@@ -280,7 +281,7 @@ public partial class SyncForm : Form
 
         _diffView.RefreshView();
         UpdateSummary();
-        _statusLabel.Text = $"Хеши вычислены за {response.Elapsed.TotalSeconds:F2} с. {_planState.RefusalMessage}";
+        _statusLabel.Text = $"Хеши вычислены за {response.Elapsed.TotalSeconds:F2} с. {SyncPlanFreshnessText.Refusal(_planState)}";
     }
 
     private void OnShowSizesChanged(object? sender, EventArgs e)
@@ -313,7 +314,7 @@ public partial class SyncForm : Form
 
         if (!_planState.IsExecutable)
         {
-            MessageBox.Show(this, _planState.RefusalMessage, "План устарел",
+            MessageBox.Show(this, SyncPlanFreshnessText.Refusal(_planState), "План устарел",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
             return;
@@ -369,14 +370,14 @@ public partial class SyncForm : Form
         if (response?.Error != null)
         {
             _planState = _planState.AfterSync(null, false);
-            _statusLabel.Text = $"Ошибка: {response.Error} {_planState.RefusalMessage}";
+            _statusLabel.Text = $"Ошибка: {response.Error} {SyncPlanFreshnessText.Refusal(_planState)}";
             return;
         }
 
         if (response?.Report == null)
         {
             _planState = _planState.AfterSync(null, true);
-            _statusLabel.Text = _planState.RefusalMessage;
+            _statusLabel.Text = SyncPlanFreshnessText.Refusal(_planState);
             return;
         }
 
@@ -384,7 +385,7 @@ public partial class SyncForm : Form
         _planState = _planState.AfterSync(report, false);
         _statusLabel.Text = $"Готово за {response.Elapsed.TotalSeconds:F2} с. "
                             + $"Успешно: {report.SuccessCount}, Ошибок: {report.Errors.Count}. "
-                            + _planState.RefusalMessage;
+                            + SyncPlanFreshnessText.Refusal(_planState);
 
         WriteSyncLog(report);
 

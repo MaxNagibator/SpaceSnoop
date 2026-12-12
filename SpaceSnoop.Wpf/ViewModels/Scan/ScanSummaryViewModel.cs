@@ -58,8 +58,8 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
     private long _unreadDirectories;
 
     public string ReturnCaption => ResultPath.Length > 0
-        ? $"К результатам: {DriveItem.ShortName(ResultPath)} · {ResultSizeText}"
-        : "К результатам";
+        ? Strings.Format_Scan_Summary_ReturnTo(DriveItem.ShortName(ResultPath), ResultSizeText)
+        : Strings.Scan_Summary_Return;
 
     public bool HasUnreadNote => UnreadNote.Length > 0;
 
@@ -113,7 +113,7 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
 
         ScanNotes? operationNotes = notes.Parallelism > 0 ? notes : null;
         var run = new PerformanceOperation(
-            "Сканирование",
+            Strings.Shell_Nav_Scan,
             result.TotalFileCount,
             result.TotalSize,
             elapsed,
@@ -128,9 +128,10 @@ public sealed partial class ScanSummaryViewModel : ObservableObject
 
     public void Refresh(DirectorySpace result)
     {
-        ResultSizeText = result.TotalSizeText;
-        ResultFileCountText = result.TotalFileCount.ToString("N0");
-        ResultDirCountText = result.TotalDirectoryCount.ToString("N0");
+        var summary = ScanSummaryData.From(result);
+        ResultSizeText = summary.Size;
+        ResultFileCountText = summary.Files;
+        ResultDirCountText = summary.Directories;
         VolumeNote = ScanVolumeNote.Describe(result.AbsolutePath, result.TotalSize, _drive) ?? string.Empty;
         LinkNote = ScanLinkNote.Describe(_notes.ExtraNameBytes) ?? string.Empty;
         DropNote = ScanDropNote.Describe(_notes.DroppedObjects, _notes.UnknownSizeFiles, _notes.PartialRecords) ?? string.Empty;

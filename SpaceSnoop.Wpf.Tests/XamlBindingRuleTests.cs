@@ -7,6 +7,17 @@ namespace SpaceSnoop.Wpf.Tests;
 public class XamlBindingRuleTests
 {
     [Test]
+    public void Видимый_текст_XAML_берётся_из_каталога()
+    {
+        var frontend = Frontend();
+        var offenders = MarkupFiles(frontend)
+            .SelectMany(file => LocalizedMarkupRule.Find(file, frontend))
+            .ToList();
+
+        Assert.That(offenders, Is.Empty, () => RuleViolation.Report(offenders));
+    }
+
+    [Test]
     public void Pack_URI_несёт_имя_сборки()
     {
         var frontend = Frontend();

@@ -30,10 +30,10 @@ public sealed partial class ScanViewModel
         && !ScanTreeEditor.SamePath(root.AbsolutePath, ScanTargetPath);
 
     public string StaleResultCaption => CurrentRoot is { } root
-        ? $"Прежний результат: {root.AbsolutePath}{OtherRootsSuffix} – новый появится после обхода {ScanTargetPath}"
+        ? Strings.Format_Scan_Presentation_StaleResult(root.AbsolutePath, OtherRootsSuffix, ScanTargetPath)
         : string.Empty;
 
-    public string CancelledCaption => $"Сканирование {CancelledPath} остановлено";
+    public string CancelledCaption => Strings.Format_Scan_Presentation_CancelledCaption(CancelledPath);
 
     public bool IsIncompleteUncTarget => UncPath.IsIncompleteUnc(SelectedDrive);
 
@@ -45,16 +45,16 @@ public sealed partial class ScanViewModel
         {
             if (IsIncompleteUncTarget)
             {
-                return @"Укажите \\сервер\шару";
+                return Strings.Scan_Presentation_IncompleteUncShort;
             }
 
             return HasTarget
-                ? $"Сканировать {DriveItem.ShortName(SelectedDrive)}"
-                : "Выберите диск или каталог";
+                ? Strings.Format_Scan_Presentation_ScanTarget(DriveItem.ShortName(SelectedDrive))
+                : Strings.Scan_Presentation_PickTarget;
         }
     }
 
-    private string OtherRootsSuffix => Roots.Count > 1 ? $" и ещё {Roots.Count - 1}" : string.Empty;
+    private string OtherRootsSuffix => Roots.Count > 1 ? Strings.Format_Scan_Presentation_OtherRootsSuffix(Roots.Count - 1) : string.Empty;
 
     private bool CanRescanCancelled()
     {
@@ -90,14 +90,14 @@ public sealed partial class ScanViewModel
 
         if (probe.Status == PathProbeStatus.TimedOut)
         {
-            _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", ScanTargetProbe.FormatTimeoutMessage(path)));
+            _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, ScanTargetProbe.FormatTimeoutMessage(path)));
             return;
         }
 
         if (probe.Status != PathProbeStatus.Exists)
         {
             ScanWasCancelled = false;
-            _uiDispatcher.Invoke(() => _dialogs.Warning("Сканирование", $"Папка {path} не найдена: её удалили, переименовали или диск отключён. Выберите для сканирования другую папку."));
+            _uiDispatcher.Invoke(() => _dialogs.Warning(Strings.Shell_Nav_Scan, Strings.Format_Scan_Presentation_CancelledMissing(path)));
             return;
         }
 

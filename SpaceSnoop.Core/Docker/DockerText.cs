@@ -5,22 +5,14 @@ public static class DockerText
     private const int ShortIdLength = 12;
     private const int AnonymousVolumeLength = 64;
 
-    private static readonly string[] Seconds = ["секунду", "секунды", "секунд"];
-    private static readonly string[] Minutes = ["минуту", "минуты", "минут"];
-    private static readonly string[] Hours = ["час", "часа", "часов"];
-    private static readonly string[] Days = ["день", "дня", "дней"];
-    private static readonly string[] Weeks = ["неделю", "недели", "недель"];
-    private static readonly string[] Months = ["месяц", "месяца", "месяцев"];
-    private static readonly string[] Years = ["год", "года", "лет"];
-
     public static string Category(string type)
     {
         return type.Trim() switch
         {
-            "Images" => "Образы",
-            "Containers" => "Контейнеры",
-            "Local Volumes" => "Тома",
-            "Build Cache" => "Кэш сборки",
+            "Images" => Strings.Docker_Category_Images,
+            "Containers" => Strings.Docker_Category_Containers,
+            "Local Volumes" => Strings.Docker_Category_Volumes,
+            "Build Cache" => Strings.Docker_Category_BuildCache,
             _ => type,
         };
     }
@@ -36,7 +28,7 @@ public static class DockerText
 
         var duration = Duration(StripAgo(value));
 
-        return duration is null ? value : $"{duration} назад";
+        return duration is null ? value : Strings.Format_Docker_Status_Ago(duration);
     }
 
     public static string Status(string status)
@@ -50,10 +42,10 @@ public static class DockerText
 
         return value switch
         {
-            "Created" => "Создан",
-            "Dead" => "Не отвечает",
-            "Paused" => "На паузе",
-            "Removal In Progress" => "Удаляется",
+            "Created" => Strings.Docker_Status_Created,
+            "Dead" => Strings.Docker_Status_Dead,
+            "Paused" => Strings.Docker_Status_Paused,
+            "Removal In Progress" => Strings.Docker_Status_RemovalInProgress,
             _ => Running(value) ?? Stopped(value) ?? value,
         };
     }
@@ -76,7 +68,7 @@ public static class DockerText
 
         if (rest.Length == 0)
         {
-            return "Работает";
+            return Strings.Docker_Status_Running;
         }
 
         var note = string.Empty;
@@ -89,7 +81,7 @@ public static class DockerText
         }
 
         var duration = Duration(rest);
-        var head = duration is null ? "Работает" : $"Работает {duration}";
+        var head = duration is null ? Strings.Docker_Status_Running : Strings.Format_Docker_Status_RunningFor(duration);
 
         return note.Length == 0 ? head : $"{head}, {note}";
     }
@@ -102,12 +94,12 @@ public static class DockerText
         if (value.StartsWith("Exited", StringComparison.OrdinalIgnoreCase))
         {
             prefix = "Exited";
-            verb = "Остановлен";
+            verb = Strings.Docker_Status_Stopped;
         }
         else if (value.StartsWith("Restarting", StringComparison.OrdinalIgnoreCase))
         {
             prefix = "Restarting";
-            verb = "Перезапускается";
+            verb = Strings.Docker_Status_Restarting;
         }
         else
         {
@@ -133,17 +125,17 @@ public static class DockerText
         var duration = Duration(StripAgo(rest));
         var head = code.Length == 0 ? verb : $"{verb} ({code})";
 
-        return duration is null ? head : $"{head}, {duration} назад";
+        return duration is null ? head : $"{head}, {Strings.Format_Docker_Status_Ago(duration)}";
     }
 
     private static string Health(string note)
     {
         return note.Trim().ToLowerInvariant() switch
         {
-            "healthy" => "здоров",
-            "unhealthy" => "нездоров",
-            "health: starting" => "проверяется",
-            "paused" => "на паузе",
+            "healthy" => Strings.Docker_Health_Healthy,
+            "unhealthy" => Strings.Docker_Health_Unhealthy,
+            "health: starting" => Strings.Docker_Health_Starting,
+            "paused" => Strings.Docker_Health_Paused,
             _ => note.Trim(),
         };
     }
@@ -159,17 +151,17 @@ public static class DockerText
 
         if (value.Equals("Less than a second", StringComparison.OrdinalIgnoreCase))
         {
-            return "меньше секунды";
+            return Strings.Docker_Duration_LessThanSecond;
         }
 
         if (value.Equals("About a minute", StringComparison.OrdinalIgnoreCase))
         {
-            return "около минуты";
+            return Strings.Docker_Duration_AboutMinute;
         }
 
         if (value.Equals("About an hour", StringComparison.OrdinalIgnoreCase))
         {
-            return "около часа";
+            return Strings.Docker_Duration_AboutHour;
         }
 
         var space = value.IndexOf(' ');
@@ -179,38 +171,17 @@ public static class DockerText
             return null;
         }
 
-        var forms = Forms(value[(space + 1)..].Trim().TrimEnd('s'));
-
-        return forms is null ? null : $"{count} {Plural(count, forms)}";
-    }
-
-    private static string[]? Forms(string unit)
-    {
-        return unit.ToLowerInvariant() switch
+        var unit = value[(space + 1)..].Trim().TrimEnd('s').ToLowerInvariant();
+        return unit switch
         {
-            "second" => Seconds,
-            "minute" => Minutes,
-            "hour" => Hours,
-            "day" => Days,
-            "week" => Weeks,
-            "month" => Months,
-            "year" => Years,
+            "second" => Strings.Format_Docker_Unit_Second(count),
+            "minute" => Strings.Format_Docker_Unit_Minute(count),
+            "hour" => Strings.Format_Docker_Unit_Hour(count),
+            "day" => Strings.Format_Docker_Unit_Day(count),
+            "week" => Strings.Format_Docker_Unit_Week(count),
+            "month" => Strings.Format_Docker_Unit_Month(count),
+            "year" => Strings.Format_Docker_Unit_Year(count),
             _ => null,
-        };
-    }
-
-    private static string Plural(int count, string[] forms)
-    {
-        if (count % 100 is >= 11 and <= 14)
-        {
-            return forms[2];
-        }
-
-        return (count % 10) switch
-        {
-            1 => forms[0],
-            2 or 3 or 4 => forms[1],
-            _ => forms[2],
         };
     }
 

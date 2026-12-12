@@ -177,6 +177,67 @@ public partial class ScanExportTests
         }
     }
 
+    [Test]
+    public void FullExport_SavesSchemaTwoTotalsAndMftNotes()
+    {
+        var root = new DiskSpaceCalculator().Calculate(new(_root));
+        var destination = Path.Combine(_root, "full.json");
+        var options = new ScanExportOptions(2, true, 4, ScanExportOptions.MftEngine);
+        var notes = new ScanExportNotes(11, 12, 13, 14, 15);
+
+        FullScanExport.SaveFile(destination, root, options, "3.0.0", notes, null, CancellationToken.None);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(destination));
+        var saved = document.RootElement;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.GetProperty("schema").GetInt32(), Is.EqualTo(2));
+            Assert.That(saved.GetProperty("scan").GetProperty("engine").GetString(), Is.EqualTo("mft"));
+            Assert.That(saved.GetProperty("totals").GetProperty("bytes").GetInt64(), Is.EqualTo(5850));
+            Assert.That(saved.GetProperty("files").EnumerateArray().Select(file => file.GetProperty("path").GetString()),
+                Does.Contain(Path.Combine("данные", "s.txt")));
+            Assert.That(saved.GetProperty("notes").EnumerateObject().ToDictionary(item => item.Name, item => item.Value.GetInt64()),
+                Is.EqualTo(new Dictionary<string, long>
+                {
+                    ["extraNameBytes"] = 11,
+                    ["droppedObjects"] = 12,
+                    ["droppedBytes"] = 13,
+                    ["unknownSizeFiles"] = 14,
+                    ["partialRecords"] = 15,
+                }));
+        }
+    }
+
+    [Test]
+    public void FullExport_CancellationWhileWritingPreservesPreviousFile()
+    {
+        var root = new DiskSpaceCalculator().Calculate(new(_root));
+        var destination = Path.Combine(_root, "full.json");
+        File.WriteAllText(destination, "previous export");
+        using var cancellation = new CancellationTokenSource();
+        var sawTemporaryFile = false;
+        var progress = new InlineProgress(_ =>
+        {
+            sawTemporaryFile = Directory.EnumerateFiles(_root, "spacesnoop-*.tmp").Any();
+            cancellation.Cancel();
+        });
+
+        Assert.Throws<OperationCanceledException>(() =>
+            FullScanExport.SaveFile(destination, root, Options, null, null, progress, cancellation.Token));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sawTemporaryFile, Is.True);
+            Assert.That(File.ReadAllText(destination), Is.EqualTo("previous export"));
+            Assert.That(Directory.EnumerateFiles(_root, "spacesnoop-*.tmp"), Is.Empty);
+        }
+    }
+
+    private sealed class InlineProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+
     private static void Write(string path, int size)
     {
         File.WriteAllBytes(path, new byte[size]);

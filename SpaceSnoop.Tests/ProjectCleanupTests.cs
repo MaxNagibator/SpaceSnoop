@@ -13,15 +13,7 @@ public sealed class ProjectCleanupTests
     [SetUp]
     public void SetUp()
     {
-        var repository = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "SpaceSnoop.sln")))
-        {
-            repository = repository.Parent;
-        }
-
-        Assert.That(repository, Is.Not.Null);
-        _root = Path.Combine(repository!.FullName, ".kc", "scratch", "project-cleanup-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_root);
+        _root = Directory.CreateTempSubdirectory("spacesnoop-project-cleanup-").FullName;
         _recycled = [];
         _service = new(_recycled.Add);
     }

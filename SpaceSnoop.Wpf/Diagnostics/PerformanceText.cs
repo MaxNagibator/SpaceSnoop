@@ -9,9 +9,9 @@ public static class PerformanceText
         var parts = new List<string>(3)
         {
             snapshot.UiPeakMs >= AppDefaults.PerformanceHitchMs
-                ? $"Отклик {Math.Round(snapshot.UiDelayMs):N0} мс, пик {Math.Round(snapshot.UiPeakMs):N0} мс"
-                : $"Отклик {Math.Round(snapshot.UiDelayMs):N0} мс",
-            $"Память {SizeFormatter.Format(snapshot.ManagedBytes)}",
+                ? Strings.Format_Perf_Summary_DelayPeak(Math.Round(snapshot.UiDelayMs), Math.Round(snapshot.UiPeakMs))
+                : Strings.Format_Perf_Summary_Delay(Math.Round(snapshot.UiDelayMs)),
+            Strings.Format_Perf_Summary_Memory(SizeFormatter.Format(snapshot.ManagedBytes)),
         };
 
         if (Operation(current) is { } operation)
@@ -24,17 +24,17 @@ public static class PerformanceText
 
     public static string Delay(double lastMs, double peakMs)
     {
-        return $"Отклик {Math.Round(lastMs):N0} мс · пик {Math.Round(peakMs):N0} мс";
+        return Strings.Format_Perf_Delay(Math.Round(lastMs), Math.Round(peakMs));
     }
 
     public static string Memory(long managedBytes, long workingSetBytes)
     {
-        return $"Память {SizeFormatter.Format(managedBytes)} · процесс {SizeFormatter.Format(workingSetBytes)}";
+        return Strings.Format_Perf_Memory(SizeFormatter.Format(managedBytes), SizeFormatter.Format(workingSetBytes));
     }
 
     public static string Collections(int gen0, int gen1, int gen2)
     {
-        return $"Сборок мусора {gen0} / {gen1} / {gen2}";
+        return Strings.Format_Perf_Collections(gen0, gen1, gen2);
     }
 
     public static PerformanceOperationTile TileOperation(PerformanceOperation? current, PerformanceOperation? last)
@@ -42,7 +42,7 @@ public static class PerformanceText
         if (current is { } running)
         {
             return new(
-                $"Сейчас идёт: {running.Name}",
+                Strings.Format_Perf_Tile_Running(running.Name),
                 Elapsed(running.Elapsed),
                 Volume(running),
                 RunningRate(running),
@@ -53,19 +53,19 @@ public static class PerformanceText
         if (last is { } finished)
         {
             return new(
-                $"Последний прогон: {finished.Name}",
+                Strings.Format_Perf_Tile_LastRun(finished.Name),
                 Elapsed(finished.Elapsed),
                 Volume(finished),
-                Rate(finished) ?? "прогон слишком короткий",
+                Rate(finished) ?? Strings.Perf_Tile_TooShort,
                 Traversal(finished),
                 TraversalDetail(finished));
         }
 
         return new(
-            "Последний прогон",
-            "нет прогонов",
-            "сканирование и синхронизация ещё не запускались",
-            "после прогона здесь будут объём и скорость");
+            Strings.Perf_Tile_EmptyTitle,
+            Strings.Perf_Tile_EmptyValue,
+            Strings.Perf_Tile_EmptyVolume,
+            Strings.Perf_Tile_EmptyRate);
     }
 
     public static string? Operation(PerformanceOperation? operation)
@@ -87,7 +87,7 @@ public static class PerformanceText
 
         if (operation.Remaining() is { } remaining)
         {
-            parts.Add($"осталось {Duration(remaining)}");
+            parts.Add(Strings.Format_Perf_Remaining(Duration(remaining)));
         }
 
         return string.Join(" · ", parts);
@@ -104,12 +104,12 @@ public static class PerformanceText
 
         if (operation.ItemsPerSecond is { } items)
         {
-            parts.Add($"{items:N0} {Plural.Word((long)items, "файл", "файла", "файлов")}/с");
+            parts.Add(Strings.Format_Perf_RatePerSec(items, Strings.Format_Perf_File((long)items)));
         }
 
         if (!operation.LogicalBytes && operation.BytesPerSecond is { } bytes)
         {
-            parts.Add($"{SizeFormatter.Format((long)bytes)}/с");
+            parts.Add(Strings.Format_Perf_BytesPerSec(SizeFormatter.Format((long)bytes)));
         }
 
         return parts.Count > 0 ? string.Join(" · ", parts) : null;
@@ -129,7 +129,7 @@ public static class PerformanceText
 
         if (operation.DirectoriesPerSecond is { } rate)
         {
-            parts.Add($"{rate:N0} {Plural.Word((long)rate, "каталог", "каталога", "каталогов")}/с");
+            parts.Add(Strings.Format_Perf_RatePerSec(rate, Strings.Format_Perf_Dir((long)rate)));
         }
 
         return string.Join(" · ", parts);
@@ -144,23 +144,23 @@ public static class PerformanceText
 
         var parts = new List<string>(3)
         {
-            Plural.Format(traversal.Parallelism, "поток", "потока", "потоков"),
+            Strings.Format_Perf_Thread(traversal.Parallelism),
         };
 
         if (traversal.FailedDirectories > 0)
         {
-            parts.Add($"{Directories(traversal.FailedDirectories)} без доступа");
+            parts.Add(Strings.Format_Perf_InaccessibleDirs(Directories(traversal.FailedDirectories)));
         }
 
         if (operation.Notes is { HasDrops: true } notes
             && ScanDropNote.Describe(notes.DroppedObjects, notes.UnknownSizeFiles, notes.PartialRecords) is { } drops)
         {
-            parts.Add($"неполных в $MFT: {drops}");
+            parts.Add(Strings.Format_Perf_MftIncomplete(drops));
         }
 
         if (parts.Count == 1)
         {
-            parts.Add("пропусков нет");
+            parts.Add(Strings.Perf_NoSkips);
         }
 
         return string.Join(" · ", parts);
@@ -173,14 +173,7 @@ public static class PerformanceText
 
     public static string Elapsed(TimeSpan value)
     {
-        if (value.TotalSeconds < 0.05)
-        {
-            return "< 0,1 с";
-        }
-
-        return value.TotalSeconds < 60
-            ? $"{value.TotalSeconds:F1} с"
-            : $"{(int)value.TotalMinutes}:{value.Seconds:D2}";
+        return ScanSummaryData.FormatElapsed(value);
     }
 
     public static string Duration(TimeSpan value)
@@ -197,7 +190,7 @@ public static class PerformanceText
 
     private static string Directories(long count)
     {
-        return $"{count:N0} {Plural.Word(count, "каталог", "каталога", "каталогов")}";
+        return $"{count:N0} {Strings.Format_Perf_Dir(count)}";
     }
 
     private static string Volume(PerformanceOperation operation)
@@ -206,7 +199,7 @@ public static class PerformanceText
 
         if (operation.Items > 0)
         {
-            parts.Add($"{operation.Items:N0} {Plural.Word(operation.Items, "файл", "файла", "файлов")}");
+            parts.Add($"{operation.Items:N0} {Strings.Format_Perf_File(operation.Items)}");
         }
 
         if (operation.Bytes > 0)
@@ -214,7 +207,7 @@ public static class PerformanceText
             parts.Add(SizeFormatter.Format(operation.Bytes));
         }
 
-        return parts.Count > 0 ? string.Join(" · ", parts) : "не докладывался";
+        return parts.Count > 0 ? string.Join(" · ", parts) : Strings.Perf_VolumeNotReported;
     }
 
     private static string RunningRate(PerformanceOperation operation)
@@ -228,9 +221,9 @@ public static class PerformanceText
 
         if (Remaining(operation) is { } remaining)
         {
-            parts.Add($"осталось {remaining}");
+            parts.Add(Strings.Format_Perf_Remaining(remaining));
         }
 
-        return parts.Count > 0 ? string.Join(" · ", parts) : "рано мерить";
+        return parts.Count > 0 ? string.Join(" · ", parts) : Strings.Perf_RateTooEarly;
     }
 }

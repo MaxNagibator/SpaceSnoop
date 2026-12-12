@@ -49,12 +49,10 @@ public sealed partial class ScanPreferences : ObservableObject
 
     public bool MftNeedsElevation => MftEnabled && !AdminElevation.IsElevated;
 
-    public string ParallelismHint => "Сколько папок читать одновременно: лишние потоки могут увеличить нагрузку без ускорения обхода.";
+    public string ParallelismHint => Strings.Scan_Preferences_ParallelismHint;
 
     public string ParallelismDetails =>
-        $"По умолчанию – {DefaultParallelism} потоков, максимум – {ParallelismCeiling} при {ProcessorCount} логических процессорах. "
-        + "На большом числе потоков скорость может выйти на плато, а нагрузка на процессор продолжит расти. "
-        + "Сохранённое вручную число потоков не меняется; для медленного носителя доступен отдельный режим ограничения.";
+        Strings.Format_Scan_Preferences_ParallelismDetails(DefaultParallelism, ParallelismCeiling, ProcessorCount);
 
     public ScanPreferences(ISettingsStore settings)
     {

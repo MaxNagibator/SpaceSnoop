@@ -63,11 +63,11 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
 
     public PackIconLucideKind IconKind { get; }
 
-    public string Name => Model.Name;
+    public string Name => CleanupText.Name(Model);
 
     public string Description => Model.Kind == CleanupTargetKind.RecycleBin
-        ? "Удалённые файлы всех томов · Очищается целиком, фильтр возраста не применяется"
-        : Model.Description;
+        ? Strings.Cleanup_Target_RecycleBinDesc
+        : CleanupText.Description(Model);
 
     public bool UsesSystemTool => !Model.Supported;
     public bool ShowSystemTool => UsesSystemTool && Availability != CleanupAvailability.Missing;
@@ -87,11 +87,11 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
 
     public bool ShowPending => !ShowNumbers;
 
-    public string PendingText => IsMeasuring ? "замеряю…" : "не замерено";
+    public string PendingText => IsMeasuring ? Strings.Cleanup_Target_Measuring : Strings.Cleanup_Target_NotMeasured;
 
     public bool HasUnreadable => Unreadable > 0;
 
-    public string UnreadableText => $"не прочитано каталогов: {Unreadable:N0} – этих данных в замере нет";
+    public string UnreadableText => Strings.Format_Cleanup_Target_UnreadableDirs(Unreadable);
 
     public bool IsUnsupported => Availability == CleanupAvailability.Unsupported;
 
@@ -102,8 +102,8 @@ public sealed partial class CleanupTargetViewModel : ObservableObject
     public string SizeText => SizeFormatter.Format(SizeBytes);
 
     public string FilesText => Model.Kind == CleanupTargetKind.RecycleBin
-        ? $"{Files:N0} {Plural.Word(Files, "объект", "объекта", "объектов")}"
-        : $"{Files:N0} {Plural.Word(Files, "файл", "файла", "файлов")}";
+        ? $"{Files:N0} {Strings.Format_Cleanup_Target_ObjectWord(Files)}"
+        : $"{Files:N0} {Strings.Format_Cleanup_Target_FileWord(Files)}";
 
     public string AvailabilityText => FormatAvailabilityText();
 

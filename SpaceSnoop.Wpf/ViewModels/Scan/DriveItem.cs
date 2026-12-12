@@ -59,10 +59,10 @@ public sealed class DriveItem : ObservableObject
     public DriveUsageLevel UsageLevel => HasUsage ? LevelFor(UsedRatio) : DriveUsageLevel.None;
 
     public string? SizeCaption => HasUsage
-        ? $"занято {SizeFormatter.Format(UsedBytes)} из {SizeFormatter.Format(TotalSize)}"
+        ? Strings.Format_Scan_Drive_UsedCaption(SizeFormatter.Format(UsedBytes), SizeFormatter.Format(TotalSize))
         : null;
 
-    public string? Caption => SizeCaption ?? (IsMissingMedia ? "нет носителя" : null);
+    public string? Caption => SizeCaption ?? (IsMissingMedia ? Strings.Scan_Drive_NoMedia : null);
 
     public string? RatioCaption => HasUsage ? $"{Math.Round(UsedRatio * 100)} %" : null;
 
@@ -74,7 +74,7 @@ public sealed class DriveItem : ObservableObject
     {
         get
         {
-            var kind = IsDirectory ? "Каталог" : "Диск";
+            var kind = IsDirectory ? Strings.Scan_Drive_KindDirectory : Strings.Scan_Drive_KindDrive;
 
             return Caption is { } caption ? $"{kind} {Title}, {caption}" : $"{kind} {Title}";
         }
@@ -157,10 +157,10 @@ public sealed class DriveItem : ObservableObject
     {
         return type switch
         {
-            DriveType.Removable => "съёмный",
-            DriveType.Network => "сетевой",
-            DriveType.CDRom => "оптический",
-            DriveType.Ram => "в памяти",
+            DriveType.Removable => Strings.Scan_Drive_TypeRemovable,
+            DriveType.Network => Strings.Scan_Drive_TypeNetwork,
+            DriveType.CDRom => Strings.Scan_Drive_TypeOptical,
+            DriveType.Ram => Strings.Scan_Drive_TypeRam,
             _ => null,
         };
     }

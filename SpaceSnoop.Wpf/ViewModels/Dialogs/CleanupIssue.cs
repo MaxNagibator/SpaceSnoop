@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using CoreStrings = SpaceSnoop.Core.Localization.Strings;
 
 namespace SpaceSnoop.Wpf.ViewModels.Dialogs;
 
@@ -15,10 +16,15 @@ public sealed partial class CleanupIssue(string name, string reason, string deta
 
     public static CleanupIssue From(string details)
     {
-        var end = details.IndexOf("»: ", StringComparison.Ordinal);
-        if (!details.StartsWith('«') || end < 2)
+        var end = details.Length == 0 ? -1 : details[0] switch
         {
-            return new("Ошибка очистки", "Не удалось очистить объект", details);
+            '«' => details.IndexOf("»: ", StringComparison.Ordinal),
+            '"' => details.IndexOf("\": ", 1, StringComparison.Ordinal),
+            _ => -1,
+        };
+        if (end < 2)
+        {
+            return new(Strings.Dialog_CleanupIssue_FallbackName, Strings.Dialog_CleanupIssue_FallbackReason, details);
         }
 
         var subject = details[1..end];
@@ -30,12 +36,12 @@ public sealed partial class CleanupIssue(string name, string reason, string deta
         }
 
         var name = Path.GetFileName(subject.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        var reason = message switch
+        var reason = details switch
         {
-            "файл изменился после обхода" => "Изменился после замера",
-            "каталог не читается" => "Не удалось прочитать каталог",
-            _ when message.StartsWith("каталог не удалён – ", StringComparison.Ordinal) => "Не удалось удалить каталог",
-            _ => "Не удалось удалить",
+            _ when details == CoreStrings.Format_Cleanup_Service_FileChanged(subject) => Strings.Dialog_CleanupIssue_Changed,
+            _ when details == CoreStrings.Format_Cleanup_Service_DirectoryUnreadable(subject) => Strings.Dialog_CleanupIssue_Unreadable,
+            _ when details.StartsWith(CoreStrings.Format_Cleanup_Service_DirectoryNotRemoved(subject, string.Empty), StringComparison.Ordinal) => Strings.Dialog_CleanupIssue_DirNotRemoved,
+            _ => Strings.Dialog_CleanupIssue_FailedDelete,
         };
 
         return new(name.Length > 0 ? name : subject, reason, details);

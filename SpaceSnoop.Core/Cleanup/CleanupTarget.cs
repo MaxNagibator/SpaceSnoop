@@ -10,9 +10,9 @@ public sealed record CleanupTarget
 
     public required string Id { get; init; }
 
-    public required string Name { get; init; }
+    public string? Name { get; init; }
 
-    public required string Description { get; init; }
+    public string? Description { get; init; }
 
     public required CleanupTargetKind Kind { get; init; }
 

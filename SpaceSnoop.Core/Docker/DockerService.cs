@@ -8,8 +8,8 @@ namespace SpaceSnoop.Core.Docker;
 public sealed class DockerService
 {
     private const string DockerExecutable = "docker";
-    private const string CancelledDetail = "Операция отменена.";
-    private const string WaitStep = "Ожидание освобождения образа";
+    private static string CancelledDetail => Strings.Docker_Cancelled;
+    private static string WaitStep => Strings.Docker_Step_WaitFree;
 
     private readonly IDockerProcessRunner _processRunner;
     private readonly IDockerFileSystem _fileSystem;
@@ -55,7 +55,7 @@ public sealed class DockerService
     {
         if (target.InUse)
         {
-            throw new InvalidOperationException("Объект используется. Остановите контейнер или отключите использующий его контейнер перед удалением.");
+            throw new InvalidOperationException(Strings.Docker_InUseError);
         }
 
         var args = target.Kind switch
@@ -154,7 +154,7 @@ public sealed class DockerService
             return Failed(vhdx, null, null, steps, distributions);
         }
 
-        if (!TryMeasure(vhdx, "Измерение до сжатия", steps, out var before))
+        if (!TryMeasure(vhdx, Strings.Docker_Step_MeasureBefore, steps, out var before))
         {
             return Failed(vhdx, null, null, steps, distributions);
         }
@@ -168,7 +168,7 @@ public sealed class DockerService
             return Canceled(vhdx, steps, before, distributions);
         }
 
-        TryMeasure(vhdx, "Измерение после сжатия", steps, out var after);
+        TryMeasure(vhdx, Strings.Docker_Step_MeasureAfter, steps, out var after);
 
         if (!diskpartSucceeded)
         {
@@ -190,13 +190,13 @@ public sealed class DockerService
 
         if (settings is null)
         {
-            steps.Add(new("Настройки Docker Desktop", false, "Не найден или не прочитан settings-store.json."));
+            steps.Add(new(Strings.Docker_Step_DesktopSettings, false, Strings.Docker_Detail_SettingsMissing));
             return (Failed(null, null, null, steps), string.Empty);
         }
 
         if (!settings.WslEngineEnabled)
         {
-            steps.Add(new("Проверка бэкенда", false, "Включён не WSL2-бэкенд Docker Desktop. Этот способ поддерживает только WSL2."));
+            steps.Add(new(Strings.Docker_Step_BackendCheck, false, Strings.Docker_Detail_NotWsl2));
             return (Failed(null, null, null, steps), string.Empty);
         }
 
@@ -206,22 +206,22 @@ public sealed class DockerService
         {
             steps.Add(
                 new(
-                    "Поиск образа данных",
+                    Strings.Docker_Step_FindImage,
                     false,
-                    "Не найден образ данных в CustomWslDistroDir\\disk\\docker_data.vhdx, стандартном пути %LOCALAPPDATA%\\Docker\\wsl\\disk\\docker_data.vhdx или старой раскладке docker-desktop-data\\ext4.vhdx."));
+                    Strings.Docker_Detail_ImageNotFound));
 
             return (Failed(null, null, null, steps), string.Empty);
         }
 
-        steps.Add(new("Поиск образа данных", true, vhdx));
+        steps.Add(new(Strings.Docker_Step_FindImage, true, vhdx));
 
         if (!_administratorCheck())
         {
-            steps.Add(new("Проверка прав администратора", false, "Для diskpart нужны права администратора. Запустите SpaceSnoop с повышением прав."));
+            steps.Add(new(Strings.Docker_Step_AdminCheck, false, Strings.Docker_Detail_AdminRequired));
             return (Failed(null, null, null, steps), string.Empty);
         }
 
-        steps.Add(new("Проверка прав администратора", true, "Права администратора доступны."));
+        steps.Add(new(Strings.Docker_Step_AdminCheck, true, Strings.Docker_Detail_AdminOk));
 
         return (null, vhdx);
     }
@@ -235,17 +235,17 @@ public sealed class DockerService
 
         if (distroResult.IsCanceled)
         {
-            steps.Add(new("Проверка WSL", false, CancelledDetail));
+            steps.Add(new(Strings.Docker_Step_WslCheck, false, CancelledDetail));
             return (Canceled(vhdx, steps), distroResult.Distributions);
         }
 
         if (distroResult.IsFailed)
         {
-            steps.Add(new("Проверка WSL", false, DescribeFailure(distroResult.Run, "wsl --list --quiet")));
+            steps.Add(new(Strings.Docker_Step_WslCheck, false, DescribeFailure(distroResult.Run, "wsl --list --quiet")));
             return (Failed(vhdx, null, null, steps, distroResult.Distributions), distroResult.Distributions);
         }
 
-        steps.Add(new("Проверка WSL", true, string.Join(", ", distroResult.Distributions)));
+        steps.Add(new(Strings.Docker_Step_WslCheck, true, string.Join(", ", distroResult.Distributions)));
 
         return (null, distroResult.Distributions);
     }
@@ -281,7 +281,7 @@ public sealed class DockerService
     {
         if (cancel.IsCancellationRequested)
         {
-            steps.Add(new("Сжатие через diskpart", false, "Операция отменена до запуска diskpart."));
+            steps.Add(new(Strings.Docker_Step_DiskpartCompact, false, Strings.Docker_CancelledBeforeDiskpart));
             return (false, true);
         }
 
@@ -296,7 +296,7 @@ public sealed class DockerService
 
         if (compact.Canceled)
         {
-            steps.Add(new("Сжатие через diskpart", false, "Операция отменена. Процесс завершён."));
+            steps.Add(new(Strings.Docker_Step_DiskpartCompact, false, Strings.Docker_CancelledProcessTerminated));
             return (false, true);
         }
 
@@ -304,9 +304,9 @@ public sealed class DockerService
 
         steps.Add(
             new(
-                "Сжатие через diskpart",
+                Strings.Docker_Step_DiskpartCompact,
                 succeeded,
-                succeeded ? "Выполнено без attach/detach." : DescribeFailure(compact, "diskpart")));
+                succeeded ? Strings.Docker_Detail_Compacted : DescribeFailure(compact, "diskpart")));
 
         return (succeeded, false);
     }
@@ -320,17 +320,17 @@ public sealed class DockerService
         var stop = await RunAsync(DockerExecutable, "desktop stop", cancel: cancel);
         if (stop.Canceled)
         {
-            steps.Add(new("Остановка Docker Desktop", false, "Операция отменена. Процесс завершён."));
+            steps.Add(new(Strings.Docker_Step_StopDesktop, false, Strings.Docker_CancelledProcessTerminated));
             return DockerStopResult.CanceledResult;
         }
 
         if (stop.Failed)
         {
-            steps.Add(new("Остановка Docker Desktop", false, DescribeFailure(stop, "docker desktop stop")));
+            steps.Add(new(Strings.Docker_Step_StopDesktop, false, DescribeFailure(stop, "docker desktop stop")));
             return await HandleFallbackAsync(vhdx, distributions, false, steps, cancel);
         }
 
-        steps.Add(new("Остановка Docker Desktop", true, "Команда завершена."));
+        steps.Add(new(Strings.Docker_Step_StopDesktop, true, Strings.Docker_Detail_CommandDone) { StopsDocker = true });
         var wait = await WaitForDockerReleaseAsync(vhdx, cancel);
         if (wait.WasCanceled)
         {
@@ -340,7 +340,7 @@ public sealed class DockerService
 
         if (wait.IsReady)
         {
-            steps.Add(new(WaitStep, true, "Docker Desktop остановлен, файл свободен."));
+            steps.Add(new(WaitStep, true, Strings.Docker_Detail_DesktopStoppedFree));
             return DockerStopResult.ReadyResult;
         }
 
@@ -368,9 +368,9 @@ public sealed class DockerService
         {
             steps.Add(
                 new(
-                    "Подтверждение остановки WSL",
+                    Strings.Docker_Step_ConfirmWsl,
                     false,
-                    $"Нужен fallback wsl --shutdown. Будут остановлены: {string.Join(", ", distributions)}."));
+                    Strings.Format_Docker_Detail_WslShutdownNeeded(string.Join(", ", distributions))));
 
             return DockerStopResult.FallbackResult;
         }
@@ -378,17 +378,17 @@ public sealed class DockerService
         var shutdown = await RunAsync("wsl", "--shutdown", cancel: cancel);
         if (shutdown.Canceled)
         {
-            steps.Add(new("Остановка WSL", false, "Операция отменена. Процесс завершён."));
+            steps.Add(new(Strings.Docker_Step_StopWsl, false, Strings.Docker_CancelledProcessTerminated));
             return DockerStopResult.CanceledResult;
         }
 
         if (shutdown.Failed)
         {
-            steps.Add(new("Остановка WSL", false, DescribeFailure(shutdown, "wsl --shutdown")));
+            steps.Add(new(Strings.Docker_Step_StopWsl, false, DescribeFailure(shutdown, "wsl --shutdown")));
             return DockerStopResult.FailedResult;
         }
 
-        steps.Add(new("Остановка WSL", true, "Подтверждённый fallback выполнен."));
+        steps.Add(new(Strings.Docker_Step_StopWsl, true, Strings.Docker_Detail_WslFallbackDone) { StopsDocker = true });
         var wait = await WaitForFileReleaseAsync(vhdx, cancel);
         if (wait.WasCanceled)
         {
@@ -402,7 +402,7 @@ public sealed class DockerService
             return DockerStopResult.FailedResult;
         }
 
-        steps.Add(new(WaitStep, true, "Образ данных свободен."));
+        steps.Add(new(WaitStep, true, Strings.Docker_Detail_ImageFree));
         return DockerStopResult.ReadyResult;
     }
 
@@ -429,7 +429,7 @@ public sealed class DockerService
             }
             else
             {
-                detail = "Docker Desktop ещё не остановлен или образ занят.";
+                detail = Strings.Docker_Detail_StillBusy;
             }
 
             try
@@ -442,7 +442,7 @@ public sealed class DockerService
             }
         } while (stopwatch.Elapsed < _compactOptions.StopTimeout);
 
-        return new(false, false, $"Не удалось дождаться остановки Docker Desktop и освобождения образа за {_compactOptions.StopTimeout.TotalSeconds:0} с. {detail}");
+        return new(false, false, Strings.Format_Docker_Detail_StopWaitTimeout(_compactOptions.StopTimeout.TotalSeconds, detail));
     }
 
     private async Task<DockerWaitResult> WaitForFileReleaseAsync(string vhdx, CancellationToken cancel)
@@ -466,7 +466,7 @@ public sealed class DockerService
             }
         } while (stopwatch.Elapsed < _compactOptions.StopTimeout);
 
-        return new(false, false, $"Образ остаётся занятым после остановки WSL более {_compactOptions.StopTimeout.TotalSeconds:0} с.");
+        return new(false, false, Strings.Format_Docker_Detail_WslWaitTimeout(_compactOptions.StopTimeout.TotalSeconds));
     }
 
     private async Task<DockerDistroResult> ListDockerDistrosAsync(CancellationToken cancel)
@@ -490,7 +490,7 @@ public sealed class DockerService
 
         return distros.Length == 0
             || !distros.Any(x => x.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase))
-                ? new([], new(-1, string.Empty, "Дистрибутивы docker-desktop не найдены."), false)
+                ? new([], new(-1, string.Empty, Strings.Docker_Detail_NoWslDistros), false)
                 : new(distros, run, false);
     }
 
@@ -535,7 +535,7 @@ public sealed class DockerService
 
     private static string DescribeMeasurement(DockerCompactMeasurement measurement)
     {
-        return $"логический размер {measurement.LogicalText}, занято на диске {measurement.AllocatedText}";
+        return Strings.Format_Docker_Detail_Measurement(measurement.LogicalText, measurement.AllocatedText);
     }
 
     private static bool IsDockerStopped(string output)
@@ -555,8 +555,11 @@ public sealed class DockerService
 
         return lines.Any(x => x.Contains("is not running", StringComparison.OrdinalIgnoreCase)
             || x.Contains("is stopped", StringComparison.OrdinalIgnoreCase)
+            // Docker can return these status markers in its own output on Russian installations.
+#pragma warning disable KSL005
             || x.Contains("не запущен", StringComparison.OrdinalIgnoreCase)
             || x.Contains("не работает", StringComparison.OrdinalIgnoreCase));
+#pragma warning restore KSL005
     }
 
     private static bool IsStoppedValue(string status)
@@ -578,8 +581,11 @@ public sealed class DockerService
             .Any(x => x.Contains("DiskPart error:", StringComparison.OrdinalIgnoreCase)
                 || x.Contains("has encountered an error", StringComparison.OrdinalIgnoreCase)
                 || x.Contains("failed to compact", StringComparison.OrdinalIgnoreCase)
+                // DiskPart emits these failure markers in its own output on Russian Windows.
+#pragma warning disable KSL005
                 || x.Contains("не удалось сжать", StringComparison.OrdinalIgnoreCase)
                 || x.Contains("обнаружил ошиб", StringComparison.OrdinalIgnoreCase));
+#pragma warning restore KSL005
     }
 
     private static string NormalizePath(string path)
@@ -620,7 +626,7 @@ public sealed class DockerService
 
         if (run.TimedOut)
         {
-            return $"Команда «{command}» превысила таймаут и процесс был завершён.";
+            return Strings.Format_Docker_Command_TimedOut(command);
         }
 
         if (run.LaunchError is not null)
@@ -629,17 +635,17 @@ public sealed class DockerService
                 || run.LaunchError.Contains("740", StringComparison.Ordinal);
 
             return elevation
-                ? $"Не удалось запустить «{command}»: нужны права администратора."
-                : $"Не удалось запустить «{command}»: {run.LaunchError}.";
+                ? Strings.Format_Docker_Command_AdminToRun(command)
+                : Strings.Format_Docker_Command_LaunchError(command, run.LaunchError);
         }
 
         if (run.ExitCode == 740)
         {
-            return $"Команда «{command}» требует прав администратора.";
+            return Strings.Format_Docker_Command_RequiresAdmin(command);
         }
 
         var message = run.StdErr.Trim();
-        return message.Length > 0 ? message : $"Команда «{command}» завершилась с кодом {run.ExitCode}.";
+        return message.Length > 0 ? message : Strings.Format_Docker_Command_ExitCode(command, run.ExitCode);
     }
 
     private static bool IsAdministrator()

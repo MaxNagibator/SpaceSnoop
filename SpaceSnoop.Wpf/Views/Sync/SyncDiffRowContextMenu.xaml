@@ -1,12 +1,13 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
                     xmlns:agent="clr-namespace:SpaceSnoop.Wpf.Agent"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks">
+                    xmlns:icons="https://schemas.keepshell.dev/wpf">
 
     <ContextMenu x:Key="SyncNodeMenu">
         <ContextMenu.Resources>
             <Style x:Key="MenuGlyph"
-                   TargetType="iconPacks:PackIconLucide">
+                   TargetType="icons:VectorIcon">
                 <Setter Property="Width"
                         Value="14" />
                 <Setter Property="Height"
@@ -23,8 +24,8 @@
             Visibility="{Binding PlacementTarget.DataContext.CanCompareContent, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.GitCompareArrows}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.GitCompareArrows}"
                                               Foreground="{DynamicResource State.InfoText}" />
                     <TextBlock
                         Text="{Binding PlacementTarget.DataContext.CompareContentHeader, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -34,12 +35,12 @@
         </MenuItem>
         <MenuItem
             Command="{Binding PlacementTarget.DataContext.AskAgentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-            ToolTip="Открыть чат с готовым вопросом об этой строке сравнения"
+            ToolTip="{x:Static l:Strings.Sync_Ctx_AskAgentTip}"
             Visibility="{Binding PlacementTarget.DataContext.CanAskAgent, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.MessageCircle}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.MessageCircle}"
                                               Foreground="{DynamicResource State.InfoText}" />
                     <TextBlock Text="{x:Static agent:AgentPersona.AskHeader}"
                                VerticalAlignment="Center" />
@@ -57,10 +58,10 @@
             Visibility="{Binding PlacementTarget.DataContext.CanCopyRight, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRight}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ArrowRight}"
                                               Foreground="{DynamicResource Sync.LeftOnly}" />
-                    <TextBlock Text="Копировать слева направо"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_CopyRight}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -73,10 +74,10 @@
             Visibility="{Binding PlacementTarget.DataContext.CanCopyLeft, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ArrowLeft}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ArrowLeft}"
                                               Foreground="{DynamicResource State.InfoText}" />
-                    <TextBlock Text="Копировать справа налево"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_CopyLeft}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -86,10 +87,10 @@
             Visibility="{Binding PlacementTarget.DataContext.CanCycle, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.Ban}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.Ban}"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Пропустить (не трогать)"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_Skip}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -102,8 +103,8 @@
             Visibility="{Binding PlacementTarget.DataContext.CanDeleteFile, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.Trash2}"
                                               Foreground="{DynamicResource State.ErrorText}" />
                     <TextBlock
                         Text="{Binding PlacementTarget.DataContext.FileDeleteHeader, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -117,10 +118,10 @@
             Visibility="{Binding PlacementTarget.DataContext.CanDirCopyRight,RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ArrowRight}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ArrowRight}"
                                               Foreground="{DynamicResource Sync.LeftOnly}" />
-                    <TextBlock Text="Всё содержимое: слева направо"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_DirRight}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -130,10 +131,10 @@
             Visibility="{Binding PlacementTarget.DataContext.CanDirCopyLeft,RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ArrowLeft}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ArrowLeft}"
                                               Foreground="{DynamicResource State.InfoText}" />
-                    <TextBlock Text="Всё содержимое: справа налево"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_DirLeft}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -143,10 +144,10 @@
             Visibility="{Binding PlacementTarget.DataContext.IsDirectory, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.Ban}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.Ban}"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Всё содержимое: пропустить"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_DirSkip}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -159,8 +160,8 @@
             Visibility="{Binding PlacementTarget.DataContext.CanDirDelete, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.Trash2}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.Trash2}"
                                               Foreground="{DynamicResource State.ErrorText}" />
                     <TextBlock
                         Text="{Binding PlacementTarget.DataContext.DirDeleteHeader, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -176,10 +177,10 @@
             Visibility="{Binding PlacementTarget.DataContext.TreeExpansionActionsVisible, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ChevronsUpDown}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ChevronsUpDown}"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Развернуть эту ветку"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_ExpandBranch}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
@@ -189,10 +190,10 @@
             Visibility="{Binding PlacementTarget.DataContext.TreeExpansionActionsVisible, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVisibility}}">
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Style="{StaticResource MenuGlyph}"
-                                              Kind="{x:Static iconPacks:PackIconLucideKind.ChevronsDownUp}"
+                    <icons:VectorIcon Style="{StaticResource MenuGlyph}"
+                                              Glyph="{x:Static icons:IconKind.ChevronsDownUp}"
                                               Foreground="{DynamicResource Fg.Muted}" />
-                    <TextBlock Text="Свернуть эту ветку"
+                    <TextBlock Text="{x:Static l:Strings.Sync_Ctx_CollapseBranch}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>

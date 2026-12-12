@@ -15,28 +15,28 @@ public static class GalleryFixtures
 
     private static readonly string[] LeftNotes =
     [
-        "# Заметки по переносу",
+        "# Transfer notes",
         string.Empty,
-        "Каталог проекта переезжает на внешний диск раз в сутки.",
-        "Исключения: bin, obj, временные файлы сборки.",
+        "The project folder is copied to an external drive daily.",
+        "Exclusions: bin, obj, and temporary build files.",
         string.Empty,
-        "## Проверить перед запуском",
-        "- свободное место на приёмнике",
-        "- расписание задачи в планировщике",
-        "- журнал прошлого прогона",
+        "## Check before running",
+        "- free space on the destination",
+        "- the task schedule",
+        "- the previous run log",
     ];
 
     private static readonly string[] RightNotes =
     [
-        "# Заметки по переносу",
+        "# Transfer notes",
         string.Empty,
-        "Каталог проекта переезжает на внешний диск раз в сутки.",
-        "Исключения: bin, obj, кэш пакетов, временные файлы сборки.",
+        "The project folder is copied to an external drive daily.",
+        "Exclusions: bin, obj, the package cache, and temporary build files.",
         string.Empty,
-        "## Проверить перед запуском",
-        "- свободное место на приёмнике",
-        "- журнал прошлого прогона",
-        "- отчёт сверки после переноса",
+        "## Check before running",
+        "- free space on the destination",
+        "- the previous run log",
+        "- the post-transfer verification report",
     ];
 
     public static GalleryFixture Create()
@@ -44,17 +44,17 @@ public static class GalleryFixtures
         var root = Path.Combine(Path.GetTempPath(), FolderName, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
 
-        var left = Path.Combine(root, "проект");
-        var right = Path.Combine(root, "бэкап");
+        var left = Path.Combine(root, "project");
+        var right = Path.Combine(root, "backup");
 
         WriteTree(left);
         WriteTree(right);
 
-        File.Delete(Path.Combine(right, "docs", "план.txt"));
-        WriteText(Path.Combine(right, "docs", "заметки.md"), RightNotes, Base.AddHours(-1));
-        Write(Path.Combine(right, MediaFolder, "обложка.png"), 512_000, Base.AddDays(-2));
+        File.Delete(Path.Combine(right, "docs", "plan.txt"));
+        WriteText(Path.Combine(right, "docs", "notes.md"), RightNotes, Base.AddHours(-1));
+        Write(Path.Combine(right, MediaFolder, "cover.png"), 512_000, Base.AddDays(-2));
         Write(Path.Combine(right, "docs", "README.md"), 12_000, Base.AddHours(-30));
-        Write(Path.Combine(right, "архив", "прошлый-год.zip"), 3_400_000, Base.AddDays(-40));
+        Write(Path.Combine(right, "archive", "last-year.zip"), 3_400_000, Base.AddDays(-40));
 
         Stamp(root);
 
@@ -68,7 +68,7 @@ public static class GalleryFixtures
             new()
             {
                 Id = "gallery-docs",
-                Name = "Документы на диск D",
+                Name = "Documents to drive D",
                 Left = Path.Combine(fixture.Left, "docs"),
                 Right = Path.Combine(fixture.Right, "docs"),
                 Mode = SyncProfile.IndexOfMode(SyncMode.LeftToRight),
@@ -78,7 +78,7 @@ public static class GalleryFixtures
             new()
             {
                 Id = "gallery-media",
-                Name = "Медиа на внешний диск",
+                Name = "Media to external drive",
                 Left = Path.Combine(fixture.Left, MediaFolder),
                 Right = Path.Combine(fixture.Right, MediaFolder),
                 Mode = SyncProfile.IndexOfMode(SyncMode.Bidirectional),
@@ -89,7 +89,7 @@ public static class GalleryFixtures
             new()
             {
                 Id = "gallery-project",
-                Name = "Проект целиком",
+                Name = "Entire project",
                 Left = fixture.Left,
                 Right = fixture.Right,
                 Mode = SyncProfile.IndexOfMode(SyncMode.LeftToRight),
@@ -107,15 +107,15 @@ public static class GalleryFixtures
         IReadOnlyList<ReleaseChangeGroup> groups =
         [
             new(
-                "Сканирование и дерево",
+                "Scanning and the tree",
                 [
-                    new("В дереве сканирования можно выделять сразу несколько папок и файлов и помечать их клавишами Delete и Пробел.", []),
-                    new("Выгрузку результата сканирования в JSON можно остановить по кнопке или клавише Escape.", []),
+                    new("Select several folders and files in the scan tree and mark them with Delete or Space.", []),
+                    new("Stop JSON scan export with the cancel button or Escape.", []),
                 ]),
             new(
-                "Интерфейс и обновления",
+                "Interface and updates",
                 [
-                    new("На странице «О программе» карточки возможностей переходят в разделы приложения, а проверка обновлений доступна прямо в шапке.", []),
+                    new("Open app sections from the feature cards on the About page, or check for updates from its header.", []),
                 ]),
         ];
 
@@ -134,12 +134,12 @@ public static class GalleryFixtures
     private static void WriteTree(string root)
     {
         Write(Path.Combine(root, "docs", "README.md"), 11_800, Base.AddHours(-4));
-        Write(Path.Combine(root, "docs", "спецификация.docx"), 348_000, Base.AddDays(-9));
-        Write(Path.Combine(root, "docs", "план.txt"), 2_400, Base.AddDays(-1));
-        WriteText(Path.Combine(root, "docs", "заметки.md"), LeftNotes, Base.AddHours(-6));
+        Write(Path.Combine(root, "docs", "specification.docx"), 348_000, Base.AddDays(-9));
+        Write(Path.Combine(root, "docs", "plan.txt"), 2_400, Base.AddDays(-1));
+        WriteText(Path.Combine(root, "docs", "notes.md"), LeftNotes, Base.AddHours(-6));
 
-        Write(Path.Combine(root, MediaFolder, "разбор-логов.mp4"), 6_200_000, Base.AddDays(-3));
-        Write(Path.Combine(root, MediaFolder, "обложка.png"), 806_000, Base.AddDays(-2));
+        Write(Path.Combine(root, MediaFolder, "log-review.mp4"), 6_200_000, Base.AddDays(-3));
+        Write(Path.Combine(root, MediaFolder, "cover.png"), 806_000, Base.AddDays(-2));
 
         Write(Path.Combine(root, "build", "SpaceSnoop.exe"), 1_450_000, Base.AddHours(-2));
         Write(Path.Combine(root, "build", "SpaceSnoop.pdb"), 920_000, Base.AddHours(-2));

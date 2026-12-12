@@ -17,17 +17,18 @@ public static class AppInfo
     public const string LogFilePrefix = "wpf-";
     public const string LogFileGlob = LogFilePrefix + "*.log";
 
-    public const string SessionStartMarker = Name + ".Wpf запускается";
+    public const string SessionStartMarker = Name + ".Wpf is starting";
 
     public const string SyncArgument = "--sync";
     public const string GalleryArgument = "--gallery";
 
     public const string DeletionLogFileName = "deleted.txt";
-    public const string SyncLogFileName = "sync-log.txt";
+    public const string SyncLogFileName = "sync-log.jsonl";
 
     public static string InformationalVersion { get; } = ResolveInformationalVersion();
 
-    public static string Version { get; } = BuildStamp.Trim(InformationalVersion);
+    public static string Version { get; } = KeepShell.Updates.UpdateVersioning.FormatForDisplay(
+        KeepShell.Updates.UpdateEnvironment.ResolveCurrentVersion(typeof(AppInfo).Assembly));
 
     private static string ResolveInformationalVersion()
     {

@@ -40,7 +40,7 @@ public sealed class SyncQuickProfileItem : ObservableObject
 
     public string Id => Model.Id;
 
-    public string Name => string.IsNullOrWhiteSpace(Model.Name) ? "Без названия" : Model.Name;
+    public string Name => string.IsNullOrWhiteSpace(Model.Name) ? Strings.Sync_Quick_Untitled : Model.Name;
 
     public string EditName
     {

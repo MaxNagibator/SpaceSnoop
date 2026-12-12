@@ -9,13 +9,13 @@ internal static class SyncProfileValidation
         if (withoutRecycleBin)
         {
             return permanentNetworkDelete
-                ? "На сетевом хранилище нет корзины Windows. При запуске этого профиля лишние файлы будут удалены безвозвратно."
-                : "На сетевом хранилище нет корзины Windows. Для удаления лишних файлов разрешите безвозвратное удаление в настройках профиля.";
+                ? Strings.Sync_Profile_MirrorNoBinAllowed
+                : Strings.Sync_Profile_MirrorNoBinBlocked;
         }
 
         return permanentNetworkDelete
-            ? "Включено «Зеркало»: лишние файлы удаляются в корзину, а на сетевом приёмнике без корзины – безвозвратно."
-            : "Включено «Зеркало»: лишние файлы удаляются в корзину. На сетевом приёмнике без корзины потребуется отдельное разрешение.";
+            ? Strings.Sync_Profile_MirrorBinAllowed
+            : Strings.Sync_Profile_MirrorBinAsk;
     }
 
     internal static async Task<string?> RefuseSchedulingAsync(
@@ -29,12 +29,12 @@ internal static class SyncProfileValidation
 
             if (input.Left.Length == 0 || input.Right.Length == 0)
             {
-                return "Укажите оба каталога перед включением.";
+                return Strings.Sync_Profile_SpecifyBothFolders;
             }
 
             if (UncPath.IsIncompleteUnc(input.Left) || UncPath.IsIncompleteUnc(input.Right))
             {
-                return "Укажите полный сетевой путь вида \\\\сервер\\шара.";
+                return Strings.Sync_Profile_IncompleteUnc;
             }
 
             var leftProbe = await PathProbe.CheckAsync(input.Left, timeoutMs, cancellationToken);
@@ -51,12 +51,12 @@ internal static class SyncProfileValidation
 
             if (leftProbe.Status == PathProbeStatus.TimedOut)
             {
-                return "Сетевой каталог не отвечает (превышено время ожидания).";
+                return Strings.Sync_Profile_NetworkTimeout;
             }
 
             if (leftProbe.Status != PathProbeStatus.Exists)
             {
-                return "Один из каталогов не существует.";
+                return Strings.Sync_Profile_FolderMissing;
             }
 
             var rightProbe = await PathProbe.CheckAsync(input.Right, timeoutMs, cancellationToken);
@@ -73,12 +73,12 @@ internal static class SyncProfileValidation
 
             if (rightProbe.Status == PathProbeStatus.TimedOut)
             {
-                return "Сетевой каталог не отвечает (превышено время ожидания).";
+                return Strings.Sync_Profile_NetworkTimeout;
             }
 
             if (rightProbe.Status != PathProbeStatus.Exists)
             {
-                return "Один из каталогов не существует.";
+                return Strings.Sync_Profile_FolderMissing;
             }
 
             string? refusal;
@@ -90,7 +90,7 @@ internal static class SyncProfileValidation
             }
             catch (TimeoutException)
             {
-                return "Сетевой каталог не отвечает (превышено время ожидания).";
+                return Strings.Sync_Profile_NetworkTimeout;
             }
 
             if (input != capture())
@@ -103,7 +103,7 @@ internal static class SyncProfileValidation
                 return refusal;
             }
 
-            return input.TimeInvalid ? "Время укажите в формате ЧЧ:ММ, например 03:00." : null;
+            return input.TimeInvalid ? Strings.Sync_Profile_InvalidTime : null;
         }
     }
 }

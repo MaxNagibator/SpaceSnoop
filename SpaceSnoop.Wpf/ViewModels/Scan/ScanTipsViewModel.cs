@@ -5,14 +5,14 @@ public sealed partial class ScanTipsViewModel : ObservableObject
     private static readonly ScanTip[] Tips =
     [
         new(
-            "Меню по правой кнопке",
-            "Щёлкните правой кнопкой по строке дерева или по плитке карты. В меню можно открыть папку в проводнике, пометить её на удаление или упаковать в архив."),
+            Strings.Scan_Tips_Tip1Title,
+            Strings.Scan_Tips_Tip1Text),
         new(
-            "Карта вместо списка",
-            "Значок карты в заголовке «Структура каталога» показывает ту же папку плитками. Чем крупнее плитка, тем больше места она занимает."),
+            Strings.Scan_Tips_Tip2Title,
+            Strings.Scan_Tips_Tip2Text),
         new(
-            "Долгий скан можно прервать",
-            "Нажмите Esc или кнопку «Остановить». Папку можно будет отсканировать заново в любой момент."),
+            Strings.Scan_Tips_Tip3Title,
+            Strings.Scan_Tips_Tip3Text),
     ];
 
     private readonly ISettingsStore _settings;
@@ -31,7 +31,7 @@ public sealed partial class ScanTipsViewModel : ObservableObject
 
     public string Text => Current?.Text ?? string.Empty;
 
-    public string Counter => Current is null ? string.Empty : $"Совет {Array.IndexOf(Tips, Current) + 1} из {Tips.Length}";
+    public string Counter => Current is null ? string.Empty : Strings.Format_Scan_Tips_Counter(Array.IndexOf(Tips, Current) + 1, Tips.Length);
 
     public ScanTipsViewModel(ISettingsStore settings, Func<bool> welcomeVisible)
     {

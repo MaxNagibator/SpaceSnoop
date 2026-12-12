@@ -62,7 +62,7 @@ public sealed class SystemDockerProcessRunner : IDockerProcessRunner
             started = process.Start();
             if (!started)
             {
-                return new(-1, string.Empty, string.Empty, "Процесс не запустился.");
+                return new(-1, string.Empty, string.Empty, Strings.Docker_Process_LaunchFailed);
             }
 
             outputTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);

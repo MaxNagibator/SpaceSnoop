@@ -63,7 +63,8 @@ public class McpBridgeTests
     [Test]
     public void Возраст_и_задержка_точки_округляются_до_десятых()
     {
-        var history = McpFormat.DescribeHistory(History(), 60, 240);
+        using var monitor = TestDiagnostics.Monitor();
+        var history = McpFormat.DescribeHistory(History(), 60, 240, new(monitor));
 
         Assert.Multiple(() =>
         {
@@ -100,13 +101,15 @@ public class McpBridgeTests
     [Test]
     public void До_первого_замера_окно_наблюдения_не_обещает_секунд()
     {
-        Assert.That(McpFormat.DescribeWindow(PerformanceSnapshot.Empty), Is.EqualTo("замеров ещё нет"));
+        Assert.That(McpFormat.DescribeWindow(PerformanceSnapshot.Empty), Is.EqualTo("no samples yet"));
     }
 
     [Test]
     public void История_выходит_в_JSON_рядом_со_снимком()
     {
-        var json = JsonDocument.Parse(McpFormat.Serialize(Performance(McpFormat.DescribeHistory(History(), 60, 240)))).RootElement;
+        using var monitor = TestDiagnostics.Monitor();
+        var performance = Performance(McpFormat.DescribeHistory(History(), 60, 240, new(monitor)));
+        var json = JsonDocument.Parse(McpFormat.Serialize(performance)).RootElement;
         var history = json.GetProperty("history");
         var timeline = history.GetProperty("timeline");
 
@@ -121,14 +124,14 @@ public class McpBridgeTests
             Assert.That(timeline[0].GetProperty("gen0CollectionsTotal").GetInt32(), Is.EqualTo(1));
             Assert.That(json.GetProperty("workingSetPeakBytes").GetInt64(), Is.EqualTo(4096));
             Assert.That(timeline.GetArrayLength(), Is.EqualTo(2));
-            Assert.That(timeline[0].GetProperty("operation").GetString(), Is.EqualTo("Сканирование"));
+            Assert.That(timeline[0].GetProperty("operation").GetString(), Is.EqualTo("Scan"));
             Assert.That(timeline[1].TryGetProperty("operation", out _), Is.False);
         });
     }
 
-    [TestCase(SyncVerifyState.None, "None", "выключена")]
-    [TestCase(SyncVerifyState.Interrupted, "Interrupted", "прервана")]
-    [TestCase(SyncVerifyState.Completed, "Completed", "до конца")]
+    [TestCase(SyncVerifyState.None, "None", "verification is disabled")]
+    [TestCase(SyncVerifyState.Interrupted, "Interrupted", "verification was interrupted")]
+    [TestCase(SyncVerifyState.Completed, "Completed", "verification completed")]
     public void Итог_синхронизации_различает_три_исхода_проверки(SyncVerifyState state, string expected, string hint)
     {
         var json = JsonDocument.Parse(McpFormat.Serialize(SyncResult(state, 0))).RootElement;
@@ -171,7 +174,7 @@ public class McpBridgeTests
 
         Assert.That(
             Assert.Throws<McpException>(() => McpGuards.Validate(missing, _right, SyncMode.LeftToRight))?.Message,
-            Does.Contain("источник недоступен"));
+            Does.Contain("source folder is inaccessible"));
     }
 
     [Test]
@@ -181,7 +184,7 @@ public class McpBridgeTests
 
         Assert.That(
             Assert.Throws<McpException>(() => McpGuards.ValidateScanPath(missing, true))?.Message,
-            Does.Contain("не найден"));
+            Does.Contain("was not found"));
     }
 
     [TestCase(0, 0)]
@@ -202,7 +205,7 @@ public class McpBridgeTests
             ObservedSpanSeconds = 13.5,
         };
 
-        Assert.That(McpFormat.DescribeWindow(snapshot), Does.StartWith("последние 13").And.Contains("(20 замеров)"));
+        Assert.That(McpFormat.DescribeWindow(snapshot), Does.StartWith("last 13").And.Contains("(20 samples)"));
     }
 
     [Test]
@@ -212,8 +215,8 @@ public class McpBridgeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(json.GetProperty("verifyHint").GetString(), Does.Contain("не проверялись"));
-            Assert.That(json.GetProperty("verifyHint").GetString(), Does.Not.Contain("каталоги сошлись"));
+            Assert.That(json.GetProperty("verifyHint").GetString(), Does.Contain("were skipped"));
+            Assert.That(json.GetProperty("verifyHint").GetString(), Does.Not.Contain("both folders match"));
         });
     }
 
@@ -223,7 +226,7 @@ public class McpBridgeTests
     {
         Assert.That(
             Assert.Throws<McpException>(() => McpGuards.Validate(left, right, SyncMode.LeftToRight))?.Message,
-            Does.Contain("должны быть заданы"));
+            Does.Contain("Both folders must be provided"));
     }
 
     [Test]
@@ -231,7 +234,7 @@ public class McpBridgeTests
     {
         Assert.That(
             Assert.Throws<McpException>(() => McpGuards.ValidateScanPath(string.Empty, true))?.Message,
-            Does.Contain("должен быть задан"));
+            Does.Contain("A folder path must be provided"));
     }
 
     [TestCase("/")]
@@ -318,7 +321,7 @@ public class McpBridgeTests
             true,
             DateTime.UnixEpoch,
             0,
-            "последние 10,0 с (20 замеров)",
+            "last 10.0 s (20 samples)",
             20,
             10,
             3,
@@ -362,7 +365,7 @@ public class McpBridgeTests
                     1,
                     0,
                     0,
-                    "Сканирование"),
+                    "Scan"),
                 new(
                     500.44,
                     0,

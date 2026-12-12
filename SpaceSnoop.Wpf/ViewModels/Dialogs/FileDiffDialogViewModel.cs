@@ -26,7 +26,7 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
     public event EventHandler<bool>? RequestClose;
 
-    public string Title => "Сравнение содержимого";
+    public string Title => Strings.Sync_Op_ContentCompareTitle;
 
     public string Name { get; }
 
@@ -54,15 +54,15 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
     public ObservableCollection<object> Items { get; } = [];
 
-    public string CollapseAllText => CollapseUnchanged ? "Развернуть всё" : "Свернуть всё";
+    public string CollapseAllText => CollapseUnchanged ? Strings.Dialog_Diff_ExpandAll : Strings.Dialog_Diff_CollapseAll;
 
     public string CollapseAllHint => CollapseUnchanged
-        ? "Показать все скрытые неизменные строки целиком"
-        : "Свернуть неизменные строки, оставив контекст вокруг изменений";
+        ? Strings.Dialog_Diff_ExpandTip
+        : Strings.Dialog_Diff_CollapseTip;
 
     public string UnifiedHint => Unified
-        ? "Вернуться к двум колонкам – слева и справа"
-        : "Объединить в один столбец с пометками «+/−» (unified diff)";
+        ? Strings.Dialog_Diff_SplitTip
+        : Strings.Dialog_Diff_UnifiedTip;
 
     public PackIconLucideKind CollapseAllIconKind => CollapseUnchanged ? PackIconLucideKind.UnfoldVertical : PackIconLucideKind.FoldVertical;
 
@@ -93,28 +93,28 @@ public sealed partial class FileDiffDialogViewModel : ObservableObject, IDialogV
 
         if (sizeDelta > 0 && timeDiffers)
         {
-            return $"Размер отличается на {SizeFormatter.Format(sizeDelta)}, время – на {SyncNodeText.FormatDelta(timeDelta)}.";
+            return Strings.Format_Dialog_Diff_SizeAndTime(SizeFormatter.Format(sizeDelta), SyncNodeText.FormatDelta(timeDelta));
         }
 
         if (sizeDelta > 0)
         {
-            return $"Размер отличается на {SizeFormatter.Format(sizeDelta)} при совпадающих строках – вероятно, разные переводы строк (CRLF/LF), BOM или кодировка.";
+            return Strings.Format_Dialog_Diff_SizeOnly(SizeFormatter.Format(sizeDelta));
         }
 
         if (timeDiffers)
         {
-            return $"Размер совпадает, отличается только время изменения (Δ {SyncNodeText.FormatDelta(timeDelta)}) – копирование меняет метку, на содержимое не влияет.";
+            return Strings.Format_Dialog_Diff_TimeOnly(SyncNodeText.FormatDelta(timeDelta));
         }
 
-        return "Размер и строки совпадают – различие в служебных метаданных файла.";
+        return Strings.Dialog_Diff_MetadataOnly;
     }
 
     public static string DescribeOneSided(FileComparison file)
     {
         return file.Status switch
         {
-            ComparisonStatus.LeftOnly => $"Файл есть только слева, справа его нет – показано всё содержимое левой стороны ({SizeFormatter.Format(file.LeftSize ?? 0)}).",
-            ComparisonStatus.RightOnly => $"Файл есть только справа, слева его нет – показано всё содержимое правой стороны ({SizeFormatter.Format(file.RightSize ?? 0)}).",
+            ComparisonStatus.LeftOnly => Strings.Format_Dialog_Diff_LeftOnly(SizeFormatter.Format(file.LeftSize ?? 0)),
+            ComparisonStatus.RightOnly => Strings.Format_Dialog_Diff_RightOnly(SizeFormatter.Format(file.RightSize ?? 0)),
             _ => string.Empty,
         };
     }

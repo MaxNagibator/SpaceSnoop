@@ -10,7 +10,7 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
     private readonly IAppNavigator _navigator;
 
     [ObservableProperty]
-    private string _summaryText = "Сравнение не выполнялось.";
+    private string _summaryText = Strings.Sync_NotCompared;
 
     public event Action<SyncProfileRun>? ProfileRunCompleted;
 
@@ -28,9 +28,9 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
 
     public SyncLedgerViewModel Ledger { get; }
 
-    public string PageTitle => "Синхронизация";
+    public string PageTitle => Strings.Settings_Section_Sync;
 
-    public string PageDescription => "Сравнение и синхронизация двух каталогов.";
+    public string PageDescription => Strings.Sync_PageDescription;
 
     public bool IsBusy => Session.IsBusy;
 
@@ -122,12 +122,12 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
 
         if (comparison is null)
         {
-            Session.StatusCaption = $"Профиль применён: {profile.Name}.";
+            Session.StatusCaption = Strings.Format_Sync_ProfileApplied(profile.Name);
             return;
         }
 
         Operations.AdoptComparison(comparison);
-        Session.StatusCaption = $"Профиль применён: {profile.Name}. Результат сравнения перенесён.";
+        Session.StatusCaption = Strings.Format_Sync_ProfileAppliedWithComparison(profile.Name);
     }
 
     private void OnSettingsChanged(object? sender, string key)
@@ -227,11 +227,7 @@ public sealed partial class SyncViewModel : ObservableObject, IPageHeader, IPage
     private void UpdateSummaryText()
     {
         SummaryText = Operations.Result is null
-            ? "Сравнение не выполнялось."
-            : $"Одинаковых: {Ledger.IdenticalCount}, "
-            + $"только слева: {Ledger.LeftOnlyCount}, "
-            + $"только справа: {Ledger.RightOnlyCount}, "
-            + $"изменённых: {Ledger.ModifiedCount}, "
-            + $"конфликтов: {Ledger.ConflictCount}";
+            ? Strings.Sync_NotCompared
+            : Strings.Format_Sync_Ledger_Tally(Ledger.IdenticalCount, Ledger.LeftOnlyCount, Ledger.RightOnlyCount, Ledger.ModifiedCount, Ledger.ConflictCount);
     }
 }

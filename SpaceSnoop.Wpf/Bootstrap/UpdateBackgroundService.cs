@@ -63,7 +63,7 @@ public sealed class UpdateBackgroundService : IDisposable
 
         if (_environment.Kind == UpdateKind.None)
         {
-            _logger.LogInformation("Сборка не поддерживает автообновление – фоновая проверка отключена");
+            _logger.UpdateBackgroundUnsupported();
             return;
         }
 
@@ -83,7 +83,7 @@ public sealed class UpdateBackgroundService : IDisposable
             }
             catch (ObjectDisposedException exception)
             {
-                _logger.LogDebug(exception, "Токен фоновой проверки обновлений уже освобождён");
+                _logger.UpdateBackgroundTokenDisposed(exception);
             }
 
             if (_loop is not null)
@@ -94,7 +94,7 @@ public sealed class UpdateBackgroundService : IDisposable
                 }
                 catch (OperationCanceledException exception)
                 {
-                    _logger.LogDebug(exception, "Цикл фоновой проверки обновлений остановлен");
+                    _logger.UpdateBackgroundLoopStopped(exception);
                 }
             }
 
@@ -123,19 +123,19 @@ public sealed class UpdateBackgroundService : IDisposable
     {
         if (_store.GetBool(Storage.SettingsKeys.WelcomePending))
         {
-            _logger.LogDebug("Проверка обновлений пропущена: открыта карточка первого запуска");
+            _logger.UpdateBackgroundWelcome();
             return Task.CompletedTask;
         }
 
         if (!_settings.AutomaticCheckEnabled)
         {
-            _logger.LogDebug("Проверка обновлений пропущена: автопроверка выключена в настройках");
+            _logger.UpdateBackgroundDisabled();
             return Task.CompletedTask;
         }
 
         if (!_coordinator.IsUpdatable)
         {
-            _logger.LogDebug("Проверка обновлений пропущена: сборка {Kind} сейчас не обновляется", _environment.Kind);
+            _logger.UpdateBackgroundUnavailable(_environment.Kind);
             return Task.CompletedTask;
         }
 
@@ -166,11 +166,11 @@ public sealed class UpdateBackgroundService : IDisposable
         }
         catch (OperationCanceledException exception)
         {
-            _logger.LogDebug(exception, "Фоновая проверка обновлений остановлена по отмене");
+            _logger.UpdateBackgroundCancelled(exception);
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Фоновая проверка обновлений остановлена из-за ошибки");
+            _logger.UpdateBackgroundFailed(exception);
         }
     }
 

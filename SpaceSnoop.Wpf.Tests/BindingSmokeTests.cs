@@ -58,8 +58,6 @@ public partial class BindingSmokeTests
     private ShellViewModel _shell = null!;
     private GalleryFixture _fixture = null!;
 
-    public static IReadOnlyList<string> Pages => SectionKey.All;
-
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
@@ -1040,6 +1038,12 @@ public partial class BindingSmokeTests
     }
 
     [Test]
+    public void Системный_заголовок_окна_содержит_версию_приложения()
+    {
+        Assert.That(_window.Title, Is.EqualTo($"{AppInfo.Name} v{AppInfo.Version}"));
+    }
+
+    [Test]
     public void Плашка_прав_в_тесном_заголовке_видна_целиком_или_иконкой_и_заголовок_не_обрезан()
     {
         var shell = _services.GetRequiredService<ShellPreferences>();
@@ -1137,7 +1141,7 @@ public partial class BindingSmokeTests
             Assert.That(scan.HasIgnoredItems, Is.True);
             Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
 
-            var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", ".kc", "scratch", "scan-hidden-items");
+            var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestResults", "scan-hidden-items");
             Directory.CreateDirectory(directory);
             var frame = Path.GetFullPath(Path.Combine(directory, map ? "ignored-map.png" : "ignored-tree.png"));
             ViewCapture.Save(Descendant<ScanView>(_window)!, frame);
@@ -1659,14 +1663,84 @@ public partial class BindingSmokeTests
         }
     }
 
-    [TestCaseSource(nameof(Pages))]
-    public void Разметка_страницы_не_теряет_биндинги(string page)
+    [Test]
+    public void Все_доступные_страницы_открываются_без_ошибок_привязки()
     {
-        Assert.That(_shell.TryNavigate(page), Is.True, $"Страница «{page}» не открылась.");
-
-        Settle();
-
+        ScreenCoverage.VerifyPages(_host, _shell, page => Assert.That(_shell.TryNavigate(page.Key), Is.True, page.Key),
+            model => model is DeferredPage deferred ? deferred.Content : model);
         Assert.That(_sink.Errors, Is.Empty, () => string.Join(Environment.NewLine, _sink.Errors));
+    }
+
+    [Test]
+    public void У_каждой_модели_диалога_проверен_первый_показ()
+    {
+        var routes = GalleryDialogs.All.Concat(["cleanup-progress", "duplicate-progress", "update-details"]);
+        ScreenCoverage.VerifyDialogCoverage(routes.Select(ShowDialog).ToArray(), typeof(ConfirmDialogViewModel).Assembly,
+            typeof(KeepShell.Updates.Wpf.UpdateDetailsDialogViewModel).Assembly, typeof(ShellViewModelBase).Assembly);
+    }
+
+    private Type ShowDialog(string dialog)
+    {
+        Type? shown = null;
+        ISettingsStore settings = new MemorySettings();
+        settings.SetBool(SettingsKeys.UpdateCheckOnStartup, false);
+        SyncProfileStore.Save(settings, GalleryFixtures.Profiles(_fixture));
+        using var services = App.ConfigureServices(settings, _logging);
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var modal = shell.Modal;
+        var window = services.GetRequiredService<MainWindow>();
+        using var host = VisualTestHost.Show(window);
+        VisualTestHost.Run(async () =>
+        {
+            var dispatcher = services.GetRequiredService<IUiDispatcher>();
+            try
+            {
+                if (dialog == "update-details")
+                {
+                    _ = modal.ShowAsync(KeepShell.Updates.Wpf.UpdateDetailsDialogViewModel.ForHistory(GalleryFixtures.Changelog()));
+                }
+                else if (dialog == "cleanup-progress")
+                {
+                    _ = modal.ShowAsync(new CleanupProgressDialogViewModel(new([], 0, 0), services.GetRequiredService<CleanupService>(),
+                        dispatcher, services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CleanupProgressDialogViewModel>>(),
+                        services.GetRequiredService<SpaceSnoop.Wpf.Diagnostics.PerformanceOperations>()));
+                }
+                else if (dialog == "duplicate-progress")
+                {
+                    var root = new DirectorySpace(_fixture.Left, null, default, default);
+                    _ = modal.ShowAsync(new DuplicateProgressDialogViewModel(new(root, DuplicateOptions.Default),
+                        services.GetRequiredService<DuplicateFinder>(), dispatcher,
+                        services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<DuplicateProgressDialogViewModel>>()));
+                }
+                else
+                {
+                    await GalleryHost.ArrangeAsync(services, _fixture);
+                    Assert.That(shell.TryNavigate(GalleryDialogs.Section(dialog)), Is.True);
+                    host.Settle();
+                    GalleryDialogs.Open(dialog, services, _fixture, modal);
+                }
+
+                Assert.That(await GalleryHost.WaitForModalAsync(modal, true), Is.True);
+                if (modal.Current is SpaceSnoop.Wpf.ViewModels.Schedule.BatchCreateProfilesDialogViewModel batch)
+                {
+                    await batch.PendingRebuild;
+                }
+
+                host.Settle();
+                Assert.That(modal.Current, Is.Not.Null);
+                shown = ScreenCoverage.VerifyDialog(window, modal.Current!);
+            }
+            finally
+            {
+                var current = modal.Current;
+                modal.RequestCancel();
+                await GalleryHost.WaitForModalAsync(modal, false);
+                (current as IDisposable)?.Dispose();
+                GalleryDialogs.Cleanup(dialog, services);
+                host.Settle();
+            }
+        });
+        return shown!;
     }
 
     [TestCase("scan", "Сколько ставить")]

@@ -51,8 +51,13 @@ public class ChatHistoryTests
         }
     }
 
-    [TestCase("", ExpectedResult = ChatHistoryStore.UntitledConversation)]
-    [TestCase("   \r\n   ", ExpectedResult = ChatHistoryStore.UntitledConversation)]
+    [TestCase("")]
+    [TestCase("   \r\n   ")]
+    public void Пустой_вопрос_получает_название_нового_разговора(string prompt)
+    {
+        Assert.That(ChatHistoryStore.MakeTitle(prompt), Is.EqualTo(ChatHistoryStore.UntitledConversation));
+    }
+
     [TestCase("Куда делось место на диске C?", ExpectedResult = "Куда делось место на диске C?")]
     [TestCase("Первая строка\nвторая строка", ExpectedResult = "Первая строка")]
     public string Заголовок_разговора_берётся_из_первой_строки_вопроса(string prompt)

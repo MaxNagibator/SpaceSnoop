@@ -216,23 +216,23 @@ public sealed class SyncEngine
 
             if (!destinationFile.Exists)
             {
-                return "приёмник отсутствует после копирования";
+                return "destination is missing after copy";
             }
 
             var sourceFile = new FileInfo(source);
 
             if (!sourceFile.Exists)
             {
-                return "источник исчез после копирования";
+                return "source disappeared after copy";
             }
 
             return DirectoryComparer.FilesIdentical(sourceFile, destinationFile)
                 ? null
-                : "содержимое расходится после копирования";
+                : "content differs after copy";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
-            return $"не удалось проверить: {ex.Message}";
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "verification failed: {0}", ex.Message);
         }
     }
 
@@ -241,12 +241,12 @@ public sealed class SyncEngine
         try
         {
             return File.Exists(path) || Directory.Exists(path)
-                ? "не удалён после синхронизации"
+                ? "not deleted after synchronization"
                 : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
-            return $"не удалось проверить: {ex.Message}";
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "verification failed: {0}", ex.Message);
         }
     }
 
@@ -272,7 +272,7 @@ public sealed class SyncEngine
             }
         }
 
-        throw new IOException($"Не удалось занять временное имя рядом с «{destination}»");
+        throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Failed to reserve a temporary name next to \"{0}\"", destination));
     }
 
     private static bool TryCreateExclusive(string path)
@@ -348,7 +348,7 @@ public sealed class SyncEngine
             return true;
         }
 
-        report.Errors.Add(new(relativePath, action, "удаление отклонено: сторона-источник обойдена не полностью; остальные отказы в этой ветке не перечисляются"));
+        report.Errors.Add(new(relativePath, action, "deletion rejected: source side was not scanned completely; remaining rejections in this branch are omitted"));
         _logger.SyncDeleteBlocked(action, relativePath);
 
         return true;
@@ -358,14 +358,14 @@ public sealed class SyncEngine
     {
         var reason = file.TypeConflict switch
         {
-            FileTypeConflict.LeftLinkRightObject => "слева ссылка, справа настоящий объект – разрешается вручную",
-            FileTypeConflict.RightLinkLeftObject => "справа ссылка, слева настоящий объект – разрешается вручную",
-            FileTypeConflict.LeftFileRightDirectory => "слева файл, справа каталог – разрешается вручную",
-            FileTypeConflict.CaseCollision => "имена различаются только регистром, приёмник их не различит – разрешается вручную",
-            _ => "справа файл, слева каталог – разрешается вручную",
+            FileTypeConflict.LeftLinkRightObject => "left is a link, right is a real object – resolve manually",
+            FileTypeConflict.RightLinkLeftObject => "right is a link, left is a real object – resolve manually",
+            FileTypeConflict.LeftFileRightDirectory => "left is a file, right is a directory – resolve manually",
+            FileTypeConflict.CaseCollision => "names differ only by case and the destination cannot distinguish them – resolve manually",
+            _ => "right is a file, left is a directory – resolve manually",
         };
 
-        report.Errors.Add(new(file.RelativePath, file.Action, $"действие отклонено: {reason}"));
+        report.Errors.Add(new(file.RelativePath, file.Action, string.Format(System.Globalization.CultureInfo.InvariantCulture, "action rejected: {0}", reason)));
         _logger.SyncTypeConflictBlocked(file.Action, file.RelativePath, file.TypeConflict);
     }
 
@@ -443,7 +443,7 @@ public sealed class SyncEngine
     {
         if (Directory.Exists(destination))
         {
-            throw new IOException($"Приёмник занят каталогом с тем же именем: {destination}");
+            throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Destination is occupied by a directory with the same name: {0}", destination));
         }
 
         EnsureDirectoryExists(destination);
@@ -471,7 +471,7 @@ public sealed class SyncEngine
             }
 
             DeleteVerifiedFile(path, plan, cancel);
-            _logger.SyncPermanentNetworkDelete("файл", path);
+            _logger.SyncPermanentNetworkDelete("file", path);
             return;
         }
 
@@ -506,7 +506,7 @@ public sealed class SyncEngine
             }
 
             DeleteVerifiedDirectory(path, dir, report, tracker, cancel);
-            _logger.SyncPermanentNetworkDelete("каталог", path);
+            _logger.SyncPermanentNetworkDelete("directory", path);
             return;
         }
 
@@ -524,7 +524,7 @@ public sealed class SyncEngine
     {
         if ((File.GetAttributes(ExtendedPath(rootPath)) & FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException($"Каталог является ссылкой «{rootPath}» – безвозвратное удаление отменено.");
+            throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Directory is a link \"{0}\" – permanent deletion cancelled.", rootPath));
         }
 
         var expectedAction = rootDir.Action;
@@ -545,7 +545,7 @@ public sealed class SyncEngine
             {
                 if (!expectedFiles.TryAdd(file.Name, file))
                 {
-                    throw new IOException("Каталог изменился после сравнения – безвозвратное удаление отменено.");
+                    throw new IOException("Directory changed after comparison – permanent deletion cancelled.");
                 }
             }
 
@@ -555,7 +555,7 @@ public sealed class SyncEngine
             {
                 if (!expectedDirs.TryAdd(sub.Name, sub))
                 {
-                    throw new IOException("Каталог изменился после сравнения – безвозвратное удаление отменено.");
+                    throw new IOException("Directory changed after comparison – permanent deletion cancelled.");
                 }
             }
 
@@ -564,14 +564,14 @@ public sealed class SyncEngine
                 cancel.ThrowIfCancellationRequested();
                 if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException($"В каталоге обнаружена ссылка «{entry.FullName}» – безвозвратное удаление отменено.");
+                    throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Link found inside directory \"{0}\" – permanent deletion cancelled.", entry.FullName));
                 }
 
                 if ((entry.Attributes & FileAttributes.Directory) != 0)
                 {
                     if (!expectedDirs.TryGetValue(entry.Name, out var subPlan) || subPlan.Action != expectedAction)
                     {
-                        throw new IOException("Каталог изменился после сравнения – безвозвратное удаление отменено.");
+                        throw new IOException("Directory changed after comparison – permanent deletion cancelled.");
                     }
 
                     stack.Push((Path.Combine(currentPath, entry.Name), subPlan));
@@ -583,7 +583,7 @@ public sealed class SyncEngine
                     || filePlan.Action != expectedAction
                     || filePlan.TypeConflict != FileTypeConflict.None)
                 {
-                    throw new IOException("Каталог изменился после сравнения – безвозвратное удаление отменено.");
+                    throw new IOException("Directory changed after comparison – permanent deletion cancelled.");
                 }
 
                 VerifyFileMatchesPlan(fileInfo, filePlan);
@@ -613,7 +613,7 @@ public sealed class SyncEngine
 
                 if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException($"Каталог является ссылкой «{dirPath}» – безвозвратное удаление отменено.");
+                    throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Directory is a link \"{0}\" – permanent deletion cancelled.", dirPath));
                 }
 
                 if ((directory.Attributes & FileAttributes.ReadOnly) != 0)
@@ -664,7 +664,7 @@ public sealed class SyncEngine
             || file.Length != size
             || file.LastWriteTime != modified)
         {
-            throw new IOException($"Файл «{file.FullName}» изменился после сравнения – безвозвратное удаление отменено.");
+            throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "File \"{0}\" changed after comparison – permanent deletion cancelled.", file.FullName));
         }
     }
 
@@ -745,7 +745,7 @@ public sealed class SyncEngine
 
             if ((info.FileAttributes & ((uint)FileAttributes.Directory | (uint)FileAttributes.ReparsePoint)) != 0)
             {
-                throw new IOException($"Файл «{path}» изменился после сравнения – безвозвратное удаление отменено.");
+                throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "File \"{0}\" changed after comparison – permanent deletion cancelled.", path));
             }
 
             var actualSize = checked((long)(((ulong)info.FileSizeHigh << 32) | info.FileSizeLow));
@@ -753,7 +753,7 @@ public sealed class SyncEngine
 
             if (actualSize != expectedSize || actualModified != expectedModified)
             {
-                throw new IOException($"Файл «{path}» изменился после сравнения – безвозвратное удаление отменено.");
+                throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "File \"{0}\" changed after comparison – permanent deletion cancelled.", path));
             }
 
             attributes = info.FileAttributes;
@@ -787,7 +787,7 @@ public sealed class SyncEngine
 
         if (error is ErrorFileNotFound or ErrorPathNotFound)
         {
-            throw new IOException($"Файл «{path}» изменился после сравнения – безвозвратное удаление отменено.", new Win32Exception(error));
+            throw new IOException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "File \"{0}\" changed after comparison – permanent deletion cancelled.", path), new Win32Exception(error));
         }
 
         throw Win32Error(path, error);
@@ -1168,12 +1168,12 @@ public sealed class SyncReport
 
         foreach (var error in Errors)
         {
-            writer.WriteLine($"  ОШИБКА: {error.RelativePath} ({error.Action}): {error.Message}");
+            writer.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "  ERROR: {0} ({1}): {2}", error.RelativePath, error.Action, error.Message));
         }
 
         foreach (var mismatch in Mismatches)
         {
-            writer.WriteLine($"  РАСХОЖДЕНИЕ: {mismatch.RelativePath} ({mismatch.Action}): {mismatch.Reason}");
+            writer.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "  MISMATCH: {0} ({1}): {2}", mismatch.RelativePath, mismatch.Action, mismatch.Reason));
         }
     }
 }

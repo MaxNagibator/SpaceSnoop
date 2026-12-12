@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="SpaceSnoop.Wpf.Views.Settings.SettingsArchiveCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SpaceSnoop.Wpf.Localization"
              xmlns:vm="clr-namespace:SpaceSnoop.Wpf.ViewModels.Settings"
              xmlns:keepshell="https://schemas.keepshell.dev/wpf"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -25,9 +26,9 @@
                             keepshell:Form.ResetCommandParameter="archive"
                             keepshell:Form.ResetHint="{Binding ResetPlans[archive].Hint}">
         <StackPanel>
-            <TextBlock Text="Уровень сжатия .zip"
+            <TextBlock Text="{x:Static l:Strings.Settings_Archive_LevelLabel}"
                        Style="{StaticResource Form.Label}" />
-            <TextBlock Text="Применяется при «Упаковать в архив»."
+            <TextBlock Text="{x:Static l:Strings.Settings_Archive_LevelHint}"
                        Style="{StaticResource Form.Hint}"
                        Margin="0,2,0,0" />
             <Grid Margin="0,8,0,0">
@@ -40,7 +41,7 @@
                          ItemsSource="{Binding CompressionOptions}"
                          SelectedItem="{Binding SelectedCompressionOption}"
                          HorizontalAlignment="Left"
-                         AutomationProperties.Name="Уровень сжатия .zip" />
+                         AutomationProperties.Name="{x:Static l:Strings.Settings_Archive_LevelLabel}" />
                 <Button Grid.Column="1"
                         Style="{StaticResource Form.RowReset}"
                         DataContext="{Binding ResetFields[wpf.archive.compression]}"
@@ -51,9 +52,9 @@
                         VerticalAlignment="Center" />
             </Grid>
             <Expander Style="{StaticResource Setting.Details}"
-                      Header="Когда сжатие не помогает">
+                      Header="{x:Static l:Strings.Settings_Archive_HelpHeader}">
                 <TextBlock Style="{StaticResource Setting.DetailsBody}"
-                           Text="Уже сжатые данные – видео, фото, архивы – почти не уменьшаются, для них выигрыш даёт только упаковка множества файлов в один." />
+                           Text="{x:Static l:Strings.Settings_Archive_HelpBody}" />
             </Expander>
 
             <Grid Margin="0,16,0,0">
@@ -61,7 +62,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <CheckBox Content="После упаковки убирать оригинал в корзину"
+                <CheckBox Content="{x:Static l:Strings.Settings_Archive_DeleteOrig}"
                           IsChecked="{Binding Operations.DeleteOriginalAfterArchive, Mode=TwoWay}"
                           VerticalAlignment="Center" />
                 <Button Grid.Column="1"
@@ -72,7 +73,7 @@
                         AutomationProperties.Name="{Binding AutomationName}" />
             </Grid>
             <TextBlock Style="{StaticResource Form.CheckHint}"
-                       Text="Только после успешной проверки архива и только в корзину – можно восстановить." />
+                       Text="{x:Static l:Strings.Settings_Archive_DeleteOrigHint}" />
         </StackPanel>
     </HeaderedContentControl>
 </UserControl>

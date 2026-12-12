@@ -25,9 +25,9 @@ public sealed class AdminStartupPrompt(
     Func<Task> restart,
     ToastNotifier? notifier = null)
 {
-    internal static readonly ConfirmChoice ContinueWithoutAdmin = new("Не перезапускать", ConfirmChoiceKind.Dismissive);
+    internal static readonly ConfirmChoice ContinueWithoutAdmin = new(Strings.Scan_AdminRestart_Cancel, ConfirmChoiceKind.Dismissive);
 
-    internal static readonly ConfirmChoice Restart = new("Перезапустить", ConfirmChoiceKind.Primary);
+    internal static readonly ConfirmChoice Restart = new(Strings.ThemeUpdate_RestartButton, ConfirmChoiceKind.Primary);
 
     public static StartupAdminAction Decide(
         bool isElevated,
@@ -96,19 +96,19 @@ public sealed class AdminStartupPrompt(
     internal static ConfirmDialogViewModel BuildConfirm()
     {
         return new(
-            "Запустить с правами администратора?",
+            Strings.Scan_AdminStartup_Title,
             PackIconLucideKind.ShieldAlert,
             [
-                "Программа запущена без прав администратора, поэтому часть системных папок не прочитается и размеры выйдут заниженными.",
-                "Программа закроется и откроется снова, Windows спросит разрешение.",
-                "Выбор можно изменить в «Настройки → Запуск».",
+                Strings.Scan_AdminStartup_Line1,
+                Strings.Scan_AdminStartup_Line2,
+                Strings.Scan_AdminStartup_Line3,
             ],
             [
                 ContinueWithoutAdmin,
                 Restart,
             ])
         {
-            RememberCaption = "Больше не спрашивать",
+            RememberCaption = Strings.Scan_AdminStartup_Remember,
         };
     }
 }

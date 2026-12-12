@@ -18,23 +18,23 @@ public static class CleanupConfirm
             lines.Add(new ConfirmGapLine());
         }
 
-        lines.Add(new ConfirmTextLine($"Будет очищено корзин: {rows.Count:N0}."));
-        lines.Add(new ConfirmMetricLine("Файлов", $"{files:N0}", SizeFormatter.Format(bytes)));
+        lines.Add(new ConfirmTextLine(Strings.Format_Cleanup_Confirm_BinsCount(rows.Count.ToString("N0"))));
+        lines.Add(new ConfirmMetricLine(Strings.Cleanup_Confirm_FilesMetric, $"{files:N0}", SizeFormatter.Format(bytes)));
 
         lines.AddRange(
             rows.Select(static row =>
                 new ConfirmMetricLine(row.Name, row.FilesText, row.SizeText, ConfirmMetricTone.Sub)));
 
         return new(
-            "Очистка диска",
+            Strings.Cleanup_Confirm_Title,
             PackIconLucideKind.Trash2,
             lines,
             [
-                new("Отмена", ConfirmChoiceKind.Dismissive),
-                new("Очистить", ConfirmChoiceKind.Destructive),
+                new(Strings.Cleanup_Confirm_Cancel, ConfirmChoiceKind.Dismissive),
+                new(Strings.Cleanup_Confirm_Clean, ConfirmChoiceKind.Destructive),
             ])
         {
-            Warning = "Файлы удаляются безвозвратно, мимо корзины – восстановить их нельзя.",
+            Warning = Strings.Cleanup_Confirm_Warning,
         };
     }
 }
