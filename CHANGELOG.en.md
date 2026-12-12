@@ -1,5 +1,18 @@
 ﻿# What's new
 
+## 2.8.97
+
+### Standard edition
+
+- The EXE is 12% smaller on .NET 10 (down from 26.2 to 23.1 MiB) and 15% smaller on .NET 11 (from 25.9 to 22.1 MiB).
+- Switching from EXE to ZIP for in-app updates cut download sizes by about 70% to 8.0 MiB on .NET 10 and 7.7 MiB on .NET 11.
+- SpaceSnoop now runs with just the .NET Desktop Runtime, without a separate ASP.NET Core installation.
+
+### Portable edition with .NET included
+
+- The EXE is 72% smaller on .NET 10 (down from 253.3 to 71.4 MiB) and 73% smaller on .NET 11 (from 267.9 to 73.6 MiB).
+- The ZIP is 35% smaller on .NET 10 (down from 101.9 to 66.0 MiB) and 37% smaller on .NET 11 (from 108.4 to 67.9 MiB).
+
 ## 2.8.96
 
 ### Updates
